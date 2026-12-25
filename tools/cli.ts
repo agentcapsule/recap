@@ -1,0 +1,39 @@
+import { readFile, writeFile, mkdir } from 'node:fs/promises'
+import { z } from 'zod'
+import { model, parseJson, encode, decode } from '../src/model'
+import assert from 'node:assert/strict'
+
+const [task, input, base = 'https://agent-capsule.ai/2026/'] = process.argv.slice(2)
+if (task === 'schema') {
+  await mkdir('schema', { recursive: true })
+  await writeFile(
+    'schema/capsule-v1.schema.json',
+    JSON.stringify(z.toJSONSchema(model), null, 2) + '\n',
+  )
+} else if (input && (task === 'demo' || task === 'encode')) {
+  const capsule = parseJson(await readFile(input, 'utf-8'))
+  const hash = encode(capsule)
+  assert.deepEqual(decode(hash), capsule)
+  const url = new URL(base)
+  url.hash = hash
+  if (task === 'encode') console.log(url.href)
+  else {
+    const html = await readFile('dist/index.html', 'utf-8')
+    // A personalized offline edition, kept outside the public build.
+    const demo = html.replace(
+      '<head>',
+      '<head><script>if(!location.hash) location.replace("' + hash + '")</script>',
+    )
+    assert.notEqual(html, demo)
+    await mkdir('local', { recursive: true })
+    await writeFile('local/demo.html', demo)
+    await writeFile('local/link.txt', url.href + '\n')
+    console.log(
+      'local/demo.html · ' +
+        hash.length +
+        ' fragment characters · ' +
+        (capsule.chapters.length + 3) +
+        ' screens',
+    )
+  }
+} else throw Error('npm run demo -- <file.json> [base URL]')
