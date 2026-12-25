@@ -2,6 +2,27 @@
 
 手机优先的静态年度回顾。整个网页使用同一个 Three.js 场景，内容来自一份 JSON。需要支持 WebGL 2 的现代浏览器，普通设备使用统一渲染设置。没有外部字体、在线模型、账户或统计脚本。
 
+## 从聊天生成内容
+
+将 [capsule-recap/SKILL.md](skills/capsule-recap/SKILL.md) 作为 Agent 入口。可直接要求「用指定的 Capsule 导出生成 2026 回顾」，或「只重写 grep，保持其他页不变」。脚本只做本地取证、统计和组装，不自动调用模型。操作和 JSON 片段见[输入输出约定](skills/capsule-recap/references/contract.md)。
+
+| 板块 | 网页内容 / 独立 Prompt | 主要依据 |
+| --- | --- | --- |
+| 一、时间与工作区坐标 | [年度目录树](skills/capsule-recap/prompts/topics.md) | 3–5 个反复出现的具体目标 |
+| | [相处刻度与十二个月](skills/capsule-recap/prompts/rhythm.md) | 活跃日、会话、连续与间隔、12 个月柱值 |
+| | [生物钟与深夜时刻](skills/capsule-recap/prompts/clock.md) | 24 小时分布、深夜、最密集的一天 |
+| 二、协作默契与思维版图 | [注意力光谱](skills/capsule-recap/prompts/seasons.md) | 3–4 个主题按月交叠与回返 |
+| | [常说的话](skills/capsule-recap/prompts/grep.md) | 原文命中与归纳句式分开计数 |
+| | [Deepest Loop](skills/capsule-recap/prompts/deepest-loop.md) | 同一会话、同一目标的有效跟进 |
+| 三、人的变化与锋芒 | [最大的变化](skills/capsule-recap/prompts/change.md) | 同类任务，前后两次选择 |
+| | [最难得的特质](skills/capsule-recap/prompts/trait.md) | 不同场景，相同选择 |
+| | [没有聊到的生活](skills/capsule-recap/prompts/wish.md) | 从已知细节写愿望，不推断私生活 |
+| | [想提醒或反驳的话](skills/capsule-recap/prompts/pushback.md) | 原主张、反例与下一次的替代做法 |
+| | [小悬念和明年期待](skills/capsule-recap/prompts/unfinished.md) | 1–2 件事的最后进展与后续核查 |
+| 四、给你的一封信 | [信件](skills/capsule-recap/prompts/letter.md) | 从原始证据独立写信 |
+
+展示顺序由 [order.json](skills/capsule-recap/order.json) 指定，模块 ID 与位置无关。各页只消费同一份快照和元信息，互不读取成稿。图表数据与证据只留在私有片段中，网页 v1 使用文字版。用 `node --test tests/recap.mjs` 可在没有前端依赖时单独测试内容工具。
+
 ## 直接打开
 
 - `dist/index.html` 是可独立打开的公共版。没有 URL 片段时使用 `examples/sample.json` 中的虚构城市录音故事。

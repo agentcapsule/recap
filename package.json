@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build && node --import tsx tools/cli.ts schema",
     "demo": "node --import tsx tools/cli.ts demo",
     "encode": "node --import tsx tools/cli.ts encode",
-    "test": "node --import tsx --test tests/unit.ts",
+    "test": "node --import tsx --test tests/unit.ts tests/recap.mjs",
     "test:browser": "node --import tsx tests/browser.ts"
   },
   "dependencies": {
