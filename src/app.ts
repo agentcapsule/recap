@@ -399,6 +399,14 @@ export function createCapsuleApp(): CapsuleApp {
     if (posterModal.classList.contains('open')) renderActivePoster()
   })
 
+  let resizeTimer: number | null = null
+  window.addEventListener('resize', () => {
+    if (resizeTimer) window.clearTimeout(resizeTimer)
+    resizeTimer = window.setTimeout(() => {
+      controllers[cur]?.refreshTheme?.()
+    }, 120)
+  })
+
   /* ================= TOUCH SWIPE, WHEEL & READER KEYS ================= */
   function canScrollElement(el: HTMLElement | null, dy: number): boolean {
     let node: HTMLElement | null = el

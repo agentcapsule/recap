@@ -94,7 +94,35 @@ try {
   await page.locator('#stageToast.show').waitFor()
   await page.locator('#s-opening.active').waitFor()
 
-  // 8. Verify Desktop renders pure centered 9:16 stage with zero studio rail
+  // 8. Verify short mobile viewport (iPhone SE Safari bars 375x553) has zero clipping on P04 clock
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 375, height: 553 })
+  await page.goto(base + '?scene=3' + hash)
+  await page.locator('#s-ch-3.active').waitFor()
+  await page.waitForTimeout(260)
+  const seClip = await page.evaluate(() => {
+    const sec = document.querySelector('#s-ch-3') as HTMLElement
+    const body = sec.querySelector('.scene-body') as HTMLElement
+    return {
+      horiz: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      secOverflow: sec.scrollHeight - sec.clientHeight,
+      bodyOverflow: body.scrollHeight - body.clientHeight,
+    }
+  })
+  assert.equal(seClip.horiz, 0, '375x553 horizontal overflow')
+  assert.ok(seClip.secOverflow <= 2, `375x553 section overflow: ${seClip.secOverflow}`)
+  assert.ok(seClip.bodyOverflow <= 2, `375x553 P04 body overflow: ${seClip.bodyOverflow}`)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+
+  // 9. Verify Tablet Portrait (768x1024) keeps centered 9:16 stage instead of over-stretching
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await page.goto(base + '?scene=0&beat=1' + hash)
+  const tabletStageW = await page.evaluate(() =>
+    Math.round((document.getElementById('stage') as HTMLElement).getBoundingClientRect().width),
+  )
+  assert.ok(tabletStageW < 500, `tablet stage should stay centered narrow frame, got ${tabletStageW}`)
+
+  // 10. Verify Desktop renders pure centered 9:16 stage with zero studio rail
   await page.setViewportSize({ width: 1320, height: 900 })
   await page.goto(base + '?scene=0&beat=1' + hash)
   assert.equal(await page.locator('#rail').count(), 0)

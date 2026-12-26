@@ -179,6 +179,6 @@
 .kbd-hint{font-family:var(--mono);font-size:10px;color:#5D6778;text-align:center}
 
 @media (max-width:960px){
-  .app-shell.studio-enabled{display:flex;padding:0;gap:0}
+  .app-shell.studio-enabled{grid-template-columns:1fr;gap:0}
   .studio-spacer,.rail,.rail-reopen-btn{display:none !important}
 }

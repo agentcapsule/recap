@@ -14,11 +14,11 @@ export function animateMonthlyVials(
   reduced: boolean,
   onRaf: (id: number) => void,
 ): void {
-  const W = 354
-  const H = 228
+  const W = Math.max(240, Math.round(canvas.clientWidth || 354))
+  const H = Math.max(136, Math.round(canvas.clientHeight || 228))
   const g = setupHiDpiCanvas(canvas, W, H)
   const start = performance.now()
-  const baseY = H - 26
+  const baseY = H - 24
   const isSig = style === 'signal'
   const peaks = new Set(getPeakMonths(monthDays))
   const maxV = Math.max(1, ...monthDays.map((v) => v ?? 0))
@@ -27,9 +27,9 @@ export function animateMonthlyVials(
     const elapsed = reduced ? 2000 : now - start
     g.clearRect(0, 0, W, H)
 
-    const padX = 14
+    const padX = Math.max(10, Math.round(W * 0.038))
     const step = (W - padX * 2) / 12
-    const colW = 16
+    const colW = Math.min(18, Math.max(11, Math.round(step * 0.56)))
 
     // Soft halo behind peak month(s)
     peaks.forEach((m) => {
@@ -181,13 +181,15 @@ export function animateClockDial(
   reduced: boolean,
   onRaf: (id: number) => void,
 ): void {
-  const W = 256
-  const H = 256
+  const S = Math.max(148, Math.round(canvas.clientWidth || 256))
+  const k = S / 256
+  const W = S
+  const H = S
   const g = setupHiDpiCanvas(canvas, W, H)
   const cx = W / 2
   const cy = H / 2
-  const innerR = 54
-  const maxBar = 46
+  const innerR = 54 * k
+  const maxBar = 46 * k
   const isSig = style === 'signal'
   const peaks = new Set(getPeakHours(hours))
   const maxV = Math.max(1, ...hours)
@@ -205,9 +207,9 @@ export function animateClockDial(
       const a1 = -Math.PI / 2 + (5 / 24) * Math.PI * 2 - (Math.PI / 24)
       g.save()
       g.beginPath()
-      g.arc(cx, cy, innerR + 18, a0, a1)
+      g.arc(cx, cy, innerR + 18 * k, a0, a1)
       g.strokeStyle = `rgba(228,118,90,${0.22 * ease})`
-      g.lineWidth = 22
+      g.lineWidth = 22 * k
       g.lineCap = 'round'
       g.stroke()
       g.restore()
@@ -215,13 +217,13 @@ export function animateClockDial(
 
     // Concentric optical guide rings
     for (const [r, alpha] of [
-      [innerR - 4, 0.24],
+      [innerR - 4 * k, 0.24],
       [innerR + maxBar * 0.52, 0.08],
-      [innerR + maxBar + 4, 0.12],
+      [innerR + maxBar + 4 * k, 0.12],
     ] as const) {
       g.beginPath()
       g.arc(cx, cy, r, 0, Math.PI * 2)
-      g.lineWidth = r === innerR - 4 ? 1 : 0.65
+      g.lineWidth = r === innerR - 4 * k ? 1 : 0.65
       g.strokeStyle = `rgba(255,255,255,${alpha})`
       g.stroke()
     }
@@ -234,7 +236,7 @@ export function animateClockDial(
       const e = 1 - Math.pow(1 - tRaw, 3)
       const isPeak = peaks.has(h)
       const isNight = h < 5
-      const len = val === 0 ? 4 : Math.max(8, (val / maxV) * maxBar) * e
+      const len = val === 0 ? 4 * k : Math.max(8 * k, (val / maxV) * maxBar) * e
 
       const x0 = cx + Math.cos(angle) * innerR
       const y0 = cy + Math.sin(angle) * innerR
@@ -245,7 +247,7 @@ export function animateClockDial(
       g.moveTo(x0, y0)
       g.lineTo(x1, y1)
       g.lineCap = 'round'
-      g.lineWidth = isPeak ? 6 : val === 0 ? 1.5 : 4.2
+      g.lineWidth = (isPeak ? 6 : val === 0 ? 1.5 : 4.2) * Math.max(0.76, k)
       if (isPeak) {
         g.strokeStyle = isSig ? '#8CF0D5' : '#FFFFFF'
       } else if (isNight && val > 0) {
@@ -260,11 +262,11 @@ export function animateClockDial(
 
     // Cardinal hour marks (00 / 06 / 12 / 18)
     g.save()
-    g.font = '500 10px "JetBrains Mono","SF Mono",monospace'
+    g.font = `500 ${Math.max(8.5, 10 * k).toFixed(1)}px "JetBrains Mono","SF Mono",monospace`
     g.fillStyle = 'rgba(255,255,255,0.48)'
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    const labelR = innerR + maxBar + 16
+    const labelR = innerR + maxBar + 16 * k
     ;[
       [0, '00'],
       [6, '06'],
@@ -283,12 +285,12 @@ export function animateClockDial(
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     g.fillStyle = isSig ? '#A5F7DF' : '#FFFFFF'
-    g.font = '300 22px "Avenir Next","Helvetica Neue",sans-serif'
+    g.font = `300 ${Math.max(15, 22 * k).toFixed(1)}px "Avenir Next","Helvetica Neue",sans-serif`
     const peakText = primaryPeak !== undefined ? `${String(primaryPeak).padStart(2, '0')}:00` : '--:--'
-    g.fillText(peakText, cx, cy - 6)
+    g.fillText(peakText, cx, cy - 6 * k)
     g.fillStyle = 'rgba(159,170,184,0.88)'
-    g.font = '400 10.5px "Hiragino Sans GB","PingFang SC",sans-serif'
-    g.fillText(nightDays > 0 ? `${nightDays} 个深夜` : '夜深常静', cx, cy + 15)
+    g.font = `400 ${Math.max(9, 10.5 * k).toFixed(1)}px "Hiragino Sans GB","PingFang SC",sans-serif`
+    g.fillText(nightDays > 0 ? `${nightDays} 个深夜` : '夜深常静', cx, cy + 15 * k)
     g.restore()
 
     if (progress < 1) onRaf(requestAnimationFrame(frame))
@@ -310,7 +312,7 @@ export function animateSeasonsSpectrum(
 ): void {
   const rowH = 44
   const topPad = 24
-  const W = 338
+  const W = Math.max(240, Math.round(canvas.clientWidth || 338))
   const H = topPad + series.length * rowH + 22
   const g = setupHiDpiCanvas(canvas, W, H)
   const start = performance.now()

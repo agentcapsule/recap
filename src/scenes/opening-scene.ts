@@ -314,14 +314,20 @@ export class OpeningScene implements SceneController {
       this.heroAnchor.classList.remove('pressing')
       const sr = this.ctx.stage.getBoundingClientRect()
       const ar = this.heroAnchor.getBoundingClientRect()
+      const thread = this.el.querySelector('.chat-thread') as HTMLElement
+      const tr = thread.getBoundingClientRect()
+      const ts = getComputedStyle(thread)
       const W = sr.width || 390
       const H = sr.height || 844
+      const startScale = 0.88 * ((ar.width || 320) / 320)
       const startCx = ar.left - sr.left + ar.width / 2
       const startCy = ar.top - sr.top + ar.height / 2 + Math.sin(this.capPhase) * 3.2
 
-      // Target coordinates matching the .ai-emblem icon inside .chat-thread (top:72, pad:8 24)
-      const targetCx = 24 + 10.5
-      const targetCy = 72 + 8 + 7
+      // Measure live .ai-emblem landing coordinates across all widths, safe-area insets & landscape
+      const padL = parseFloat(ts.paddingLeft) || 24
+      const padT = parseFloat(ts.paddingTop) || 8
+      const targetCx = tr.left - sr.left + padL + 10.5
+      const targetCy = tr.top - sr.top + padT + 7
 
       const g = setupHiDpiCanvas(this.morphCanvas, W, H)
       this.levitating = false
@@ -362,7 +368,7 @@ export class OpeningScene implements SceneController {
         const arcX = -Math.sin(flyP * Math.PI) * 32
         const cx = lerp(startCx, targetCx, flyP) + arcX
         const cy = lerp(startCy, targetCy, flyP)
-        const scale = lerp(0.88, 0.082, flyP)
+        const scale = lerp(startScale, 0.082, flyP)
 
         // Simplify interior engravings smoothly as scale decreases
         const interiorAlpha = 1 - easeInOutCubic(clamp01((el - 520) / 560))

@@ -6,7 +6,7 @@
   inset:0;
   display:flex;
   flex-direction:column;
-  padding:28px 24px max(20px,env(safe-area-inset-bottom));
+  padding:calc(28px + var(--stage-sat)) calc(24px + var(--stage-sar)) max(20px,calc(12px + var(--stage-sab))) calc(24px + var(--stage-sal));
   opacity:0;
   transform:translateY(20px) scale(.992);
   pointer-events:none;
@@ -212,6 +212,7 @@
 .scrollable-area{
   overflow-y:auto;
   overflow-x:hidden;
+  overscroll-behavior-y:contain;
   scrollbar-width:none;
   -webkit-overflow-scrolling:touch;
 }
@@ -236,7 +237,7 @@
 /* ==========================================================================
    P01 · OPENING SCULPTURE & FLUID UNSEAL
    ========================================================================== */
-.scene-opening{padding:28px 24px 22px}
+.scene-opening{padding:calc(28px + var(--stage-sat)) calc(24px + var(--stage-sar)) max(20px,calc(12px + var(--stage-sab))) calc(24px + var(--stage-sal))}
 .morph-canvas{
   position:absolute;
   inset:0;
@@ -896,3 +897,85 @@
   gap:7px;
 }
 .seal-actions .pill-btn{flex:1;min-width:86px;min-height:34px;font-size:12px;padding:0 10px}
+
+/* ==========================================================================
+   RESPONSIVE MOBILE HARDENING · Narrow Fold, Short Safari Bar & Phone Landscape
+   ========================================================================== */
+
+/* Ultra-narrow phones (<= 350px, e.g. Galaxy Fold outer 320px) */
+@media (max-width:350px){
+  .scene,
+  .scene-opening{
+    padding-left:calc(18px + var(--stage-sal));
+    padding-right:calc(18px + var(--stage-sar));
+  }
+  .hero-cap-anchor{transform:scale(.88)}
+  .s2-lead{font-size:18px}
+  .s2-lead .big-num{font-size:32px}
+  .scene-intro{font-size:15.5px}
+  .s7-cap-wrap canvas{width:284px;height:200px}
+}
+
+/* Short viewports (<= 620px height, e.g. iPhone SE with Safari top+bottom bars = 553px) */
+@media (max-height:620px){
+  .scene,
+  .scene-opening{
+    padding-top:calc(22px + var(--stage-sat));
+    padding-bottom:max(14px,calc(8px + var(--stage-sab)));
+  }
+  .chrome-top{margin-bottom:10px}
+  .scene-body{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:none}
+  .scene-body::-webkit-scrollbar{display:none}
+  .s1-hero-stage{padding-bottom:36px}
+  .hero-cap-anchor{width:270px;height:194px}
+  .hero-cap-canvas,.hero-trace-svg{width:270px;height:194px}
+  .s1-title-block{margin-top:10px;gap:6px}
+  .s1-main-title{font-size:20px}
+  .prompt-echo-row{margin-bottom:8px}
+  .s2-lead{font-size:18px;line-height:1.62}
+  .s2-lead .big-num{font-size:30px}
+  .rhythm-stats{margin-top:8px;padding-top:8px;gap:4px 12px}
+  .s2-chart-box canvas{height:168px}
+  .scene-intro{font-size:15.5px;margin-bottom:10px}
+  .clock-dial-wrap{margin:0 0 2px}
+  .clock-dial-wrap canvas{width:186px;height:186px}
+  .clock-night-note{margin:0 0 10px}
+  .busiest-note{padding-top:10px}
+  .busiest-story{font-size:12.5px;line-height:1.62}
+  .seasons-chart-wrap{margin-bottom:10px}
+  .phrases-stack{gap:7px;margin:2px 0 16px}
+  .deepest-header{padding:2px 0 12px;margin-bottom:12px}
+  .deepest-topic{font-size:18.5px}
+  .dialogue-stage{padding-top:10px;gap:14px}
+  .ai-direct-body,.wish-direct-body{font-size:15px;line-height:1.82}
+  .s7-top-quote{font-size:17px}
+  .s7-cap-wrap canvas{width:264px;height:184px}
+  .chat-thread{top:calc(62px + var(--stage-sat));bottom:calc(114px + var(--stage-sab));gap:18px}
+  .composer-scrim{padding-top:16px;padding-bottom:max(14px,calc(8px + var(--stage-sab)))}
+}
+
+/* Phone Landscape (<= 500px height & <= 960px width): comfortable centered reading column + zero clipping */
+@media (max-width:960px) and (max-height:500px){
+  .chrome-top,
+  .scene-body,
+  .chrome-foot{
+    width:100%;
+    max-width:540px;
+    margin-left:auto;
+    margin-right:auto;
+  }
+  .chat-thread,
+  .composer-dock{
+    max-width:540px;
+    margin-left:auto;
+    margin-right:auto;
+  }
+  .s1-hero-stage{padding-bottom:14px}
+  .hero-cap-anchor{width:220px;height:158px}
+  .hero-cap-canvas,.hero-trace-svg{width:220px;height:158px}
+  .s2-chart-box canvas{height:142px}
+  .clock-dial-wrap canvas{width:154px;height:154px}
+  .s7-cap-wrap canvas{width:214px;height:148px}
+  .dialogue-stage{padding-top:4px;padding-bottom:18px}
+  .wish-stage{justify-content:flex-start;padding-top:12px;padding-bottom:24px}
+}

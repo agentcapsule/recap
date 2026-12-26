@@ -65,7 +65,7 @@ export function buildSceneShell(
   top.querySelector<HTMLButtonElement>('.chrome-idx-btn')!.onclick = onOpenDir
 
   const content = document.createElement('div')
-  content.className = 'scene-body'
+  content.className = 'scene-body scrollable-area'
 
   const foot = document.createElement('div')
   foot.className = 'chrome-foot'
@@ -229,7 +229,9 @@ function createRhythmScene(
       lead.innerHTML = ''
       reply.innerHTML = ''
       statsRow.classList.remove('show')
-      setupHiDpiCanvas(canvas, 354, 228).clearRect(0, 0, 354, 228)
+      const cw = Math.max(240, Math.round(canvas.clientWidth || 354))
+      const chH = Math.max(136, Math.round(canvas.clientHeight || 228))
+      setupHiDpiCanvas(canvas, cw, chH).clearRect(0, 0, cw, chH)
 
       if (index === 1) ctx.sched.later(() => echo.classList.add('show'), 90)
 
@@ -441,7 +443,8 @@ function createClockScene(
       lead.innerHTML = ''
       nightBlock.classList.remove('show')
       busiestNote.classList.remove('show')
-      setupHiDpiCanvas(canvas, 256, 256).clearRect(0, 0, 256, 256)
+      const cs = Math.max(148, Math.round(canvas.clientWidth || 256))
+      setupHiDpiCanvas(canvas, cs, cs).clearRect(0, 0, cs, cs)
 
       ctx.sched.later(() => {
         trace.settle(preset.traceDone(peakHours))
@@ -539,7 +542,8 @@ function createSeasonsScene(
       lead.innerHTML = ''
       noteEl.innerHTML = ''
       rows.forEach((r) => r.classList.remove('show'))
-      setupHiDpiCanvas(canvas, 338, chartH).clearRect(0, 0, 338, chartH)
+      const sw = Math.max(240, Math.round(canvas.clientWidth || 338))
+      setupHiDpiCanvas(canvas, sw, chartH).clearRect(0, 0, sw, chartH)
 
       ctx.sched.later(() => {
         trace.settle(preset.traceDone)
