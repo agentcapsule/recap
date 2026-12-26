@@ -40,8 +40,8 @@ export function mountStudioRail(app: CapsuleApp): () => void {
       <div class="beat-grid">
         <button class="beat-btn on" data-beat="0" type="button"><span class="bn">B1</span><span>绕圈</span></button>
         <button class="beat-btn" data-beat="1" type="button"><span class="bn">B2</span><span>待点击</span></button>
-        <button class="beat-btn" data-beat="2" type="button"><span class="bn">B3</span><span>四步变</span></button>
-        <button class="beat-btn" data-beat="3" type="button"><span class="bn">B4</span><span>慢吐字</span></button>
+        <button class="beat-btn" data-beat="2" type="button"><span class="bn">B3</span><span>拆封</span></button>
+        <button class="beat-btn" data-beat="3" type="button"><span class="bn">B4</span><span>直出</span></button>
         <button class="beat-btn" data-beat="4" type="button"><span class="bn">B5</span><span>输入框</span></button>
         <button class="beat-btn" data-beat="5" type="button"><span class="bn">B6</span><span>思考</span></button>
       </div>

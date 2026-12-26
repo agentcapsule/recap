@@ -1,16 +1,17 @@
 /* ==========================================================================
-   CHATGPT-GRADE DARK MODE CHAT UI
-   Tonal elevation, zero clunky avatars, pulsing orb streaming, hairline reasoning
+   MODERN BORDERLESS DARK-MODE AI CONVERSATION UI
+   Direct-canvas AI prose (no AI bubble boxes), clean right-aligned user pills,
+   luminous light-ink token arrival, hairline reasoning, dark floating composer
    ========================================================================== */
 
-/* Ultra-Clean ChatGPT-Style Minimal Header (No pill border, no dot clutter) */
+/* Ultra-Clean Minimal Header (Centered model title, zero corner clutter) */
 .chat-topbar{
   position:absolute;
   top:0;
   left:0;
   right:0;
-  height:66px;
-  padding:20px 22px 0;
+  height:68px;
+  padding:22px 24px 0;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -19,7 +20,7 @@
   opacity:0;
   transform:translateY(-6px);
   pointer-events:none;
-  transition:opacity .85s var(--ease),transform .85s var(--ease);
+  transition:opacity .72s var(--ease),transform .72s var(--ease);
 }
 .chat-topbar.show{
   opacity:1;
@@ -51,12 +52,12 @@
   position:absolute;
   left:0;
   right:0;
-  top:68px;
+  top:72px;
   bottom:136px;
-  padding:8px 22px 26px;
+  padding:8px 24px 28px;
   display:flex;
   flex-direction:column;
-  gap:22px;
+  gap:26px;
   overflow-y:auto;
   overflow-x:hidden;
   scrollbar-width:none;
@@ -74,107 +75,179 @@
 .msg-row.ai{align-items:flex-start}
 .msg-row.user{align-items:flex-end}
 
-/* AI Assistant Turn: Refined Tonal Dark Surface (NO ugly avatar inside!) */
-.ai-bubble-shell{
-  position:relative;
-  width:224px;
-  max-width:100%;
-  min-height:48px;
-  padding:12px 17px;
-  border-radius:22px;
-  background:linear-gradient(180deg,#1B1E25 0%,#16191F 100%);
-  border:1px solid rgba(255,255,255,.085);
-  box-shadow:
-    0 12px 30px -16px rgba(0,0,0,.62),
-    inset 0 1px 0 rgba(255,255,255,.065);
-  opacity:0;
-  transition:
-    opacity .22s ease,
-    width .72s var(--ease),
-    border-radius .75s var(--ease),
-    padding .65s var(--ease),
-    background .8s var(--ease),
-    border-color .8s var(--ease);
-}
-.ai-bubble-shell.mounted{
-  opacity:1;
-}
-.ai-bubble-shell.expanded{
+/* AI Assistant Turn: Pure Borderless Direct-Canvas Output (Zero Bubble Box!) */
+.ai-turn{
   width:100%;
-  border-radius:20px 20px 20px 6px;
-  padding:15px 18px 16px;
+  display:flex;
+  flex-direction:column;
+  gap:11px;
+  opacity:0;
+  transform:translateY(4px);
+  transition:opacity .42s var(--ease),transform .52s var(--ease);
+}
+.ai-turn.mounted{
+  opacity:1;
+  transform:none;
 }
 
-.ai-bubble-body{
+.ai-turn-brand{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  color:#C8D1DF;
+  opacity:.86;
+  transition:opacity .65s var(--ease);
+}
+.ai-turn.settled .ai-turn-brand{
+  opacity:.62;
+}
+.ai-emblem{
+  width:21px;
+  height:13px;
+  flex:none;
+  display:block;
+  color:#EEF2FA;
+}
+.stage.cap-signal .ai-emblem{
+  color:var(--accent-signal);
+}
+.ai-emblem.spinning .mc-ring{
+  transform-origin:11px 7px;
+  animation:mcSpin 2.8s linear infinite;
+}
+.ai-brand-name{
+  font-family:var(--sans);
+  font-size:12px;
+  font-weight:500;
+  letter-spacing:.03em;
+  color:#9DA7B8;
+}
+
+.ai-turn-body{
   font-family:var(--voice);
   font-weight:var(--voice-weight);
   letter-spacing:var(--voice-track);
-  font-size:15.5px;
-  line-height:1.84;
-  color:#ECEFF5;
+  font-size:16px;
+  line-height:1.92;
+  color:#ECEFF6;
 }
-.ai-bubble-body .soft-num{
+.ai-turn-body .soft-num{
   font-family:var(--mono);
-  font-size:14.5px;
+  font-size:15px;
   font-weight:400;
   color:#FFFFFF;
 }
 
-/* Smooth Velvety Token Arrival */
+.ai-para{
+  margin:0;
+}
+.ai-para + .ai-para{
+  margin-top:16px;
+}
+
+/* Silky Luminous Light-Ink Token Arrival (Zero Blur Smear!) */
 .tok{
   display:inline;
-  opacity:0;
-  filter:blur(1.2px);
-  color:#FFFFFF;
-  transition:opacity .36s ease,filter .36s ease,color .55s ease;
+  animation:tokLightIn 420ms cubic-bezier(.16,1,.3,1) both;
 }
-.tok.in{
-  opacity:1;
-  filter:blur(0);
-  color:#ECEFF5;
+@keyframes tokLightIn{
+  0%{
+    opacity:0;
+    color:#FFFFFF;
+    text-shadow:0 0 11px rgba(255,255,255,.38);
+  }
+  42%{
+    opacity:.94;
+    color:#FFFFFF;
+    text-shadow:0 0 5px rgba(255,255,255,.15);
+  }
+  100%{
+    opacity:1;
+    color:inherit;
+    text-shadow:none;
+  }
+}
+.stage.cap-signal .tok{
+  animation-name:tokLightInSignal;
+}
+@keyframes tokLightInSignal{
+  0%{
+    opacity:0;
+    color:#D7FFF3;
+    text-shadow:0 0 12px rgba(140,240,213,.42);
+  }
+  44%{
+    opacity:.94;
+    color:#F2FFFB;
+    text-shadow:0 0 5px rgba(140,240,213,.16);
+  }
+  100%{
+    opacity:1;
+    color:inherit;
+    text-shadow:none;
+  }
+}
+.surface-warm .tok{
+  animation-name:tokLightInWarm;
+}
+@keyframes tokLightInWarm{
+  0%{
+    opacity:0;
+    color:#FFF8EC;
+    text-shadow:0 0 12px rgba(255,232,196,.38);
+  }
+  44%{
+    opacity:.94;
+    color:#FFF5E6;
+    text-shadow:0 0 5px rgba(255,232,196,.16);
+  }
+  100%{
+    opacity:1;
+    color:inherit;
+    text-shadow:none;
+  }
 }
 
-/* ChatGPT Iconic Pulsing Circular Streaming Orb */
-.stream-orb{
+/* Whisper-Delicate Luminous Streaming Cursor (Used sparingly in live chat) */
+.stream-cursor{
   display:inline-block;
-  width:8.5px;
-  height:8.5px;
+  width:5.5px;
+  height:5.5px;
   border-radius:50%;
-  vertical-align:-.04em;
+  vertical-align:.06em;
   margin-left:5px;
-  background:#ECEFF5;
-  box-shadow:0 0 10px rgba(255,255,255,.35);
-  animation:orbPulse 1.15s ease-in-out infinite;
-  transition:opacity .45s ease,transform .45s ease;
+  background:#E8EDF6;
+  box-shadow:0 0 8px rgba(255,255,255,.42);
+  animation:cursorBreath 1.25s ease-in-out infinite;
+  transition:opacity .35s ease,transform .35s ease;
 }
-.stage.cap-signal .stream-orb{
+.stage.cap-signal .stream-cursor{
   background:var(--accent-signal);
-  box-shadow:0 0 10px rgba(140,240,213,.55);
+  box-shadow:0 0 9px rgba(140,240,213,.52);
 }
-.stream-orb.done{
+.stream-cursor.done{
   opacity:0;
-  transform:scale(.4);
+  transform:scale(.3);
   animation:none;
 }
-@keyframes orbPulse{
-  0%,100%{transform:scale(.82);opacity:.55}
-  50%{transform:scale(1.12);opacity:1}
+@keyframes cursorBreath{
+  0%,100%{transform:scale(.82);opacity:.42}
+  50%{transform:scale(1.14);opacity:.92}
 }
 
-/* Understated Post-Stream Action Icons (Authentic ChatGPT micro-footer) */
+/* Understated Post-Stream Action Icons */
 .ai-actions{
-  margin-top:9px;
-  padding-left:4px;
+  margin-top:2px;
   display:flex;
   align-items:center;
-  gap:13px;
+  gap:14px;
   color:#6A7280;
   opacity:0;
-  transform:translateY(3px);
-  transition:opacity .65s var(--ease),transform .65s var(--ease);
+  transform:translateY(4px);
+  transition:opacity .55s var(--ease),transform .55s var(--ease);
 }
 .ai-actions.show{
-  opacity:.72;
+  opacity:.64;
   transform:none;
 }
 .ai-actions svg{
@@ -183,33 +256,32 @@
   display:block;
 }
 
-/* Pure, Avatar-Less ChatGPT Dark-Graphite User Bubble (Zero H circle!) */
+/* Modern Symmetrical Right-Aligned User Prompt Pill (No dated sharp tail!) */
 .user-bubble{
   max-width:84%;
-  padding:10.5px 16px;
-  border-radius:20px 20px 6px 20px;
-  background:#2A2E37;
-  color:#F3F5F9;
+  padding:10px 16px;
+  border-radius:20px;
+  background:rgba(255,255,255,.085);
+  border:1px solid rgba(255,255,255,.085);
+  color:#F2F5FA;
   font-family:var(--sans);
-  font-size:15px;
+  font-size:14.5px;
   font-weight:400;
-  line-height:1.52;
+  line-height:1.54;
   letter-spacing:.01em;
-  box-shadow:
-    0 8px 24px -12px rgba(0,0,0,.55),
-    inset 0 1px 0 rgba(255,255,255,.07);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
   opacity:0;
-  transform:translateY(22px) scale(.96);
+  transform:translateY(14px) scale(.97);
   transform-origin:right bottom;
-  transition:opacity .58s var(--ease),transform .72s var(--ease);
+  transition:opacity .48s var(--ease),transform .58s var(--ease);
 }
 .user-bubble.show{
   opacity:1;
-  transform:translateY(0) scale(1);
+  transform:none;
 }
 
 /* ==========================================================================
-   AUTHENTIC CHATGPT BORDERLESS REASONING / THINKING FRONTEND
+   BORDERLESS REASONING / THINKING TRACE
    Liquid-light shimmer title + subtle chevron + 1.5px hairline vertical rail
    ========================================================================== */
 .thinking-block{
@@ -217,10 +289,10 @@
   display:flex;
   flex-direction:column;
   gap:10px;
-  padding:2px 2px;
+  padding:2px 0;
   opacity:0;
-  transform:translateY(10px);
-  transition:opacity .65s var(--ease),transform .68s var(--ease);
+  transform:translateY(8px);
+  transition:opacity .55s var(--ease),transform .58s var(--ease);
 }
 .thinking-block.show{
   opacity:1;
@@ -233,7 +305,7 @@
   gap:6px;
   align-self:flex-start;
   font-family:var(--sans);
-  font-size:13.5px;
+  font-size:13px;
   font-weight:500;
   letter-spacing:.015em;
   color:#8D95A5;
@@ -250,7 +322,7 @@
   -webkit-background-clip:text;
   background-clip:text;
   color:transparent;
-  animation:gptShimmer 2.3s linear infinite;
+  animation:gptShimmer 2.1s linear infinite;
 }
 .stage.cap-signal .thinking-label{
   background:linear-gradient(
@@ -279,7 +351,7 @@
   width:13px;
   height:13px;
   color:#747C8B;
-  transition:transform .45s var(--ease);
+  transition:transform .42s var(--ease);
 }
 .thinking-block.finished .thinking-chev{
   transform:rotate(-90deg);
@@ -289,10 +361,14 @@
 .thinking-rail{
   margin-left:4px;
   padding-left:14px;
-  border-left:1.5px solid rgba(255,255,255,.11);
+  border-left:1.5px solid rgba(255,255,255,.10);
   display:flex;
   flex-direction:column;
-  gap:8px;
+  gap:7px;
+  transition:opacity .5s var(--ease);
+}
+.thinking-block.finished .thinking-rail{
+  opacity:.62;
 }
 .think-note{
   font-family:var(--sans);
@@ -300,19 +376,19 @@
   line-height:1.68;
   color:#7E8696;
   opacity:0;
-  transform:translateY(5px);
-  transition:opacity .65s var(--ease),transform .68s var(--ease),color .55s ease;
+  transform:translateY(4px);
+  transition:opacity .52s var(--ease),transform .55s var(--ease),color .45s ease;
 }
 .think-note.show{
   opacity:1;
   transform:none;
 }
 .think-note.active-thought{
-  color:#B4BCCB;
+  color:#BBC4D4;
 }
 
 /* ==========================================================================
-   AUTHENTIC CHATGPT DARK FLOATING COMPOSER (Auto-Choreographed, Non-Editable)
+   FLOATING DARK COMPOSER (Auto-Choreographed)
    ========================================================================== */
 .composer-scrim{
   position:absolute;
@@ -328,17 +404,17 @@
 .composer-dock{
   position:relative;
   opacity:0;
-  transform:translateY(32px) scale(.97);
-  transition:opacity .82s var(--ease),transform .92s var(--ease);
+  transform:translateY(26px) scale(.975);
+  transition:opacity .68s var(--ease),transform .78s var(--ease);
 }
 .composer-dock.show{
   opacity:1;
   transform:translateY(0) scale(1);
 }
 .composer-dock.receded{
-  opacity:.58;
+  opacity:.54;
   transform:translateY(3px) scale(.99);
-  transition:opacity .75s var(--ease),transform .75s var(--ease);
+  transition:opacity .65s var(--ease),transform .65s var(--ease);
 }
 
 .composer-box{
@@ -347,21 +423,21 @@
   gap:11px;
   padding:14px 13px 11px 17px;
   border-radius:26px;
-  background:#1E2128;
-  border:1px solid rgba(255,255,255,.095);
+  background:#1A1D24;
+  border:1px solid rgba(255,255,255,.09);
   box-shadow:
     0 20px 48px -12px rgba(0,0,0,.74),
     0 2px 10px rgba(0,0,0,.35),
-    inset 0 1px 0 rgba(255,255,255,.065);
-  transition:border-color .45s ease,background .45s ease,box-shadow .45s ease;
+    inset 0 1px 0 rgba(255,255,255,.06);
+  transition:border-color .38s ease,background .38s ease,box-shadow .38s ease;
 }
 .composer-dock.active-focus .composer-box{
-  background:#22262E;
-  border-color:rgba(255,255,255,.19);
+  background:#1F232B;
+  border-color:rgba(255,255,255,.18);
   box-shadow:
     0 22px 52px -12px rgba(0,0,0,.8),
-    0 0 0 3px rgba(255,255,255,.035),
-    inset 0 1px 0 rgba(255,255,255,.09);
+    0 0 0 3px rgba(255,255,255,.032),
+    inset 0 1px 0 rgba(255,255,255,.085);
 }
 
 .composer-prompt-line{
@@ -423,15 +499,15 @@
   gap:5px;
   padding:4px 10px;
   border-radius:999px;
-  background:rgba(255,255,255,.055);
-  border:1px solid rgba(255,255,255,.08);
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.075);
   font-family:var(--sans);
   font-size:11.5px;
   color:#B4BCCB;
 }
 .composer-chip svg{width:12px;height:12px;opacity:.78}
 
-/* Authentic ChatGPT Circular Submit (↑) <-> Stop (■) Button */
+/* Circular Submit (↑) <-> Stop (■) Button */
 .composer-send{
   position:relative;
   width:32px;
@@ -444,7 +520,7 @@
   align-items:center;
   justify-content:center;
   flex:none;
-  transition:background .35s var(--ease),color .35s ease,transform .2s var(--ease);
+  transition:background .32s var(--ease),color .32s ease,transform .18s var(--ease);
 }
 .composer-send.ready{
   background:#FFFFFF;
@@ -452,13 +528,13 @@
   box-shadow:0 3px 12px rgba(255,255,255,.16);
 }
 .composer-send.pressed{
-  transform:scale(.86);
+  transform:scale(.84);
 }
 .composer-send .ic-arrow{
   width:16px;
   height:16px;
   display:block;
-  transition:opacity .22s ease,transform .25s var(--ease);
+  transition:opacity .22s ease,transform .24s var(--ease);
 }
 .composer-send .ic-stop{
   position:absolute;
@@ -468,7 +544,7 @@
   background:#0B0D12;
   opacity:0;
   transform:scale(.6);
-  transition:opacity .25s ease,transform .3s var(--ease);
+  transition:opacity .24s ease,transform .28s var(--ease);
 }
 .composer-send.stopping{
   background:#E8ECF3;

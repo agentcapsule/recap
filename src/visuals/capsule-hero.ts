@@ -12,6 +12,10 @@ export interface HeroCapsuleOptions {
   shadowAlpha?: number
   /** 1 = full optical capsule details (coils, lathe lines, seam, 2026), 0 = pure translucent empty shell */
   interiorAlpha?: number
+  /** 0..1 luminous breath released from the center seam while unsealing */
+  seamGlow?: number
+  /** 0..1 overall opacity multiplier for smooth cross-fade handoff */
+  globalAlpha?: number
   /** Optional custom width/height/radius in local unscaled pixels for smooth bubble compression morph */
   morphW?: number
   morphH?: number
@@ -83,6 +87,8 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
     withShadow = true,
     shadowAlpha = 1,
     interiorAlpha = 1,
+    seamGlow = 0,
+    globalAlpha = 1,
     morphW,
     morphH,
     morphR,
@@ -92,11 +98,16 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
     hoverBoost = 0,
   } = opts
 
+  if (globalAlpha <= 0.005) return
+
   const isSmoked = style === 'smoked'
   const isSignal = style === 'signal'
   const r = 64
   const body = 72
   const bob = Math.sin(phase) * 3.2 * shadowAlpha
+
+  g.save()
+  g.globalAlpha = globalAlpha
 
   /* 1. Multi-layer atmospheric grounding shadow & refracted glass caustic */
   if (withShadow && shadowAlpha > 0.01) {
@@ -189,6 +200,7 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
     g.stroke()
 
     g.restore()
+    g.restore()
     return
   }
 
@@ -197,6 +209,48 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
   g.translate(cx, cy + bob)
   g.scale(scale, scale)
   g.rotate((angleDeg * Math.PI) / 180)
+
+  /* Optical light exhaling from the parting seam when unsealing */
+  if (seamGlow > 0.01) {
+    g.save()
+    const bloomR = Math.max(54, 82 + gap * 1.6)
+    g.save()
+    g.scale(0.72, 1)
+    const bloom = g.createRadialGradient(0, 0, 2, 0, 0, bloomR)
+    if (isSignal) {
+      bloom.addColorStop(0, `rgba(195,255,238,${0.54 * seamGlow})`)
+      bloom.addColorStop(0.32, `rgba(140,240,213,${0.22 * seamGlow})`)
+      bloom.addColorStop(0.72, `rgba(140,240,213,${0.04 * seamGlow})`)
+      bloom.addColorStop(1, 'rgba(140,240,213,0)')
+    } else {
+      bloom.addColorStop(0, `rgba(255,255,255,${0.52 * seamGlow})`)
+      bloom.addColorStop(0.34, `rgba(218,230,250,${0.19 * seamGlow})`)
+      bloom.addColorStop(0.72, `rgba(218,230,250,${0.035 * seamGlow})`)
+      bloom.addColorStop(1, 'rgba(255,255,255,0)')
+    }
+    g.fillStyle = bloom
+    g.beginPath()
+    g.arc(0, 0, bloomR, 0, Math.PI * 2)
+    g.fill()
+    g.restore()
+
+    // Crisp luminous vertical optical filament inside the open seam
+    const beamH = r * 1.65
+    const beam = g.createLinearGradient(0, -beamH / 2, 0, beamH / 2)
+    beam.addColorStop(0, 'rgba(255,255,255,0)')
+    beam.addColorStop(
+      0.5,
+      isSignal ? `rgba(180,255,234,${0.72 * seamGlow})` : `rgba(255,255,255,${0.7 * seamGlow})`,
+    )
+    beam.addColorStop(1, 'rgba(255,255,255,0)')
+    g.strokeStyle = beam
+    g.lineWidth = 1.6
+    g.beginPath()
+    g.moveTo(0, -beamH / 2)
+    g.lineTo(0, beamH / 2)
+    g.stroke()
+    g.restore()
+  }
 
   /* ================= LEFT SHELL: ANODIZED OBSIDIAN ================= */
   g.save()
@@ -426,5 +480,6 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
     g.restore()
   }
 
+  g.restore()
   g.restore()
 }

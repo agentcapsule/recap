@@ -1,18 +1,40 @@
-import type { StreamToken } from '../config/story'
+import { AUTHOR_NAME } from '../config/presets'
+import { proseToTokens, type StreamToken } from '../config/story'
 import type { Scheduler } from './scheduler'
 
 export interface StreamOptions {
   delay?: number
   baseSpeed?: number
-  keepOrb?: boolean
-  onLineExpand?: () => void
+  showCursor?: boolean
+  keepCursor?: boolean
+  scrollEl?: HTMLElement
   onDone?: () => void
 }
 
+export interface StreamParagraphsOptions {
+  delay?: number
+  baseSpeed?: number
+  paraPause?: number
+  showCursor?: boolean
+  paraClass?: string
+  scrollEl?: HTMLElement
+  onDone?: () => void
+}
+
+export const AI_EMBLEM_SVG = `
+  <svg class="ai-emblem spinning" viewBox="0 0 22 14" fill="none" aria-hidden="true">
+    <g class="mc-ring">
+      <rect x="2" y="3" width="18" height="8" rx="4" stroke="currentColor" stroke-width="1.2"/>
+      <line x1="11" y1="3" x2="11" y2="11" stroke="currentColor" stroke-width="0.95"/>
+      <path d="M11 3 H16 A4 4 0 0 1 16 11 H11 Z" fill="currentColor" opacity="0.26"/>
+    </g>
+  </svg>
+`
+
 /**
- * Unhurried ChatGPT-Style Token Streaming Engine
- * Dynamically appends each token right before a soft breathing circular orb,
- * letting the bubble organically expand from single-line to multi-line prose!
+ * Silky Luminous Light-Ink Streaming Engine
+ * Appends crisp token spans directly onto the canvas with zero blur-smear
+ * and an optional whisper-delicate breathing cursor.
  */
 export function streamTokens(
   sched: Scheduler,
@@ -20,21 +42,44 @@ export function streamTokens(
   tokens: StreamToken[],
   opts: StreamOptions = {},
 ): void {
-  const { delay = 0, baseSpeed = 118, keepOrb = false, onLineExpand, onDone } = opts
+  const {
+    delay = 0,
+    baseSpeed = 38,
+    showCursor = false,
+    keepCursor = false,
+    scrollEl,
+    onDone,
+  } = opts
+
   el.innerHTML = ''
-  const orb = document.createElement('span')
-  orb.className = 'stream-orb'
-  el.appendChild(orb)
 
   if (sched.reduced) {
     el.innerHTML = tokens.map((t) => (typeof t === 'string' ? t : t.html ?? '')).join('')
-    if (onLineExpand) onLineExpand()
     if (onDone) onDone()
     return
   }
 
+  let cursor: HTMLSpanElement | null = null
+  if (showCursor) {
+    cursor = document.createElement('span')
+    cursor.className = 'stream-cursor'
+    el.appendChild(cursor)
+  }
+
   let acc = delay
-  let expandedNotified = false
+
+  const finish = () => {
+    if (cursor && !keepCursor) {
+      cursor.classList.add('done')
+      sched.later(() => cursor?.remove(), 380)
+    }
+    if (onDone) onDone()
+  }
+
+  if (!tokens.length) {
+    sched.later(finish, delay)
+    return
+  }
 
   tokens.forEach((tok, idx) => {
     const isObj = typeof tok === 'object'
@@ -44,40 +89,95 @@ export function streamTokens(
     if (content) {
       sched.later(() => {
         if (content === '<br>') {
-          el.insertBefore(document.createElement('br'), orb)
-          if (!expandedNotified) {
-            expandedNotified = true
-            if (onLineExpand) onLineExpand()
-          }
+          const br = document.createElement('br')
+          if (cursor && cursor.parentNode === el) el.insertBefore(br, cursor)
+          else el.appendChild(br)
         } else {
           const span = document.createElement('span')
           span.className = 'tok'
           span.innerHTML = content
-          el.insertBefore(span, orb)
-          requestAnimationFrame(() => span.classList.add('in'))
-          if (!expandedNotified && el.scrollHeight > 36) {
-            expandedNotified = true
-            if (onLineExpand) onLineExpand()
-          }
+          if (cursor && cursor.parentNode === el) el.insertBefore(span, cursor)
+          else el.appendChild(span)
+        }
+
+        if (scrollEl && scrollEl.scrollHeight > scrollEl.clientHeight + 6) {
+          scrollEl.scrollTop = scrollEl.scrollHeight
         }
 
         if (idx === tokens.length - 1) {
-          sched.later(() => {
-            if (!keepOrb) orb.classList.add('done')
-            if (onDone) onDone()
-          }, 520)
+          sched.later(finish, 260)
         }
       }, acc)
     } else if (idx === tokens.length - 1) {
-      sched.later(() => {
-        if (!keepOrb) orb.classList.add('done')
-        if (onDone) onDone()
-      }, acc + 520)
+      sched.later(finish, acc + 260)
     }
 
-    const jitter = content ? ((idx * 29) % 42) - 12 : 0
-    acc += (content ? Math.max(72, baseSpeed + jitter) : 0) + pause
+    const jitter = content ? ((idx * 17) % 16) - 6 : 0
+    acc += (content ? Math.max(16, baseSpeed + jitter) : 0) + pause
   })
+}
+
+/**
+ * Streams multi-paragraph direct-canvas AI prose into clean semantic <p> nodes
+ * with controlled vertical rhythm and zero <br><br> spacing artifacts.
+ */
+export function streamParagraphs(
+  sched: Scheduler,
+  container: HTMLElement,
+  paragraphs: readonly string[],
+  opts: StreamParagraphsOptions = {},
+): void {
+  const {
+    delay = 0,
+    baseSpeed = 24,
+    paraPause = 200,
+    showCursor = false,
+    paraClass = 'ai-para',
+    scrollEl,
+    onDone,
+  } = opts
+
+  container.innerHTML = ''
+  if (!paragraphs.length) {
+    if (onDone) sched.later(onDone, delay)
+    return
+  }
+
+  if (sched.reduced) {
+    paragraphs.forEach((text) => {
+      const p = document.createElement('p')
+      p.className = paraClass
+      p.textContent = text
+      container.appendChild(p)
+    })
+    if (onDone) onDone()
+    return
+  }
+
+  const runNext = (idx: number, startDelay: number) => {
+    const p = document.createElement('p')
+    p.className = paraClass
+    container.appendChild(p)
+    const tokens = proseToTokens(paragraphs[idx], 'fluid')
+    const isLast = idx === paragraphs.length - 1
+
+    streamTokens(sched, p, tokens, {
+      delay: startDelay,
+      baseSpeed,
+      showCursor,
+      keepCursor: false,
+      scrollEl,
+      onDone: () => {
+        if (isLast) {
+          if (onDone) onDone()
+        } else {
+          runNext(idx + 1, paraPause)
+        }
+      },
+    })
+  }
+
+  runNext(0, delay)
 }
 
 export interface ChatRefs {
@@ -89,10 +189,19 @@ export interface ChatRefs {
   composerSend: HTMLButtonElement
 }
 
+export interface MountedAiTurn {
+  row: HTMLElement
+  turn: HTMLElement
+  emblem: SVGElement
+  body: HTMLElement
+  actions: HTMLElement
+  settle: () => void
+}
+
 /**
- * Flagship ChatGPT-Grade Conversation UI Engine
- * Clean tonal bubbles (no avatars), subtle post-stream icon bar, choreographed dark composer
- * with Submit (↑) <-> Stop (■) morph, and borderless shimmering Reasoning Trace.
+ * Modern Direct-Canvas AI Conversation Engine
+ * Borderless AI output straight on obsidian, sleek right-aligned user pills,
+ * shimmering hairline reasoning trace, and floating dark composer.
  */
 export class ChatEngine {
   constructor(
@@ -115,26 +224,49 @@ export class ChatEngine {
     this.refs.thread.classList.add('active')
   }
 
-  mountAiBubble(startExpanded = false): { shell: HTMLElement; body: HTMLElement; actions: HTMLElement } {
+  mountAiTurn(instant = false): MountedAiTurn {
     const row = document.createElement('div')
     row.className = 'msg-row ai'
     row.innerHTML = `
-      <div class="ai-bubble-shell${startExpanded ? ' expanded' : ''}">
-        <div class="ai-bubble-body"></div>
-      </div>
-      <div class="ai-actions" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      <div class="ai-turn">
+        <div class="ai-turn-brand">
+          ${AI_EMBLEM_SVG}
+          <span class="ai-brand-name">${AUTHOR_NAME}</span>
+        </div>
+        <div class="ai-turn-body"></div>
+        <div class="ai-actions" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </div>
       </div>
     `
     this.refs.thread.appendChild(row)
-    const shell = row.querySelector('.ai-bubble-shell') as HTMLElement
-    const body = row.querySelector('.ai-bubble-body') as HTMLElement
+    const turn = row.querySelector('.ai-turn') as HTMLElement
+    const emblem = row.querySelector('.ai-emblem') as unknown as SVGElement
+    const body = row.querySelector('.ai-turn-body') as HTMLElement
     const actions = row.querySelector('.ai-actions') as HTMLElement
-    void shell.offsetWidth
-    shell.classList.add('mounted')
-    return { shell, body, actions }
+
+    if (instant) {
+      turn.classList.add('mounted', 'settled')
+      emblem.classList.remove('spinning')
+    } else {
+      void turn.offsetWidth
+      turn.classList.add('mounted')
+    }
+
+    return {
+      row,
+      turn,
+      emblem,
+      body,
+      actions,
+      settle() {
+        turn.classList.add('settled')
+        emblem.classList.remove('spinning')
+        actions.classList.add('show')
+      },
+    }
   }
 
   appendUserMessage(text: string): HTMLElement {
@@ -183,10 +315,10 @@ export class ChatEngine {
         noteEls.forEach((n) => n.classList.remove('active-thought'))
         el.classList.add('show', 'active-thought')
         this.scrollBottom()
-      }, 420 + idx * 960)
+      }, 300 + idx * 780)
     })
 
-    const finishAt = 420 + notes.length * 960 + 480
+    const finishAt = 300 + notes.length * 780 + 380
     this.sched.later(() => {
       noteEls.forEach((n) => n.classList.remove('active-thought'))
       block.classList.add('finished')
@@ -236,7 +368,7 @@ export class ChatEngine {
       }
 
       const chars = [...text]
-      let acc = 140
+      let acc = 90
       chars.forEach((ch, idx) => {
         this.sched.later(() => {
           this.refs.composerTyped.textContent += ch
@@ -246,9 +378,9 @@ export class ChatEngine {
             onDone()
           }
         }, acc)
-        acc += 118 + ((idx * 23) % 34)
+        acc += 72 + ((idx * 19) % 24)
       })
-    }, 480)
+    }, 300)
   }
 
   scrollBottom(): void {

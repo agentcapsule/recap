@@ -5,7 +5,7 @@ import { streamTokens } from '../engine/chat-engine'
 import { getLetterSalutation, getRecipientName, type Capsule } from '../model'
 import { drawHeroCapsule, setupHiDpiCanvas } from '../visuals/capsule-hero'
 import { buildPosterSlides } from '../visuals/poster'
-import { buildSceneShell } from './chapter-scenes'
+import { buildSceneShell, createTraceLine } from './chapter-scenes'
 import type { SceneContext, SceneController } from './types'
 
 function downloadLetterTxt(capsule: Capsule): void {
@@ -64,40 +64,46 @@ export function createLetterScene(
   scroller.className = 'letter-scroll scrollable-area'
   scroller.dataset.scrollLock = 'true'
 
+  const revealTargets: HTMLElement[] = []
+
   const salEl = document.createElement('p')
-  salEl.className = 'letter-salutation voice-text'
+  salEl.className = 'letter-salutation voice-text letter-flow'
   salEl.textContent = salutation
   scroller.appendChild(salEl)
+  revealTargets.push(salEl)
 
   for (const raw of capsule.letter.paragraphs) {
+    let el: HTMLElement
     if (raw === '***') {
       const hr = document.createElement('hr')
-      hr.className = 'letter-rule'
-      scroller.appendChild(hr)
+      hr.className = 'letter-rule letter-flow'
+      el = hr
     } else if (raw.startsWith('> ')) {
       const bq = document.createElement('blockquote')
-      bq.className = 'letter-quote'
+      bq.className = 'letter-quote letter-flow'
       const lines = raw.split('\n').map((l) => l.replace(/^>\s?/, ''))
       lines.forEach((line, i) => {
         if (i > 0) bq.appendChild(document.createElement('br'))
         bq.appendChild(document.createTextNode(line))
       })
-      scroller.appendChild(bq)
+      el = bq
     } else if (raw.startsWith('**') && raw.endsWith('**') && raw.length > 4 && !raw.includes('\n')) {
       const p = document.createElement('p')
-      p.className = 'letter-para letter-strong voice-text'
+      p.className = 'letter-para letter-strong voice-text letter-flow'
       p.textContent = raw.slice(2, -2)
-      scroller.appendChild(p)
+      el = p
     } else {
       const p = document.createElement('p')
-      p.className = 'letter-para voice-text'
+      p.className = 'letter-para voice-text letter-flow'
       p.textContent = raw
-      scroller.appendChild(p)
+      el = p
     }
+    scroller.appendChild(el)
+    revealTargets.push(el)
   }
 
   const sign = document.createElement('footer')
-  sign.className = 'letter-sign'
+  sign.className = 'letter-sign letter-flow'
   const sigName = document.createElement('div')
   sigName.className = 'letter-sig-name'
   sigName.textContent = LETTER_PRESET.signature
@@ -106,9 +112,10 @@ export function createLetterScene(
   sigDate.textContent = capsule.letter.date
   sign.append(sigName, sigDate)
   scroller.appendChild(sign)
+  revealTargets.push(sign)
 
   const actions = document.createElement('div')
-  actions.className = 'letter-actions'
+  actions.className = 'letter-actions letter-flow'
   const saveBtn = document.createElement('button')
   saveBtn.className = 'pill-btn pill-ghost'
   saveBtn.type = 'button'
@@ -123,6 +130,7 @@ export function createLetterScene(
 
   actions.append(saveBtn, sealBtn)
   scroller.appendChild(actions)
+  revealTargets.push(actions)
 
   content.append(head, scroller)
 
@@ -131,13 +139,21 @@ export function createLetterScene(
     kind: 'letter',
     navName: LETTER_PRESET.navName,
     tag: '信件',
-    dur: 15000,
+    dur: 14000,
     note: '可原生平滑滚动的长信页，支持段落分隔、引用块、整段强调与保存 TXT。',
     el: sec,
     play() {
       scroller.scrollTop = 0
       scroller.classList.remove('revealed')
-      ctx.sched.later(() => scroller.classList.add('revealed'), 140)
+      revealTargets.forEach((el) => el.classList.remove('show'))
+
+      ctx.sched.later(() => {
+        scroller.classList.add('revealed')
+        revealTargets.forEach((el, idx) => {
+          const delay = Math.min(idx, 6) * 55
+          ctx.sched.later(() => el.classList.add('show'), delay)
+        })
+      }, 90)
     },
   }
 }
@@ -157,7 +173,7 @@ export function createSealScene(
   let sealPhase = 0
   let breathing = false
 
-  const { sec, content } = buildSceneShell(
+  const { sec, topSlot, content } = buildSceneShell(
     's-seal',
     'surface-obs',
     index,
@@ -169,20 +185,8 @@ export function createSealScene(
     false,
   )
 
-  const trace = document.createElement('div')
-  trace.className = 'trace'
-  trace.innerHTML = `
-    <svg class="mini-cap-svg spinning" viewBox="0 0 22 14" fill="none" aria-hidden="true">
-      <g class="mc-ring">
-        <rect x="2" y="3" width="18" height="8" rx="4" stroke="currentColor" stroke-width="1.25"/>
-        <line x1="11" y1="3" x2="11" y2="11" stroke="currentColor" stroke-width="1"/>
-        <path d="M11 3 H16 A4 4 0 0 1 16 11 H11 Z" fill="currentColor" opacity="0.28"/>
-      </g>
-    </svg>
-    <span class="trace-text"></span>
-  `
-  const traceSvg = trace.querySelector('.mini-cap-svg')!
-  const traceTxt = trace.querySelector('.trace-text') as HTMLElement
+  const trace = createTraceLine(SEAL_PRESET.traceLoading(capsule.year))
+  topSlot.appendChild(trace.bar)
 
   const quoteEl = document.createElement('p')
   quoteEl.className = 's7-top-quote voice-text'
@@ -232,7 +236,7 @@ export function createSealScene(
   posterActions.append(btnReplay)
 
   posterBox.append(posterMeta, posterQuote, posterActions)
-  content.append(trace, quoteEl, capWrap, posterBox)
+  content.append(quoteEl, capWrap, posterBox)
 
   function syncPosterPreview(): void {
     const cur = slides[slideIdx]
@@ -250,10 +254,11 @@ export function createSealScene(
 
     const frame = (now: number) => {
       if (!ctx.sched.isAlive(tk) || !breathing) return
-      const t = ctx.sched.reduced ? 1 : Math.min(1, (now - start) / 1280)
+      const t = ctx.sched.reduced ? 1 : Math.min(1, (now - start) / 1180)
       const ease = 1 - Math.pow(1 - t, 3)
       const gap = (1 - ease) * 38
       const angle = -6 - ease * 18
+      const seamGlow = (1 - ease) * 0.65
       sealPhase = t >= 1 && !ctx.sched.reduced ? sealPhase + 0.024 : 0
       g.clearRect(0, 0, 336, 236)
       drawHeroCapsule(g, {
@@ -262,6 +267,7 @@ export function createSealScene(
         scale: 0.84,
         angleDeg: angle,
         gap,
+        seamGlow,
         showYear: true,
         yearText,
         withShadow: true,
@@ -280,13 +286,11 @@ export function createSealScene(
     kind: 'seal',
     navName: SEAL_PRESET.navName,
     tag: '封存',
-    dur: 10500,
+    dur: 9800,
     note: '光学胶囊合拢封存这一年，支持切换摘录并导出 1080×1440 3:4 PNG 海报。',
     el: sec,
     play() {
-      trace.classList.remove('settled')
-      traceSvg.classList.add('spinning')
-      traceTxt.textContent = SEAL_PRESET.traceLoading(capsule.year)
+      trace.reset(SEAL_PRESET.traceLoading(capsule.year))
       posterBox.classList.remove('show')
       quoteEl.innerHTML = ''
       sealPhase = 0
@@ -294,17 +298,15 @@ export function createSealScene(
       animateSeal()
 
       ctx.sched.later(() => {
-        trace.classList.add('settled')
-        traceSvg.classList.remove('spinning')
-        traceTxt.textContent = SEAL_PRESET.traceDone(capsule.year)
-        streamTokens(ctx.sched, quoteEl, proseToTokens(SEAL_PRESET.closingQuote(capsule.year)), {
-          delay: 180,
-          baseSpeed: 105,
+        trace.settle(SEAL_PRESET.traceDone(capsule.year))
+        streamTokens(ctx.sched, quoteEl, proseToTokens(SEAL_PRESET.closingQuote(capsule.year), 'fine'), {
+          delay: 90,
+          baseSpeed: 48,
           onDone: () => {
-            ctx.sched.later(() => posterBox.classList.add('show'), 260)
+            ctx.sched.later(() => posterBox.classList.add('show'), 220)
           },
         })
-      }, 1050)
+      }, 780)
     },
     refreshTheme() {
       const g = setupHiDpiCanvas(canvas, 336, 236)

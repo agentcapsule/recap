@@ -80,7 +80,7 @@ html,body{
 /* Dynamic Hairline Top Progress */
 .progress-bar{
   position:absolute;
-  top:0;
+  top:10px;
   left:0;
   right:0;
   height:2px;
@@ -88,66 +88,68 @@ html,body{
   grid-auto-flow:column;
   grid-auto-columns:1fr;
   gap:3px;
-  padding:0 18px;
+  padding:0 22px;
   z-index:80;
   pointer-events:none;
 }
 .prog-seg{
-  background:rgba(255,255,255,.11);
+  background:rgba(255,255,255,.10);
   border-radius:2px;
   overflow:hidden;
 }
 .prog-fill{
   height:100%;
   width:0%;
-  background:rgba(255,255,255,.86);
+  background:rgba(255,255,255,.82);
   border-radius:2px;
 }
 
-/* Minimal Top Chrome (Left subtle Directory button + Right page index) */
+/* Minimal Single-Row Top Chrome (Borderless trace left + quiet page index right) */
 .chrome-top{
   position:relative;
   display:flex;
   align-items:center;
   justify-content:space-between;
+  gap:12px;
   font-family:var(--mono);
   font-size:10.5px;
   letter-spacing:.06em;
   color:var(--fg-soft);
-  margin-bottom:10px;
+  margin-bottom:16px;
   flex:none;
   z-index:12;
-  min-height:24px;
+  min-height:22px;
 }
-.chrome-dir-btn,
-.stage-dir-fab{
+.chrome-top-slot{
+  min-width:0;
+  flex:1;
+  display:flex;
+  align-items:center;
+}
+.chrome-idx-btn{
   appearance:none;
-  border:1px solid rgba(255,255,255,.1);
-  background:rgba(255,255,255,.04);
-  color:#A8B2C2;
-  font-family:var(--sans);
-  font-size:11px;
-  line-height:1;
-  padding:5px 10px;
-  border-radius:999px;
+  border:none;
+  background:transparent;
+  padding:4px 2px;
+  margin:-4px -2px;
+  font-family:var(--mono);
+  font-size:10.5px;
+  letter-spacing:.06em;
+  font-variant-numeric:tabular-nums;
+  color:var(--fg-soft);
+  opacity:.58;
   cursor:pointer;
-  transition:background .2s ease,color .2s ease,border-color .2s ease;
+  flex:none;
+  transition:opacity .25s ease,color .25s ease;
 }
-.chrome-dir-btn:hover,
-.stage-dir-fab:hover{
-  background:rgba(255,255,255,.11);
-  border-color:rgba(255,255,255,.24);
+.chrome-idx-btn:hover{
+  opacity:.95;
   color:#FFFFFF;
 }
-.stage-dir-fab{
-  position:absolute;
-  top:22px;
-  left:22px;
-  z-index:26;
-}
-.chrome-idx{
-  font-variant-numeric:tabular-nums;
-  opacity:.64;
+.chrome-idx-btn:focus-visible{
+  outline:1px solid rgba(255,255,255,.35);
+  outline-offset:3px;
+  border-radius:4px;
 }
 
 .chrome-foot{
@@ -173,24 +175,27 @@ html,body{
 }
 .foot-arrow{
   appearance:none;
-  width:28px;
-  height:24px;
+  width:32px;
+  height:26px;
   border-radius:999px;
-  border:1px solid rgba(255,255,255,.09);
-  background:rgba(255,255,255,.035);
-  color:#9BA5B6;
+  border:1px solid rgba(255,255,255,.075);
+  background:rgba(255,255,255,.025);
+  color:#8E98AA;
   font-size:15px;
   line-height:1;
   display:inline-flex;
   align-items:center;
   justify-content:center;
   cursor:pointer;
-  transition:background .2s ease,color .2s ease,border-color .2s ease;
+  transition:background .22s ease,color .22s ease,border-color .22s ease,transform .16s var(--ease);
 }
 .foot-arrow:hover{
-  background:rgba(255,255,255,.12);
-  border-color:rgba(255,255,255,.24);
+  background:rgba(255,255,255,.10);
+  border-color:rgba(255,255,255,.20);
   color:#FFFFFF;
+}
+.foot-arrow:active{
+  transform:scale(.92);
 }
 
 /* Shared Pill Buttons inside Stage */

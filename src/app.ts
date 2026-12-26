@@ -504,6 +504,10 @@ export function createCapsuleApp(): CapsuleApp {
     } else if (e.key === 'r' || e.key === 'R') {
       e.preventDefault()
       showScene(cur)
+    } else if (e.key === 'm' || e.key === 'M') {
+      e.preventDefault()
+      stopAuto()
+      setDirectoryOpen(true)
     }
   })
 

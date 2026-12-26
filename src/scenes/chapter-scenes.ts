@@ -4,9 +4,9 @@ import {
   OPENING_PRESET,
   formatShortRange,
 } from '../config/presets'
-import { escapeHtml, paragraphsToTokens, proseToTokens } from '../config/story'
+import { escapeHtml, proseToTokens } from '../config/story'
 import { themeStore } from '../config/theme'
-import { streamTokens } from '../engine/chat-engine'
+import { streamParagraphs, streamTokens } from '../engine/chat-engine'
 import { getPeakHours, getPeakMonths, type Chapter } from '../model'
 import {
   animateClockDial,
@@ -21,9 +21,9 @@ import type { SceneContext, SceneController } from './types'
 const MINI_CAP_SVG = `
   <svg class="mini-cap-svg spinning" viewBox="0 0 22 14" fill="none" aria-hidden="true">
     <g class="mc-ring">
-      <rect x="2" y="3" width="18" height="8" rx="4" stroke="currentColor" stroke-width="1.25"/>
-      <line x1="11" y1="3" x2="11" y2="11" stroke="currentColor" stroke-width="1"/>
-      <path d="M11 3 H16 A4 4 0 0 1 16 11 H11 Z" fill="currentColor" opacity="0.28"/>
+      <rect x="2" y="3" width="18" height="8" rx="4" stroke="currentColor" stroke-width="1.2"/>
+      <line x1="11" y1="3" x2="11" y2="11" stroke="currentColor" stroke-width="0.95"/>
+      <path d="M11 3 H16 A4 4 0 0 1 16 11 H11 Z" fill="currentColor" opacity="0.26"/>
     </g>
   </svg>
 `
@@ -45,6 +45,7 @@ export function buildSceneShell(
   hasNext = true,
 ): {
   sec: HTMLElement
+  topSlot: HTMLElement
   content: HTMLElement
   foot: HTMLElement
 } {
@@ -53,13 +54,15 @@ export function buildSceneShell(
   sec.dataset.surface = surfaceClass
   sec.id = id
 
+  const pageLabel = formatPageIndex(index, total)
   const top = document.createElement('div')
   top.className = 'chrome-top'
   top.innerHTML = `
-    <button class="chrome-dir-btn" type="button" aria-label="打开目录">目录</button>
-    <span class="chrome-idx">${formatPageIndex(index, total)}</span>
+    <div class="chrome-top-slot"></div>
+    <button class="chrome-idx-btn" type="button" aria-label="第 ${pageLabel} 页，点击切换章节" title="章节跳转">${pageLabel}</button>
   `
-  top.querySelector<HTMLButtonElement>('.chrome-dir-btn')!.onclick = onOpenDir
+  const topSlot = top.querySelector('.chrome-top-slot') as HTMLElement
+  top.querySelector<HTMLButtonElement>('.chrome-idx-btn')!.onclick = onOpenDir
 
   const content = document.createElement('div')
   content.className = 'scene-body'
@@ -79,10 +82,10 @@ export function buildSceneShell(
   if (nextBtn) nextBtn.onclick = onNext
 
   sec.append(top, content, foot)
-  return { sec, content, foot }
+  return { sec, topSlot, content, foot }
 }
 
-function createTraceBar(initialText: string): {
+export function createTraceLine(initialText: string): {
   bar: HTMLElement
   svg: Element
   textEl: HTMLElement
@@ -127,7 +130,7 @@ function createRhythmScene(
   const peakSet = new Set(peaks)
   const hasNull = ch.monthDays.some((d) => d === null)
 
-  const { sec, content } = buildSceneShell(
+  const { sec, topSlot, content } = buildSceneShell(
     `s-ch-${index}`,
     'surface-obs',
     index,
@@ -137,6 +140,9 @@ function createRhythmScene(
     () => ctx.onRequestScene(index - 1),
     () => ctx.onRequestScene(index + 1),
   )
+
+  const trace = createTraceLine(preset.traceLoading)
+  topSlot.appendChild(trace.bar)
 
   const echoRow = document.createElement('div')
   echoRow.className = 'prompt-echo-row'
@@ -148,41 +154,40 @@ function createRhythmScene(
     content.appendChild(echoRow)
   }
 
-  const trace = createTraceBar(preset.traceLoading)
   const lead = document.createElement('div')
   lead.className = 's2-lead voice-text'
 
-  const metricsWrap = document.createElement('div')
-  metricsWrap.className = 'rhythm-metrics'
-  const pills: Array<{ main: string; sub?: string }> = [
+  const statsRow = document.createElement('div')
+  statsRow.className = 'rhythm-stats'
+  const items: Array<{ main: string; sub?: string }> = [
     { main: preset.sessionsLabel(ch.sessions) },
   ]
   if (ch.streak) {
-    pills.push({
+    items.push({
       main: preset.streakLabel(ch.streak.days),
       sub: formatShortRange(ch.streak.start, ch.streak.end),
     })
   }
   if (ch.gap) {
-    pills.push({
+    items.push({
       main: preset.gapLabel(ch.gap.days),
       sub: formatShortRange(ch.gap.after, ch.gap.before),
     })
   }
-  pills.forEach(({ main, sub }) => {
-    const pill = document.createElement('div')
-    pill.className = 'metric-pill'
+  items.forEach(({ main, sub }) => {
+    const item = document.createElement('div')
+    item.className = 'rhythm-stat'
     const mEl = document.createElement('span')
-    mEl.className = 'metric-main'
+    mEl.className = 'stat-main'
     mEl.textContent = main
-    pill.appendChild(mEl)
+    item.appendChild(mEl)
     if (sub) {
       const sEl = document.createElement('span')
-      sEl.className = 'metric-sub'
+      sEl.className = 'stat-sub'
       sEl.textContent = sub
-      pill.appendChild(sEl)
+      item.appendChild(sEl)
     }
-    metricsWrap.appendChild(pill)
+    statsRow.appendChild(item)
   })
 
   const chartBox = document.createElement('div')
@@ -208,14 +213,14 @@ function createRhythmScene(
   const reply = document.createElement('div')
   reply.className = 's2-reply'
 
-  content.append(trace.bar, lead, metricsWrap, chartBox, reply)
+  content.append(lead, statsRow, chartBox, reply)
 
   return {
     id: sec.id,
     kind: 'rhythm',
     navName: preset.navName,
     tag: '坐标',
-    dur: 9800,
+    dur: 9200,
     note: '活跃天数、对话回数、连续与间隔刻度，配动态 12 根光学玻璃胶囊柱。',
     el: sec,
     play() {
@@ -223,10 +228,10 @@ function createRhythmScene(
       echo.classList.remove('show')
       lead.innerHTML = ''
       reply.innerHTML = ''
-      metricsWrap.classList.remove('show')
+      statsRow.classList.remove('show')
       setupHiDpiCanvas(canvas, 354, 228).clearRect(0, 0, 354, 228)
 
-      if (index === 1) ctx.sched.later(() => echo.classList.add('show'), 160)
+      if (index === 1) ctx.sched.later(() => echo.classList.add('show'), 90)
 
       ctx.sched.later(() => {
         trace.settle(preset.traceDone(peaks))
@@ -234,19 +239,19 @@ function createRhythmScene(
           ctx.sched.trackRaf(id),
         )
         streamTokens(ctx.sched, lead, preset.leadTokens(ch.activeDays), {
-          delay: 80,
-          baseSpeed: 68,
+          delay: 40,
+          baseSpeed: 48,
           onDone: () => {
-            metricsWrap.classList.add('show')
+            statsRow.classList.add('show')
             if (ch.note) {
-              streamTokens(ctx.sched, reply, proseToTokens(ch.note), {
-                delay: 140,
-                baseSpeed: 42,
+              streamTokens(ctx.sched, reply, proseToTokens(ch.note, 'fluid'), {
+                delay: 120,
+                baseSpeed: 26,
               })
             }
           },
         })
-      }, 340)
+      }, 220)
     },
     refreshTheme() {
       animateMonthlyVials(canvas, ch.monthDays, themeStore.get().capsuleStyle, true, (id) =>
@@ -257,7 +262,7 @@ function createRhythmScene(
 }
 
 /* ==========================================================================
-   2. TOPICS (P03 · 年度核心话题 · 聊天气泡群)
+   2. TOPICS (P03 · 年度核心话题 · 无气泡直出编排)
    ========================================================================== */
 function createTopicsScene(
   ch: Extract<Chapter, { type: 'topics' }>,
@@ -266,7 +271,7 @@ function createTopicsScene(
   ctx: SceneContext,
 ): SceneController {
   const preset = CHAPTER_PRESETS.topics
-  const { sec, content } = buildSceneShell(
+  const { sec, topSlot, content } = buildSceneShell(
     `s-ch-${index}`,
     'surface-obs',
     index,
@@ -277,75 +282,76 @@ function createTopicsScene(
     () => ctx.onRequestScene(index + 1),
   )
 
-  const trace = createTraceBar(preset.traceLoading)
+  const trace = createTraceLine(preset.traceLoading)
+  topSlot.appendChild(trace.bar)
+
   const intro = document.createElement('p')
   intro.className = 'scene-intro voice-text'
 
   const list = document.createElement('div')
-  list.className = 'topics-bubbles scrollable-area'
+  list.className = 'topics-list scrollable-area'
   if (ch.items.length >= 4) list.classList.add('compact')
 
-  const bubbles: HTMLElement[] = ch.items.map((item, i) => {
-    const b = document.createElement('article')
-    b.className = 'topic-bubble'
-    const head = document.createElement('div')
-    head.className = 'topic-head'
-    const dot = document.createElement('span')
-    dot.className = 'topic-dot'
+  const entries: HTMLElement[] = ch.items.map((item, i) => {
+    const row = document.createElement('article')
+    row.className = 'topic-entry'
+    const num = document.createElement('span')
+    num.className = 'topic-idx'
+    num.textContent = String(i + 1).padStart(2, '0')
+
+    const body = document.createElement('div')
+    body.className = 'topic-body'
     const name = document.createElement('h3')
     name.className = 'topic-name'
     name.textContent = item.name
-    head.append(dot, name)
-
     const sum = document.createElement('p')
     sum.className = 'topic-summary'
     sum.textContent = item.summary
 
-    b.dataset.idx = String(i)
-    b.append(head, sum)
-    list.appendChild(b)
-    return b
+    body.append(name, sum)
+    row.append(num, body)
+    list.appendChild(row)
+    return row
   })
 
   const noteEl = document.createElement('p')
   noteEl.className = 'scene-closing-note'
 
-  content.append(trace.bar, intro, list, noteEl)
+  content.append(intro, list, noteEl)
 
   return {
     id: sec.id,
     kind: 'topics',
     navName: preset.navName,
     tag: '坐标',
-    dur: 9800,
-    note: '全年 3–5 个核心话题以轻盈聊天气泡群依次浮现，去目录树黑话。',
+    dur: 9200,
+    note: '全年 3–5 个核心话题以无气泡编辑清单直接浮现于暗室画布。',
     el: sec,
     play() {
       trace.reset(preset.traceLoading)
       intro.innerHTML = ''
       noteEl.innerHTML = ''
-      bubbles.forEach((b) => b.classList.remove('show'))
+      entries.forEach((b) => b.classList.remove('show'))
 
       ctx.sched.later(() => {
         trace.settle(preset.traceDone)
-        streamTokens(ctx.sched, intro, proseToTokens(preset.intro), {
-          delay: 60,
-          baseSpeed: 42,
-          onDone: () => {
-            bubbles.forEach((b, i) => {
-              ctx.sched.later(() => b.classList.add('show'), 80 + i * 160)
-            })
-            if (ch.note) {
-              ctx.sched.later(() => {
-                streamTokens(ctx.sched, noteEl, proseToTokens(ch.note!), {
-                  delay: 80,
-                  baseSpeed: 40,
-                })
-              }, 220 + bubbles.length * 160)
-            }
-          },
+        streamTokens(ctx.sched, intro, proseToTokens(preset.intro, 'fluid'), {
+          delay: 30,
+          baseSpeed: 28,
         })
-      }, 280)
+        // Overlap list emergence cleanly while intro settles
+        entries.forEach((entry, i) => {
+          ctx.sched.later(() => entry.classList.add('show'), 360 + i * 130)
+        })
+        if (ch.note) {
+          ctx.sched.later(() => {
+            streamTokens(ctx.sched, noteEl, proseToTokens(ch.note!, 'fluid'), {
+              delay: 60,
+              baseSpeed: 24,
+            })
+          }, 520 + entries.length * 130)
+        }
+      }, 200)
     },
   }
 }
@@ -362,7 +368,7 @@ function createClockScene(
   const preset = CHAPTER_PRESETS.clock
   const peakHours = getPeakHours(ch.hours)
 
-  const { sec, content } = buildSceneShell(
+  const { sec, topSlot, content } = buildSceneShell(
     `s-ch-${index}`,
     'surface-night',
     index,
@@ -373,7 +379,9 @@ function createClockScene(
     () => ctx.onRequestScene(index + 1),
   )
 
-  const trace = createTraceBar(preset.traceLoading)
+  const trace = createTraceLine(preset.traceLoading)
+  topSlot.appendChild(trace.bar)
+
   const lead = document.createElement('p')
   lead.className = 'scene-intro voice-text'
 
@@ -399,8 +407,8 @@ function createClockScene(
     nightBlock.appendChild(line1)
   }
 
-  const busiestCard = document.createElement('div')
-  busiestCard.className = 'busiest-card glass-card'
+  const busiestNote = document.createElement('div')
+  busiestNote.className = 'busiest-note'
   if (ch.busiestDay) {
     const head = document.createElement('div')
     head.className = 'busiest-head'
@@ -414,25 +422,25 @@ function createClockScene(
     const story = document.createElement('p')
     story.className = 'busiest-story'
     story.textContent = ch.busiestDay.story
-    busiestCard.append(head, story)
+    busiestNote.append(head, story)
   }
 
-  content.append(trace.bar, lead, dialWrap, nightBlock)
-  if (ch.busiestDay) content.appendChild(busiestCard)
+  content.append(lead, dialWrap, nightBlock)
+  if (ch.busiestDay) content.appendChild(busiestNote)
 
   return {
     id: sec.id,
     kind: 'clock',
     navName: preset.navName,
     tag: '坐标',
-    dur: 10200,
+    dur: 9600,
     note: '24 小时光学端面环、深夜陪伴时刻与特别热闹的那一天现场。',
     el: sec,
     play() {
       trace.reset(preset.traceLoading)
       lead.innerHTML = ''
       nightBlock.classList.remove('show')
-      busiestCard.classList.remove('show')
+      busiestNote.classList.remove('show')
       setupHiDpiCanvas(canvas, 256, 256).clearRect(0, 0, 256, 256)
 
       ctx.sched.later(() => {
@@ -445,17 +453,15 @@ function createClockScene(
           ctx.sched.reduced,
           (id) => ctx.sched.trackRaf(id),
         )
-        streamTokens(ctx.sched, lead, proseToTokens(preset.lead(peakHours)), {
-          delay: 80,
-          baseSpeed: 44,
-          onDone: () => {
-            nightBlock.classList.add('show')
-            if (ch.busiestDay) {
-              ctx.sched.later(() => busiestCard.classList.add('show'), 220)
-            }
-          },
+        streamTokens(ctx.sched, lead, proseToTokens(preset.lead(peakHours), 'fluid'), {
+          delay: 40,
+          baseSpeed: 28,
         })
-      }, 300)
+        ctx.sched.later(() => nightBlock.classList.add('show'), 480)
+        if (ch.busiestDay) {
+          ctx.sched.later(() => busiestNote.classList.add('show'), 720)
+        }
+      }, 200)
     },
     refreshTheme() {
       animateClockDial(canvas, ch.hours, ch.night.days, themeStore.get().capsuleStyle, true, (id) =>
@@ -475,7 +481,7 @@ function createSeasonsScene(
   ctx: SceneContext,
 ): SceneController {
   const preset = CHAPTER_PRESETS.seasons
-  const { sec, content } = buildSceneShell(
+  const { sec, topSlot, content } = buildSceneShell(
     `s-ch-${index}`,
     'surface-obs',
     index,
@@ -486,12 +492,14 @@ function createSeasonsScene(
     () => ctx.onRequestScene(index + 1),
   )
 
-  const trace = createTraceBar(preset.traceLoading)
+  const trace = createTraceLine(preset.traceLoading)
+  topSlot.appendChild(trace.bar)
+
   const lead = document.createElement('p')
   lead.className = 'scene-intro voice-text'
 
   const chartWrap = document.createElement('div')
-  chartWrap.className = 'seasons-chart-wrap glass-card'
+  chartWrap.className = 'seasons-chart-wrap'
   const canvas = document.createElement('canvas')
   const chartH = 24 + ch.series.length * 44 + 22
   canvas.style.height = `${chartH}px`
@@ -516,14 +524,14 @@ function createSeasonsScene(
   const noteEl = document.createElement('p')
   noteEl.className = 'scene-closing-note'
 
-  content.append(trace.bar, lead, chartWrap, list, noteEl)
+  content.append(lead, chartWrap, list, noteEl)
 
   return {
     id: sec.id,
     kind: 'seasons',
     navName: preset.navName,
     tag: '默契',
-    dur: 10500,
+    dur: 9800,
     note: '多轨柔和光学光谱呈现 3–4 个主题的四季流动与交叠，配简短叙述。',
     el: sec,
     play() {
@@ -543,22 +551,20 @@ function createSeasonsScene(
           ctx.sched.reduced,
           (id) => ctx.sched.trackRaf(id),
         )
-        streamTokens(ctx.sched, lead, proseToTokens(preset.lead), {
-          delay: 60,
-          baseSpeed: 42,
-          onDone: () => {
-            rows.forEach((r, i) => ctx.sched.later(() => r.classList.add('show'), 120 + i * 180))
-            if (ch.note) {
-              ctx.sched.later(() => {
-                streamTokens(ctx.sched, noteEl, proseToTokens(ch.note!), {
-                  delay: 100,
-                  baseSpeed: 42,
-                })
-              }, 240 + rows.length * 180)
-            }
-          },
+        streamTokens(ctx.sched, lead, proseToTokens(preset.lead, 'fluid'), {
+          delay: 30,
+          baseSpeed: 28,
         })
-      }, 300)
+        rows.forEach((r, i) => ctx.sched.later(() => r.classList.add('show'), 420 + i * 140))
+        if (ch.note) {
+          ctx.sched.later(() => {
+            streamTokens(ctx.sched, noteEl, proseToTokens(ch.note!, 'fluid'), {
+              delay: 60,
+              baseSpeed: 24,
+            })
+          }, 560 + rows.length * 140)
+        }
+      }, 200)
     },
     refreshTheme() {
       animateSeasonsSpectrum(
@@ -574,7 +580,7 @@ function createSeasonsScene(
 }
 
 /* ==========================================================================
-   5. PHRASES (P06 · 你最常跟我说的话)
+   5. PHRASES (P06 · 你最常跟我说的话 · 用户气泡 × AI 无气泡直出)
    ========================================================================== */
 function createPhrasesScene(
   ch: Extract<Chapter, { type: 'phrases' }>,
@@ -583,7 +589,7 @@ function createPhrasesScene(
   ctx: SceneContext,
 ): SceneController {
   const preset = CHAPTER_PRESETS.phrases
-  const { sec, content } = buildSceneShell(
+  const { sec, topSlot, content } = buildSceneShell(
     `s-ch-${index}`,
     'surface-obs',
     index,
@@ -594,7 +600,9 @@ function createPhrasesScene(
     () => ctx.onRequestScene(index + 1),
   )
 
-  const trace = createTraceBar(preset.traceLoading)
+  const trace = createTraceLine(preset.traceLoading)
+  topSlot.appendChild(trace.bar)
+
   const intro = document.createElement('p')
   intro.className = 'scene-intro voice-text'
 
@@ -608,54 +616,52 @@ function createPhrasesScene(
     return b
   })
 
-  const aiShell = document.createElement('div')
-  aiShell.className = 'story-ai-bubble'
+  const aiProse = document.createElement('div')
+  aiProse.className = 'ai-direct-prose'
   const aiBody = document.createElement('div')
-  aiBody.className = 'story-ai-body voice-text'
-  aiShell.appendChild(aiBody)
+  aiBody.className = 'ai-direct-body voice-text'
+  aiProse.appendChild(aiBody)
 
-  content.append(trace.bar, intro, userStack, aiShell)
+  content.append(intro, userStack, aiProse)
 
   return {
     id: sec.id,
     kind: 'phrases',
     navName: preset.navName,
     tag: '默契',
-    dur: 9800,
-    note: '2–3 句你常挂在嘴边的校准原话以用户气泡亮起，下方以 Capsule 口吻展开。',
+    dur: 9400,
+    note: '2–3 句你常挂在嘴边的校准原话以用户气泡亮起，下方无气泡直接流式展开回应。',
     el: sec,
     play() {
       trace.reset(preset.traceLoading)
       intro.innerHTML = ''
       aiBody.innerHTML = ''
-      aiShell.classList.remove('show')
+      aiProse.classList.remove('show')
       phraseBubbles.forEach((b) => b.classList.remove('show'))
 
       ctx.sched.later(() => {
         trace.settle(preset.traceDone)
-        streamTokens(ctx.sched, intro, proseToTokens(preset.intro), {
-          delay: 60,
-          baseSpeed: 42,
-          onDone: () => {
-            phraseBubbles.forEach((b, i) =>
-              ctx.sched.later(() => b.classList.add('show'), 100 + i * 200),
-            )
-            ctx.sched.later(() => {
-              aiShell.classList.add('show')
-              streamTokens(ctx.sched, aiBody, proseToTokens(ch.note), {
-                delay: 100,
-                baseSpeed: 36,
-              })
-            }, 240 + phraseBubbles.length * 200)
-          },
+        streamTokens(ctx.sched, intro, proseToTokens(preset.intro, 'fluid'), {
+          delay: 30,
+          baseSpeed: 28,
         })
-      }, 280)
+        phraseBubbles.forEach((b, i) =>
+          ctx.sched.later(() => b.classList.add('show'), 360 + i * 165),
+        )
+        ctx.sched.later(() => {
+          aiProse.classList.add('show')
+          streamTokens(ctx.sched, aiBody, proseToTokens(ch.note, 'fluid'), {
+            delay: 70,
+            baseSpeed: 24,
+          })
+        }, 520 + phraseBubbles.length * 165)
+      }, 200)
     },
   }
 }
 
 /* ==========================================================================
-   6. DEEPEST (P07 · 拉扯最久的话题 · 纯叙述)
+   6. DEEPEST (P07 · 拉扯最久的话题 · 编辑级无气泡直出)
    ========================================================================== */
 function createDeepestScene(
   ch: Extract<Chapter, { type: 'deepest' }>,
@@ -664,7 +670,7 @@ function createDeepestScene(
   ctx: SceneContext,
 ): SceneController {
   const preset = CHAPTER_PRESETS.deepest
-  const { sec, content } = buildSceneShell(
+  const { sec, topSlot, content } = buildSceneShell(
     `s-ch-${index}`,
     'surface-obs',
     index,
@@ -675,10 +681,11 @@ function createDeepestScene(
     () => ctx.onRequestScene(index + 1),
   )
 
-  const trace = createTraceBar(preset.traceLoading)
+  const trace = createTraceLine(preset.traceLoading)
+  topSlot.appendChild(trace.bar)
 
-  const heroCard = document.createElement('div')
-  heroCard.className = 'deepest-card glass-card'
+  const header = document.createElement('header')
+  header.className = 'deepest-header'
   const badge = document.createElement('div')
   badge.className = 'deepest-badge'
   badge.textContent = preset.badge(ch.rounds, ch.date)
@@ -687,45 +694,47 @@ function createDeepestScene(
   topicTitle.textContent = ch.topic
   const orbitCanvas = document.createElement('canvas')
   orbitCanvas.className = 'deepest-orbit'
-  heroCard.append(badge, topicTitle, orbitCanvas)
+  header.append(badge, topicTitle, orbitCanvas)
 
   const scrollWrap = document.createElement('div')
   scrollWrap.className = 'story-scroll scrollable-area'
-  const aiShell = document.createElement('div')
-  aiShell.className = 'story-ai-bubble'
+  const aiProse = document.createElement('div')
+  aiProse.className = 'ai-direct-prose'
   const aiBody = document.createElement('div')
-  aiBody.className = 'story-ai-body voice-text'
-  aiShell.appendChild(aiBody)
-  scrollWrap.appendChild(aiShell)
+  aiBody.className = 'ai-direct-body voice-text'
+  aiProse.appendChild(aiBody)
+  scrollWrap.appendChild(aiProse)
 
-  content.append(trace.bar, heroCard, scrollWrap)
+  content.append(header, scrollWrap)
 
   return {
     id: sec.id,
     kind: 'deepest',
     navName: preset.navName,
     tag: '默契',
-    dur: 10800,
-    note: '点明来回推敲最久的话题与轮次，整段温情叙述气泡还原打磨瞬间。',
+    dur: 10200,
+    note: '点明来回推敲最久的话题与轮次，整段温情叙述直接流淌于暗室画布。',
     el: sec,
     play() {
       trace.reset(preset.traceLoading)
-      heroCard.classList.remove('show')
-      aiShell.classList.remove('show')
+      header.classList.remove('show')
+      aiProse.classList.remove('show')
       aiBody.innerHTML = ''
       renderAmbientCapsule(orbitCanvas, 'loop', themeStore.get().capsuleStyle)
 
       ctx.sched.later(() => {
         trace.settle(preset.traceDone(ch.rounds))
-        heroCard.classList.add('show')
+        header.classList.add('show')
         ctx.sched.later(() => {
-          aiShell.classList.add('show')
-          streamTokens(ctx.sched, aiBody, paragraphsToTokens(ch.paragraphs), {
-            delay: 100,
-            baseSpeed: 34,
+          aiProse.classList.add('show')
+          streamParagraphs(ctx.sched, aiBody, ch.paragraphs, {
+            delay: 60,
+            baseSpeed: 22,
+            paraPause: 210,
+            scrollEl: scrollWrap,
           })
-        }, 260)
-      }, 300)
+        }, 240)
+      }, 200)
     },
     refreshTheme() {
       renderAmbientCapsule(orbitCanvas, 'loop', themeStore.get().capsuleStyle)
@@ -736,6 +745,7 @@ function createDeepestScene(
 /* ==========================================================================
    7–11. SECTION 3 NARRATIVE DIALOGUE CHAPTERS
    change / trait / pushback / wish (warm charcoal, no prompt!) / unfinished
+   All AI responses stream directly onto canvas without enclosing bubble boxes!
    ========================================================================== */
 type NarrativeChapter = Extract<
   Chapter,
@@ -760,7 +770,7 @@ function createNarrativeChapterScene(
 ): SceneController {
   const preset = CHAPTER_PRESETS[ch.type]
   const isWish = ch.type === 'wish'
-  const { sec, content } = buildSceneShell(
+  const { sec, topSlot, content } = buildSceneShell(
     `s-ch-${index}`,
     isWish ? 'surface-warm' : 'surface-obs',
     index,
@@ -772,8 +782,9 @@ function createNarrativeChapterScene(
   )
   sec.classList.add(`scene-${ch.type}`)
 
-  const trace = createTraceBar(preset.traceDone)
+  const trace = createTraceLine(preset.traceDone)
   trace.settle(preset.traceDone)
+  topSlot.appendChild(trace.bar)
 
   const dialogueStage = document.createElement('div')
   dialogueStage.className = 'dialogue-stage scrollable-area'
@@ -790,20 +801,27 @@ function createNarrativeChapterScene(
     dialogueStage.appendChild(row)
   }
 
-  const aiShell = document.createElement('div')
-  aiShell.className = isWish ? 'wish-prose-card' : 'story-ai-bubble'
-  const aiBody = document.createElement('div')
-  aiBody.className = isWish ? 'wish-prose-body voice-text' : 'story-ai-body voice-text'
-  aiShell.appendChild(aiBody)
-  dialogueStage.appendChild(aiShell)
+  const aiProse = document.createElement('div')
+  aiProse.className = isWish ? 'wish-direct-prose' : 'ai-direct-prose'
 
-  // Quiet ambient capsule posture or warm end-cap rings
+  if (isWish) {
+    const rule = document.createElement('div')
+    rule.className = 'wish-accent-rule'
+    aiProse.appendChild(rule)
+  }
+
+  const aiBody = document.createElement('div')
+  aiBody.className = isWish ? 'wish-direct-body voice-text' : 'ai-direct-body voice-text'
+  aiProse.appendChild(aiBody)
+  dialogueStage.appendChild(aiProse)
+
+  // Quiet ambient capsule posture or warm end-cap rings in negative space
   const ambientWrap = document.createElement('div')
   ambientWrap.className = isWish ? 's6-ghost-cap' : 'ambient-cap-wrap'
   const ambientCanvas = document.createElement('canvas')
   ambientWrap.appendChild(ambientCanvas)
 
-  content.append(trace.bar, dialogueStage, ambientWrap)
+  content.append(dialogueStage, ambientWrap)
 
   const drawAccent = () => {
     if (isWish) {
@@ -818,35 +836,42 @@ function createNarrativeChapterScene(
     kind: ch.type,
     navName: preset.navName,
     tag: isWish ? '暖炭留白' : '弧光',
-    dur: 10800,
+    dur: 10200,
     note: isWish
-      ? '整屏切入暖炭微光，不设提问气泡，由 Capsule 主动轻声道出屏幕之外的温柔祝福。'
-      : `预设对话引子配合 Capsule 整段温情吐字，呈现「${escapeHtml(preset.navName)}」。`,
+      ? '整屏切入暖炭微光，无提问气泡、无外框，由 Capsule 主动轻声道出屏幕之外的温柔祝福。'
+      : `预设用户提问气泡配合无框直出 AI 正文，呈现「${escapeHtml(preset.navName)}」。`,
     el: sec,
     play() {
-      aiShell.classList.remove('show')
+      aiProse.classList.remove('show')
+      ambientWrap.classList.remove('show')
       aiBody.innerHTML = ''
       promptEl?.classList.remove('show')
       drawAccent()
 
       if (promptEl) {
-        ctx.sched.later(() => promptEl!.classList.add('show'), 140)
+        ctx.sched.later(() => promptEl!.classList.add('show'), 90)
         ctx.sched.later(() => {
-          aiShell.classList.add('show')
-          streamTokens(ctx.sched, aiBody, paragraphsToTokens(ch.paragraphs), {
-            delay: 100,
-            baseSpeed: 34,
+          aiProse.classList.add('show')
+          ambientWrap.classList.add('show')
+          streamParagraphs(ctx.sched, aiBody, ch.paragraphs, {
+            delay: 70,
+            baseSpeed: 22,
+            paraPause: 210,
+            scrollEl: dialogueStage,
           })
-        }, 480)
+        }, 360)
       } else {
-        // P11 wish: quiet beat of warmth before Capsule speaks softly
+        // P11 wish: quiet beat of warmth before Capsule speaks directly onto warm charcoal
         ctx.sched.later(() => {
-          aiShell.classList.add('show')
-          streamTokens(ctx.sched, aiBody, paragraphsToTokens(ch.paragraphs), {
-            delay: 120,
-            baseSpeed: 40,
+          aiProse.classList.add('show')
+          ambientWrap.classList.add('show')
+          streamParagraphs(ctx.sched, aiBody, ch.paragraphs, {
+            delay: 90,
+            baseSpeed: 28,
+            paraPause: 260,
+            scrollEl: dialogueStage,
           })
-        }, 320)
+        }, 240)
       }
     },
     refreshTheme() {

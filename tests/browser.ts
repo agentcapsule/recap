@@ -33,16 +33,19 @@ try {
     if (req.url().startsWith('http')) errors.push('external request: ' + req.url())
   })
 
-  // 1. Load via #v2: URL hash -> Opening orbit -> clickable Hero Capsule
+  // 1. Load via #v2: URL hash -> Opening orbit -> clickable Hero Capsule (no top-left directory button)
   await page.goto(base + '?scene=0&beat=1' + hash)
   await page.locator('#heroCapAnchor.clickable').waitFor()
   await page.locator('#s1TitleBlock.show').waitFor()
   assert.equal(await page.locator('.prog-seg').count(), totalScreens)
   assert.equal(await page.locator('#rail').count(), 0)
+  assert.equal(await page.locator('.stage-dir-fab').count(), 0)
+  assert.equal(await page.locator('.chrome-dir-btn').count(), 0)
 
-  // 2. Click Hero Capsule -> 4-stage sequential morph -> ChatGPT AI bubble appears
+  // 2. Click Hero Capsule -> fluid unseal & ascend -> borderless AI turn mounts directly on canvas
   await page.locator('#heroCapAnchor').click()
-  await page.locator('.ai-bubble-shell.mounted').waitFor({ timeout: 7000 })
+  await page.locator('.ai-turn.mounted').waitFor({ timeout: 5000 })
+  assert.equal(await page.locator('.ai-bubble-shell').count(), 0)
 
   // 3. Thinking trace + Frosted Glass Veil -> Scene 2 (rhythm) transition
   await page.goto(base + '?scene=0&beat=5' + hash)
@@ -78,8 +81,8 @@ try {
   assert.ok(imgSrc?.startsWith('data:image/png;base64,'), 'poster image should render PNG')
   await page.locator('#posterModal .icon-close-btn').click()
 
-  // 6. Verify Directory Drawer navigation
-  await page.locator('#s-seal .chrome-dir-btn').click()
+  // 6. Verify quiet page-index drawer navigation (no top-left directory pill)
+  await page.locator('#s-seal .chrome-idx-btn').click()
   await page.locator('#dirDrawer.open').waitFor()
   assert.equal(await page.locator('.dir-item').count(), totalScreens)
   await page.locator('.dir-item').nth(2).click()

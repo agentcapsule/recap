@@ -10,12 +10,17 @@ export function escapeHtml(raw: string): string {
 }
 
 /**
- * Splits plain Chinese/English text into smooth 2–4 character streaming chunks
- * with gentle breathing pauses at punctuation and newlines. HTML is always escaped.
+ * Splits plain Chinese/English text into silky streaming chunks with gentle
+ * punctuation pauses. 'fine' uses 1–2 char breaths for short poetic lines;
+ * 'fluid' uses 2–3 char LLM-pace tokens for multi-paragraph prose.
  */
-export function proseToTokens(text: string): StreamToken[] {
+export function proseToTokens(text: string, mode: 'fine' | 'fluid' = 'fluid'): StreamToken[] {
   const tokens: StreamToken[] = []
   const lines = text.split('\n')
+  const maxCjk = mode === 'fine' ? 2 : 3
+  const maxAscii = mode === 'fine' ? 4 : 6
+  const sentencePause = mode === 'fine' ? 190 : 145
+  const commaPause = mode === 'fine' ? 95 : 75
 
   lines.forEach((line, lineIdx) => {
     let buf = ''
@@ -37,21 +42,21 @@ export function proseToTokens(text: string): StreamToken[] {
       buf += ch
       chunkSize++
       if ('。！？…'.includes(ch)) {
-        flush(220)
+        flush(sentencePause)
       } else if ('，、；：——'.includes(ch)) {
-        flush(110)
-      } else if (ch === ' ' && chunkSize >= 4) {
+        flush(commaPause)
+      } else if (ch === ' ' && chunkSize >= 3) {
         flush(0)
-      } else if (chunkSize >= 3 && !/[A-Za-z0-9]/.test(ch)) {
+      } else if (chunkSize >= maxCjk && !/[A-Za-z0-9]/.test(ch)) {
         flush(0)
-      } else if (chunkSize >= 6) {
+      } else if (chunkSize >= maxAscii) {
         flush(0)
       }
     }
     flush(0)
 
     if (lineIdx < lines.length - 1) {
-      tokens.push({ html: '<br>', pause: 240 })
+      tokens.push({ html: '<br>', pause: mode === 'fine' ? 230 : 180 })
     }
   })
 
@@ -61,9 +66,9 @@ export function proseToTokens(text: string): StreamToken[] {
 export function paragraphsToTokens(paragraphs: readonly string[]): StreamToken[] {
   const out: StreamToken[] = []
   paragraphs.forEach((p, idx) => {
-    out.push(...proseToTokens(p))
+    out.push(...proseToTokens(p, 'fluid'))
     if (idx < paragraphs.length - 1) {
-      out.push({ html: '<br><br>', pause: 320 })
+      out.push({ html: '<br><br>', pause: 240 })
     }
   })
   return out
