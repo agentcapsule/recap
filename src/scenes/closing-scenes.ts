@@ -5,7 +5,7 @@ import { streamTokens } from '../engine/chat-engine'
 import { getLetterSalutation, getRecipientName, type Capsule } from '../model'
 import { drawHeroCapsule, setupHiDpiCanvas } from '../visuals/capsule-hero'
 import { buildPosterSlides } from '../visuals/poster'
-import { buildSceneShell, createTraceLine } from './chapter-scenes'
+import { buildSceneShell, createInlineThought } from './chapter-scenes'
 import type { SceneContext, SceneController } from './types'
 
 function downloadLetterTxt(capsule: Capsule): void {
@@ -171,7 +171,7 @@ export function createSealScene(
   let sealPhase = 0
   let breathing = false
 
-  const { sec, topSlot, content } = buildSceneShell(
+  const { sec, content } = buildSceneShell(
     's-seal',
     'surface-obs',
     index,
@@ -180,8 +180,7 @@ export function createSealScene(
     ctx.onOpenDirectory,
   )
 
-  const trace = createTraceLine(SEAL_PRESET.traceLoading(capsule.year))
-  topSlot.appendChild(trace.bar)
+  const thought = createInlineThought(SEAL_PRESET.traceDone(capsule.year), 'scene-thought')
 
   const quoteEl = document.createElement('p')
   quoteEl.className = 's7-top-quote voice-text'
@@ -231,7 +230,7 @@ export function createSealScene(
   posterActions.append(btnReplay)
 
   posterBox.append(posterMeta, posterQuote, posterActions)
-  content.append(quoteEl, capWrap, posterBox)
+  content.append(thought.el, quoteEl, capWrap, posterBox)
 
   function syncPosterPreview(): void {
     const cur = slides[slideIdx]
@@ -285,7 +284,7 @@ export function createSealScene(
     note: '光学胶囊合拢封存这一年，支持切换摘录并导出 1080×1440 3:4 PNG 海报。',
     el: sec,
     play() {
-      trace.reset(SEAL_PRESET.traceLoading(capsule.year))
+      thought.reset()
       posterBox.classList.remove('show')
       quoteEl.innerHTML = ''
       sealPhase = 0
@@ -293,15 +292,20 @@ export function createSealScene(
       animateSeal()
 
       ctx.sched.later(() => {
-        trace.settle(SEAL_PRESET.traceDone(capsule.year))
-        streamTokens(ctx.sched, quoteEl, proseToTokens(SEAL_PRESET.closingQuote(capsule.year), 'fine'), {
-          delay: 90,
-          baseSpeed: 48,
-          onDone: () => {
-            ctx.sched.later(() => posterBox.classList.add('show'), 220)
+        thought.playTurn(
+          ctx.sched,
+          () => {
+            streamTokens(ctx.sched, quoteEl, proseToTokens(SEAL_PRESET.closingQuote(capsule.year), 'fine'), {
+              delay: 40,
+              baseSpeed: 48,
+              onDone: () => {
+                ctx.sched.later(() => posterBox.classList.add('show'), 280)
+              },
+            })
           },
-        })
-      }, 780)
+          { settleDelay: 860, afterPause: 200 },
+        )
+      }, 520)
     },
     refreshTheme() {
       const g = setupHiDpiCanvas(canvas, 336, 236)

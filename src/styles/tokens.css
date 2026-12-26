@@ -44,6 +44,19 @@
   --voice-track:0.016em;
   --num:"Avenir Next","Helvetica Neue","PingFang SC",sans-serif;
 
+  /* Unified 5-Tier Semantic Typography Scale (+ Hero Stat) */
+  --t-stat:36px;
+  --t-title:20px;
+  --t-body:15.5px;
+  --t-sub:13.5px;
+  --t-meta:12.5px;
+  --t-micro:10.5px;
+
+  --w-light:300;
+  --w-reg:400;
+  --w-med:500;
+  --w-semi:600;
+
   /* Motion Curves */
   --ease:cubic-bezier(.22,1,.36,1);
   --ease-io:cubic-bezier(.42,0,.2,1);

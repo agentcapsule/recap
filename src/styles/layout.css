@@ -113,27 +113,21 @@ html,body{
   border-radius:2px;
 }
 
-/* Minimal Single-Row Top Chrome (Borderless trace left + quiet page index right) */
+/* Minimal Single-Row Top Chrome (Clean open left + quiet page index right) */
 .chrome-top{
   position:relative;
   display:flex;
   align-items:center;
-  justify-content:space-between;
+  justify-content:flex-end;
   gap:12px;
   font-family:var(--mono);
-  font-size:10.5px;
+  font-size:var(--t-micro);
   letter-spacing:.06em;
   color:var(--fg-soft);
-  margin-bottom:16px;
+  margin-bottom:12px;
   flex:none;
   z-index:12;
-  min-height:22px;
-}
-.chrome-top-slot{
-  min-width:0;
-  flex:1;
-  display:flex;
-  align-items:center;
+  min-height:18px;
 }
 .chrome-idx-btn{
   appearance:none;
@@ -142,7 +136,7 @@ html,body{
   padding:4px 2px;
   margin:-4px -2px;
   font-family:var(--mono);
-  font-size:10.5px;
+  font-size:var(--t-micro);
   letter-spacing:.06em;
   font-variant-numeric:tabular-nums;
   color:var(--fg-soft);
@@ -231,7 +225,7 @@ html,body{
   gap:5px;
   color:#95A0B4;
   font-family:var(--sans);
-  font-size:10px;
+  font-size:var(--t-micro);
   letter-spacing:.14em;
   opacity:0;
   pointer-events:none;
@@ -260,8 +254,8 @@ html,body{
   min-height:36px;
   padding:0 14px;
   font-family:var(--sans);
-  font-size:12.5px;
-  font-weight:500;
+  font-size:var(--t-meta);
+  font-weight:var(--w-med);
   cursor:pointer;
   display:inline-flex;
   align-items:center;

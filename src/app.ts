@@ -335,7 +335,7 @@ export function createCapsuleApp(): CapsuleApp {
         if (cur === 1 && !hasManuallyNavigated && !autoDemo) {
           swipeCue.classList.add('show')
         }
-      }, 3400)
+      }, 5200)
     }
     emit()
   }

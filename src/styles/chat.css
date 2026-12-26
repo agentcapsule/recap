@@ -31,14 +31,14 @@
   align-items:center;
   gap:5px;
   font-family:var(--sans);
-  font-size:14px;
-  font-weight:500;
+  font-size:var(--t-sub);
+  font-weight:var(--w-med);
   letter-spacing:.015em;
   color:#E4E8F0;
 }
 .chat-model-ver{
   color:#7D8594;
-  font-weight:400;
+  font-weight:var(--w-reg);
 }
 .chat-model-chev{
   width:13px;
@@ -118,8 +118,8 @@
 }
 .ai-brand-name{
   font-family:var(--sans);
-  font-size:12px;
-  font-weight:500;
+  font-size:var(--t-meta);
+  font-weight:var(--w-med);
   letter-spacing:.03em;
   color:#9DA7B8;
 }
@@ -128,14 +128,14 @@
   font-family:var(--voice);
   font-weight:var(--voice-weight);
   letter-spacing:var(--voice-track);
-  font-size:16px;
-  line-height:1.92;
+  font-size:var(--t-body);
+  line-height:1.9;
   color:#ECEFF6;
 }
 .ai-turn-body .soft-num{
   font-family:var(--mono);
-  font-size:15px;
-  font-weight:400;
+  font-size:calc(var(--t-body) - 0.5px);
+  font-weight:var(--w-reg);
   color:#FFFFFF;
 }
 
@@ -257,17 +257,17 @@
   display:block;
 }
 
-/* Modern Symmetrical Right-Aligned User Prompt Pill (No dated sharp tail!) */
+/* Unified Symmetrical Right-Aligned User Prompt Pill (Locked to --t-body 15.5px across ALL scenes!) */
 .user-bubble{
-  max-width:84%;
+  max-width:86%;
   padding:10px 16px;
   border-radius:20px;
   background:rgba(255,255,255,.085);
   border:1px solid rgba(255,255,255,.085);
   color:#F2F5FA;
   font-family:var(--sans);
-  font-size:14.5px;
-  font-weight:400;
+  font-size:var(--t-body);
+  font-weight:var(--w-reg);
   line-height:1.54;
   letter-spacing:.01em;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
@@ -306,8 +306,8 @@
   gap:6px;
   align-self:flex-start;
   font-family:var(--sans);
-  font-size:13px;
-  font-weight:500;
+  font-size:var(--t-meta);
+  font-weight:var(--w-med);
   letter-spacing:.015em;
   color:#8D95A5;
 }
@@ -373,7 +373,7 @@
 }
 .think-note{
   font-family:var(--sans);
-  font-size:12.5px;
+  font-size:var(--t-meta);
   line-height:1.68;
   color:#7E8696;
   opacity:0;
@@ -451,7 +451,7 @@
   display:flex;
   align-items:center;
   font-family:var(--sans);
-  font-size:15px;
+  font-size:var(--t-body);
   line-height:1.5;
   color:#F2F5FA;
   white-space:nowrap;
