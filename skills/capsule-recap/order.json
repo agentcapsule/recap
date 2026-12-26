@@ -1,16 +1,16 @@
 {
   "sections": [
     {
-      "name": "时间与工作区坐标",
-      "modules": ["topics", "rhythm", "clock"]
+      "name": "时间与相处坐标",
+      "modules": ["rhythm", "topics", "clock"]
     },
     {
       "name": "协作默契与思维版图",
-      "modules": ["seasons", "grep", "deepest-loop"]
+      "modules": ["seasons", "phrases", "deepest"]
     },
     {
       "name": "人的变化与锋芒",
-      "modules": ["change", "trait", "wish", "pushback", "unfinished"]
+      "modules": ["change", "trait", "pushback", "wish", "unfinished"]
     }
   ],
   "letter": "letter"

@@ -1,0 +1,81 @@
+/* ==========================================================================
+   DESIGN TOKENS · Palette, Glass Materials, Typography Presets & Curves
+   ========================================================================== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  /* Obsidian Darkroom Palette */
+  --bg-void:#06080B;
+  --bg-obs:#0A0C11;
+  --bg-elev:#121620;
+  --bg-warm:#13110F;
+
+  /* Monochrome Ink Hierarchy */
+  --fg-pure:#FFFFFF;
+  --fg-hi:#F2F5FA;
+  --fg-mid:#9FAAB8;
+  --fg-soft:#6C7686;
+  --fg-dim:#3E4554;
+
+  /* Precision Glass Lines */
+  --line-hi:rgba(255,255,255,.88);
+  --line-mid:rgba(255,255,255,.22);
+  --line-soft:rgba(255,255,255,.11);
+  --line-faint:rgba(255,255,255,.055);
+
+  /* Signal Accents (restrained; inactive in pure monochrome mode) */
+  --accent-signal:#8CF0D5;
+  --accent-coral:#E4765A;
+
+  /* Default Font Preset: Swiss Precision (JetBrains Mono × 冬青黑) */
+  --mono:"JetBrains Mono","SF Mono","SFNSMono",ui-monospace,"Menlo",monospace;
+  --sans:"Hiragino Sans GB","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+  --voice:"Hiragino Sans GB","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+  --voice-weight:300;
+  --voice-track:0.016em;
+  --num:"Avenir Next","Helvetica Neue","PingFang SC",sans-serif;
+
+  /* Motion Curves */
+  --ease:cubic-bezier(.22,1,.36,1);
+  --ease-io:cubic-bezier(.42,0,.2,1);
+  --spring:cubic-bezier(.18,1.12,.32,1);
+  --spring-soft:cubic-bezier(.22,1.06,.34,1);
+}
+
+/* Typography Preset Switchers */
+.stage.font-swiss{
+  --mono:"JetBrains Mono","SF Mono","SFNSMono",ui-monospace,"Menlo",monospace;
+  --sans:"Hiragino Sans GB","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+  --voice:"Hiragino Sans GB","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+  --voice-weight:300;
+  --voice-track:0.016em;
+}
+.stage.font-editorial{
+  --mono:"IBM Plex Mono","PT Mono","Menlo",monospace;
+  --sans:"Hiragino Sans GB","PingFang SC",sans-serif;
+  --voice:"Noto Serif SC","Songti SC","Hiragino Mincho ProN",Georgia,serif;
+  --voice-weight:400;
+  --voice-track:0.026em;
+}
+.stage.font-geek{
+  --mono:"Space Mono","PT Mono","Courier New",monospace;
+  --sans:"PingFang SC","STHeiti Light","Noto Sans SC",sans-serif;
+  --voice:"PingFang SC","STHeiti Light","Noto Sans SC",sans-serif;
+  --voice-weight:300;
+  --voice-track:0.03em;
+}
+.stage.font-warm{
+  --mono:"SF Mono","Monaco",ui-monospace,monospace;
+  --sans:"Hiragino Maru Gothic ProN","PingFang SC",sans-serif;
+  --voice:"Hiragino Maru Gothic ProN","PingFang SC",sans-serif;
+  --voice-weight:400;
+  --voice-track:0.02em;
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;
+  }
+}

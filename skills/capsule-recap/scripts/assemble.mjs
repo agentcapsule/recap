@@ -5,6 +5,48 @@ import { history } from './history.mjs'
 const json = path => JSON.parse(readFileSync(path, 'utf8'))
 const defaultOrder = new URL('../order.json', import.meta.url)
 
+function expectedMonthDays(facts) {
+  if (!facts.first || !facts.last) return Array(12).fill(null)
+  const firstMonth = Number(facts.first.slice(5, 7))
+  const lastMonth = Number(facts.last.slice(5, 7))
+  return facts.months.map(({ month, days }) =>
+    month < firstMonth || month > lastMonth ? null : days,
+  )
+}
+
+function sameJson(a, b) {
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+
+function verifyStats(id, body, facts) {
+  if (id === 'rhythm') {
+    if (body.activeDays !== facts.activeDays) throw Error('rhythm.activeDays 与统计不符')
+    if (body.sessions !== facts.sessions) throw Error('rhythm.sessions 与统计不符')
+    if (body.turns !== undefined && body.turns !== facts.turns)
+      throw Error('rhythm.turns 与统计不符')
+    if (!sameJson(body.streak, facts.streak)) throw Error('rhythm.streak 与统计不符')
+    if (!sameJson(body.gap, facts.gap)) throw Error('rhythm.gap 与统计不符')
+    if (!sameJson(body.monthDays, expectedMonthDays(facts)))
+      throw Error('rhythm.monthDays 与统计或覆盖范围不符')
+  } else if (id === 'clock') {
+    if (!sameJson(body.hours, facts.hours)) throw Error('clock.hours 与统计不符')
+    if (body.night?.days !== facts.nightDays) throw Error('clock.night.days 与统计不符')
+    const expectedLatest = facts.latestNight
+      ? { date: facts.latestNight.at.slice(0, 10), time: facts.latestNight.at.slice(11, 16) }
+      : null
+    if (!sameJson(body.night?.latest, expectedLatest))
+      throw Error('clock.night.latest 与统计不符')
+    if (body.busiestDay !== null) {
+      if (
+        !facts.busiestDay ||
+        body.busiestDay.date !== facts.busiestDay.day ||
+        body.busiestDay.turns !== facts.busiestDay.turns
+      )
+        throw Error('clock.busiestDay 与统计不符')
+    }
+  }
+}
+
 export function assemble(meta, order, load, evidence) {
   const messages = new Map(evidence.turns.map(t => [t.ref, t.text]))
   const modules = order.sections.flatMap(s => s.modules)
@@ -22,18 +64,34 @@ export function assemble(meta, order, load, evidence) {
       if (ref.startsWith('facts.') && Object.hasOwn(evidence.facts, ref.slice(6))) continue
       throw Error(id + ' 的证据不存在：' + ref)
     }
-    if (body.type === 'quote' && !refs.some(ref => messages.get(ref)?.includes(body.quote)))
-      throw Error(id + ' 的引语不是所引用户消息的连续原文')
+    if (id === order.letter) {
+      if ('type' in body || 'signature' in body)
+        throw Error('letter 不应包含 type 或 signature')
+    } else {
+      if (body.type !== id) throw Error(id + ' 的 body.type 必须为 ' + id)
+      verifyStats(id, body, evidence.facts)
+    }
     return body
   }
 
   const chapters = modules.map(read).filter(Boolean)
-  if (!chapters.length || chapters.length > 24) throw Error('需要 1 至 24 个章节')
-  const { year, recipient, author, appearance, cover, posters } = meta
-  return {
-    version: 1, locale: 'zh-CN', year, recipient, author, appearance, cover,
-    chapters, letter: read(order.letter), posters,
+  if (!chapters.length || chapters.length > 11) throw Error('需要 1 至 11 个章节')
+
+  const report = { version: 2, year: meta.year }
+  if (typeof meta.recipient === 'string' && meta.recipient.trim()) {
+    report.recipient = meta.recipient.trim()
+  } else if (meta.recipient?.name) {
+    report.recipient = meta.recipient.name.trim()
   }
+  if (evidence.facts.first && evidence.facts.last) {
+    report.observed = { first: evidence.facts.first, last: evidence.facts.last }
+  }
+  report.chapters = chapters
+  report.letter = read(order.letter)
+  if (Array.isArray(meta.posters) && meta.posters.length) {
+    report.posters = meta.posters.map(p => (typeof p === 'string' ? p : p.text))
+  }
+  return report
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {

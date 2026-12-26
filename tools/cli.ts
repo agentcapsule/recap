@@ -7,7 +7,7 @@ const [task, input, base = 'https://agent-capsule.ai/2026/'] = process.argv.slic
 if (task === 'schema') {
   await mkdir('schema', { recursive: true })
   await writeFile(
-    'schema/capsule-v1.schema.json',
+    'schema/capsule-v2.schema.json',
     JSON.stringify(z.toJSONSchema(model), null, 2) + '\n',
   )
 } else if (input && (task === 'demo' || task === 'encode')) {
@@ -36,4 +36,4 @@ if (task === 'schema') {
         ' screens',
     )
   }
-} else throw Error('npm run demo -- <file.json> [base URL]')
+} else throw Error('pnpm demo -- <file.json> [base URL]')

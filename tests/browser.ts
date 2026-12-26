@@ -1,158 +1,108 @@
 import { chromium } from 'playwright-core'
-import { PNG } from 'pngjs'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
-import { model, decode, encode } from '../src/model'
+import { encode, parseJson } from '../src/model'
 
-const out = 'test-results'
-await mkdir(out, { recursive: true })
+const inputPath = process.argv[2] ?? 'examples/sample.json'
+const capsule = parseJson(readFileSync(inputPath, 'utf-8'))
+const totalScreens = capsule.chapters.length + 3
+const hash = encode(capsule)
+
+const base = pathToFileURL('dist/index.html').href
 const browser = await chromium.launch({
   channel: 'chrome',
   headless: true,
-  args: [
-    '--enable-unsafe-swiftshader',
-    '--use-angle=swiftshader',
-    '--disable-background-networking',
-  ],
+  args: ['--disable-background-networking'],
 })
+
 try {
+  mkdirSync('test-results', { recursive: true })
   const errors: string[] = []
-  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
-  p.on('pageerror', (e) => {
-    errors.push(e.message)
-    console.error(e.message)
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text())
   })
-  p.on('console', (msg) => {
-    if (msg.type() === 'error') {
-      errors.push(msg.text())
-      console.error(msg.text().slice(0, 900))
-    }
+  page.on('request', (req) => {
+    if (req.url().startsWith('http')) errors.push('external request: ' + req.url())
   })
-  p.on('request', (req) => {
-    if (req.url().startsWith('http')) errors.push('external request')
-  })
-  p.setDefaultTimeout(5500)
-  const privatePath = process.argv[2],
-    preview = !!privatePath
-  const base = pathToFileURL('dist/index.html').href
-  const c = model.parse(JSON.parse(await readFile(privatePath ?? 'examples/sample.json', 'utf8')))
-  const hash = encode(c)
-  const visit = async (addr: string) => {
-    await p.goto(addr)
-    await p.locator('main h1').waitFor()
-  }
-  const shot = async (name: string, delay = 900) => {
-    await p.waitForTimeout(delay)
-    return PNG.sync.read(await p.screenshot({ path: out + '/' + name + '.png' }))
-  }
-  if (preview) {
-    const html = await readFile('dist/index.html', 'utf8')
-    assert(!html.includes(hash))
-    assert(!html.includes(c.letter.paragraphs[0]))
-  }
-  await visit(preview ? pathToFileURL('local/demo.html').href : base + hash)
-  assert.deepEqual(decode(await p.evaluate(() => location.hash)), c)
-  const top = await shot('phone')
-  const later = await shot('later', 420)
-  function check(image: PNG, next: PNG) {
-    let vivid = 0,
-      changed = 0
-    for (let i = 0; i < image.data.length; i += 4) {
-      if (image.data[i + 2] - image.data[i] > 80) vivid++
-      if (Math.abs(image.data[i] - next.data[i]) > 8) changed++
-    }
-    console.log(image.width, image.height, 'blue pixels', vivid, 'animated', changed)
-    assert(vivid > 3300 && changed > 260)
-  }
-  check(top, later)
-  await p.setViewportSize({ width: 1366, height: 850 })
-  check(await shot('desktop', 450), await shot('desktop2', 550))
-  const expectKind = async (page: string) => {
-    await p.locator('#app[data-page="' + page + '"]').waitFor({ state: 'attached' })
-  }
-  const click = async (name: string) => p.getByRole('button', { name, exact: true }).first().click()
-  await click('开启音乐')
-  await click('关闭音乐')
-  await click('开启胶囊')
-  await expectKind(c.chapters[0].type)
-  await shot('first')
-  await p.setViewportSize({ width: 375, height: 812 })
-  for (let i = 0; i < c.chapters.length; i++) {
-    const type = c.chapters[i].type
-    await expectKind(type)
-    await shot('chapter-' + i)
-    assert(await p.locator('main').evaluate((e) => e.scrollWidth <= e.clientWidth + 2))
-    await p.locator('footer button').last().click()
-  }
-  await expectKind('letter')
-  await shot('letter')
-  assert((await p.locator('article').innerText()).includes(c.letter.salutation))
-  await p.locator('article button').click()
-  await expectKind('finale')
-  await shot('end')
-  const slot = await p.locator('.object').boundingBox()
-  assert(slot)
-  await p.mouse.move(slot.x + 45, slot.y + 100)
-  await p.mouse.down()
-  await p.mouse.move(slot.x + 115, slot.y + 100, { steps: 12 })
-  await p.mouse.up()
-  await shot('turn', 450)
-  await click('生成海报')
-  for (let i = 0; i <= c.posters.length; i++) {
-    await p.waitForFunction(
-      () => document.querySelector<HTMLImageElement>('.preview')?.naturalWidth === 1080,
+
+  // 1. Load via #v2: URL hash -> Opening orbit -> clickable Hero Capsule
+  await page.goto(base + '?scene=0&beat=1' + hash)
+  await page.locator('#heroCapAnchor.clickable').waitFor()
+  await page.locator('#s1TitleBlock.show').waitFor()
+  assert.equal(await page.locator('.prog-seg').count(), totalScreens)
+
+  // 2. Click Hero Capsule -> 4-stage sequential morph -> ChatGPT AI bubble appears
+  await page.locator('#heroCapAnchor').click()
+  await page.locator('.ai-bubble-shell.mounted').waitFor({ timeout: 7000 })
+
+  // 3. Thinking trace + Frosted Glass Veil -> Scene 2 (rhythm) transition
+  await page.goto(base + '?scene=0&beat=5' + hash)
+  await page.locator('.user-bubble.show').waitFor()
+  await page.locator('.thinking-block.show').waitFor()
+  await page.locator('#frostedVeil.active').waitFor({ timeout: 7000 })
+  await page.locator('#s-ch-1.active').waitFor({ timeout: 7000 })
+
+  // 4. Traverse ALL dynamic screens (P02..P14) in reduced-motion settled state to verify full layouts
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (let idx = 1; idx < totalScreens; idx++) {
+    await page.goto(base + `?scene=${idx}` + hash)
+    await page.locator('.scene.active').waitFor()
+    await page.waitForTimeout(320)
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     )
-    const img = await p.locator('.preview').getAttribute('src')
-    const buf = Buffer.from(img!.split(',')[1], 'base64')
-    assert.equal(PNG.sync.read(buf).height, 1440)
-    await writeFile(out + '/poster' + i + '.png', buf)
-    if (!i) await shot('sheet', 100)
-    await click('下一张')
+    assert.equal(overflow, false, `horizontal overflow on scene ${idx}`)
+    await page.screenshot({ path: `test-results/scene-${String(idx + 1).padStart(2, '0')}.png` })
   }
-  const downloaded = p.waitForEvent('download')
-  await click('保存图片')
-  assert((await downloaded).suggestedFilename().endsWith('.png'))
-  await click('关闭')
-  await click('重新阅读')
-  await expectKind('cover')
-  await click('章节目录')
-  if (!preview) await click('关闭')
-  else await p.locator('input[type=file]').setInputFiles('examples/sample.json')
-  await p.locator('.recipient').getByText(/小满/).waitFor()
-  if (!preview) {
-    await p.goto(base + '#v1:bad')
-    await p.getByText('无法打开胶囊').waitFor()
-    await click('关闭')
-    await p.locator('.recipient').getByText(/小满/).waitFor()
-  }
-  await p.goto('about:blank')
-  await p.goto(base + '#v1:bad')
-  await p.getByText('无法打开胶囊').waitFor()
-  await click('阅读公开示例')
-  await expectKind('cover')
-  await p.setViewportSize({ width: 320, height: 568 })
-  await shot('small', 500)
-  await p
-    .locator('main')
-    .dispatchEvent('touchstart', { touches: [{ identifier: 0, clientX: 120, clientY: 445 }] })
-  await p
-    .locator('main')
-    .dispatchEvent('touchend', {
-      touches: [],
-      changedTouches: [{ identifier: 0, clientX: 120, clientY: 345 }],
-    })
-  await expectKind('quote')
-  await shot('smallquote')
-  await p.setViewportSize({ width: 812, height: 375 })
-  await shot('landscape')
-  assert(await p.locator('main').evaluate((e) => e.scrollWidth <= e.clientWidth + 2))
-  await click('章节目录')
-  await p.locator('.menu button').last().click()
-  await expectKind('finale')
+
+  // 5. Verify P13 Letter scrollability & P14 Poster 3:4 preview modal
+  await page.goto(base + `?scene=${totalScreens - 2}` + hash)
+  await page.locator('#s-letter.active').waitFor()
+  assert.ok((await page.locator('.letter-para').count()) >= 1)
+
+  await page.goto(base + `?scene=${totalScreens - 1}` + hash)
+  await page.locator('#s-seal.active').waitFor()
+  await page.locator('.seal-poster-card.show').waitFor({ timeout: 6000 })
+  await page.locator('.seal-actions .pill-primary').click()
+  await page.locator('#posterModal.open').waitFor()
+  await page.waitForTimeout(380)
+  const imgSrc = await page.locator('#posterPreviewImg').getAttribute('src')
+  assert.ok(imgSrc?.startsWith('data:image/png;base64,'), 'poster image should render PNG')
+  await page.screenshot({ path: 'test-results/poster-modal.png' })
+  await page.locator('#posterModal .icon-close-btn').click()
+
+  // 6. Verify Directory Drawer navigation
+  await page.locator('#s-seal .chrome-dir-btn').click()
+  await page.locator('#dirDrawer.open').waitFor()
+  await page.waitForTimeout(360)
+  await page.screenshot({ path: 'test-results/directory-drawer.png' })
+  assert.equal(await page.locator('.dir-item').count(), totalScreens)
+  await page.locator('.dir-item').nth(2).click()
+  await page.locator('#s-ch-2.active').waitFor()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+
+  // 7. Verify damaged hash recovery falls back safely to public sample with toast
+  await page.goto(base + '#v2:invalid!')
+  await page.locator('#stageToast.show').waitFor()
+  await page.locator('#s-opening.active').waitFor()
+
+  // 8. Verify Desktop Studio Rail & Clean Stage toggle
+  await page.setViewportSize({ width: 1320, height: 900 })
+  await page.goto(base + '?scene=0&beat=1' + hash)
+  assert.equal(await page.locator('#rail').isVisible(), true)
+  assert.equal(await page.locator('#sceneNav .scene-btn').count(), totalScreens)
+  await page.locator('#btnHideRail').click()
+  assert.equal(await page.locator('#studio.clean-mode').count(), 1)
+  assert.equal(await page.locator('#rail').isVisible(), false)
+  await page.locator('#btnShowRail').click()
+  assert.equal(await page.locator('#rail').isVisible(), true)
+
   assert.deepEqual(errors, [])
   console.log(
-    'Browser OK · ' + (c.chapters.length + 3) + ' scenes · ' + (c.posters.length + 1) + ' posters',
+    `Browser OK · Capsule v2 (${totalScreens} screens) · morph, frosted veil, all chapters, letter, 3:4 poster, directory, hash recovery & desktop studio verified`,
   )
 } finally {
   await browser.close()

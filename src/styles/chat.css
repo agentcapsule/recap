@@ -1,0 +1,483 @@
+/* ==========================================================================
+   CHATGPT-GRADE DARK MODE CHAT UI
+   Tonal elevation, zero clunky avatars, pulsing orb streaming, hairline reasoning
+   ========================================================================== */
+
+/* Ultra-Clean ChatGPT-Style Minimal Header (No pill border, no dot clutter) */
+.chat-topbar{
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  height:66px;
+  padding:20px 22px 0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:linear-gradient(180deg,rgba(10,12,17,.94) 52%,rgba(10,12,17,0) 100%);
+  z-index:16;
+  opacity:0;
+  transform:translateY(-6px);
+  pointer-events:none;
+  transition:opacity .85s var(--ease),transform .85s var(--ease);
+}
+.chat-topbar.show{
+  opacity:1;
+  transform:none;
+}
+.chat-model-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font-family:var(--sans);
+  font-size:14px;
+  font-weight:500;
+  letter-spacing:.015em;
+  color:#E4E8F0;
+}
+.chat-model-ver{
+  color:#7D8594;
+  font-weight:400;
+}
+.chat-model-chev{
+  width:13px;
+  height:13px;
+  color:#747C8B;
+  margin-top:1px;
+}
+
+/* Conversation Scroll Container */
+.chat-thread{
+  position:absolute;
+  left:0;
+  right:0;
+  top:68px;
+  bottom:136px;
+  padding:8px 22px 26px;
+  display:flex;
+  flex-direction:column;
+  gap:22px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  scrollbar-width:none;
+  z-index:12;
+  pointer-events:none;
+}
+.chat-thread::-webkit-scrollbar{display:none}
+.chat-thread.active{pointer-events:auto}
+
+.msg-row{
+  display:flex;
+  flex-direction:column;
+  width:100%;
+}
+.msg-row.ai{align-items:flex-start}
+.msg-row.user{align-items:flex-end}
+
+/* AI Assistant Turn: Refined Tonal Dark Surface (NO ugly avatar inside!) */
+.ai-bubble-shell{
+  position:relative;
+  width:224px;
+  max-width:100%;
+  min-height:48px;
+  padding:12px 17px;
+  border-radius:22px;
+  background:linear-gradient(180deg,#1B1E25 0%,#16191F 100%);
+  border:1px solid rgba(255,255,255,.085);
+  box-shadow:
+    0 12px 30px -16px rgba(0,0,0,.62),
+    inset 0 1px 0 rgba(255,255,255,.065);
+  opacity:0;
+  transition:
+    opacity .22s ease,
+    width .72s var(--ease),
+    border-radius .75s var(--ease),
+    padding .65s var(--ease),
+    background .8s var(--ease),
+    border-color .8s var(--ease);
+}
+.ai-bubble-shell.mounted{
+  opacity:1;
+}
+.ai-bubble-shell.expanded{
+  width:100%;
+  border-radius:20px 20px 20px 6px;
+  padding:15px 18px 16px;
+}
+
+.ai-bubble-body{
+  font-family:var(--voice);
+  font-weight:var(--voice-weight);
+  letter-spacing:var(--voice-track);
+  font-size:15.5px;
+  line-height:1.84;
+  color:#ECEFF5;
+}
+.ai-bubble-body .soft-num{
+  font-family:var(--mono);
+  font-size:14.5px;
+  font-weight:400;
+  color:#FFFFFF;
+}
+
+/* Smooth Velvety Token Arrival */
+.tok{
+  display:inline;
+  opacity:0;
+  filter:blur(1.2px);
+  color:#FFFFFF;
+  transition:opacity .36s ease,filter .36s ease,color .55s ease;
+}
+.tok.in{
+  opacity:1;
+  filter:blur(0);
+  color:#ECEFF5;
+}
+
+/* ChatGPT Iconic Pulsing Circular Streaming Orb */
+.stream-orb{
+  display:inline-block;
+  width:8.5px;
+  height:8.5px;
+  border-radius:50%;
+  vertical-align:-.04em;
+  margin-left:5px;
+  background:#ECEFF5;
+  box-shadow:0 0 10px rgba(255,255,255,.35);
+  animation:orbPulse 1.15s ease-in-out infinite;
+  transition:opacity .45s ease,transform .45s ease;
+}
+.stage.cap-signal .stream-orb{
+  background:var(--accent-signal);
+  box-shadow:0 0 10px rgba(140,240,213,.55);
+}
+.stream-orb.done{
+  opacity:0;
+  transform:scale(.4);
+  animation:none;
+}
+@keyframes orbPulse{
+  0%,100%{transform:scale(.82);opacity:.55}
+  50%{transform:scale(1.12);opacity:1}
+}
+
+/* Understated Post-Stream Action Icons (Authentic ChatGPT micro-footer) */
+.ai-actions{
+  margin-top:9px;
+  padding-left:4px;
+  display:flex;
+  align-items:center;
+  gap:13px;
+  color:#6A7280;
+  opacity:0;
+  transform:translateY(3px);
+  transition:opacity .65s var(--ease),transform .65s var(--ease);
+}
+.ai-actions.show{
+  opacity:.72;
+  transform:none;
+}
+.ai-actions svg{
+  width:13.5px;
+  height:13.5px;
+  display:block;
+}
+
+/* Pure, Avatar-Less ChatGPT Dark-Graphite User Bubble (Zero H circle!) */
+.user-bubble{
+  max-width:84%;
+  padding:10.5px 16px;
+  border-radius:20px 20px 6px 20px;
+  background:#2A2E37;
+  color:#F3F5F9;
+  font-family:var(--sans);
+  font-size:15px;
+  font-weight:400;
+  line-height:1.52;
+  letter-spacing:.01em;
+  box-shadow:
+    0 8px 24px -12px rgba(0,0,0,.55),
+    inset 0 1px 0 rgba(255,255,255,.07);
+  opacity:0;
+  transform:translateY(22px) scale(.96);
+  transform-origin:right bottom;
+  transition:opacity .58s var(--ease),transform .72s var(--ease);
+}
+.user-bubble.show{
+  opacity:1;
+  transform:translateY(0) scale(1);
+}
+
+/* ==========================================================================
+   AUTHENTIC CHATGPT BORDERLESS REASONING / THINKING FRONTEND
+   Liquid-light shimmer title + subtle chevron + 1.5px hairline vertical rail
+   ========================================================================== */
+.thinking-block{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:2px 2px;
+  opacity:0;
+  transform:translateY(10px);
+  transition:opacity .65s var(--ease),transform .68s var(--ease);
+}
+.thinking-block.show{
+  opacity:1;
+  transform:none;
+}
+
+.thinking-trigger{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  align-self:flex-start;
+  font-family:var(--sans);
+  font-size:13.5px;
+  font-weight:500;
+  letter-spacing:.015em;
+  color:#8D95A5;
+}
+
+.thinking-label{
+  background:linear-gradient(
+    90deg,
+    #6B7382 0%,
+    #F3F6FC 46%,
+    #6B7382 92%
+  );
+  background-size:230% 100%;
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  animation:gptShimmer 2.3s linear infinite;
+}
+.stage.cap-signal .thinking-label{
+  background:linear-gradient(
+    90deg,
+    #6E7F7D 0%,
+    #A5F7DF 46%,
+    #6E7F7D 92%
+  );
+  background-size:230% 100%;
+  -webkit-background-clip:text;
+  background-clip:text;
+}
+.thinking-block.finished .thinking-label{
+  background:none;
+  -webkit-background-clip:initial;
+  background-clip:initial;
+  color:#8D95A5;
+  animation:none;
+}
+@keyframes gptShimmer{
+  0%{background-position:130% 0}
+  100%{background-position:-130% 0}
+}
+
+.thinking-chev{
+  width:13px;
+  height:13px;
+  color:#747C8B;
+  transition:transform .45s var(--ease);
+}
+.thinking-block.finished .thinking-chev{
+  transform:rotate(-90deg);
+}
+
+/* Indented Vertical Hairline Reasoning Rail */
+.thinking-rail{
+  margin-left:4px;
+  padding-left:14px;
+  border-left:1.5px solid rgba(255,255,255,.11);
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.think-note{
+  font-family:var(--sans);
+  font-size:12.5px;
+  line-height:1.68;
+  color:#7E8696;
+  opacity:0;
+  transform:translateY(5px);
+  transition:opacity .65s var(--ease),transform .68s var(--ease),color .55s ease;
+}
+.think-note.show{
+  opacity:1;
+  transform:none;
+}
+.think-note.active-thought{
+  color:#B4BCCB;
+}
+
+/* ==========================================================================
+   AUTHENTIC CHATGPT DARK FLOATING COMPOSER (Auto-Choreographed, Non-Editable)
+   ========================================================================== */
+.composer-scrim{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:0;
+  padding:28px 18px 26px;
+  background:linear-gradient(to top,rgba(9,11,16,.96) 56%,rgba(9,11,16,0) 100%);
+  z-index:24;
+  pointer-events:none;
+}
+
+.composer-dock{
+  position:relative;
+  opacity:0;
+  transform:translateY(32px) scale(.97);
+  transition:opacity .82s var(--ease),transform .92s var(--ease);
+}
+.composer-dock.show{
+  opacity:1;
+  transform:translateY(0) scale(1);
+}
+.composer-dock.receded{
+  opacity:.58;
+  transform:translateY(3px) scale(.99);
+  transition:opacity .75s var(--ease),transform .75s var(--ease);
+}
+
+.composer-box{
+  display:flex;
+  flex-direction:column;
+  gap:11px;
+  padding:14px 13px 11px 17px;
+  border-radius:26px;
+  background:#1E2128;
+  border:1px solid rgba(255,255,255,.095);
+  box-shadow:
+    0 20px 48px -12px rgba(0,0,0,.74),
+    0 2px 10px rgba(0,0,0,.35),
+    inset 0 1px 0 rgba(255,255,255,.065);
+  transition:border-color .45s ease,background .45s ease,box-shadow .45s ease;
+}
+.composer-dock.active-focus .composer-box{
+  background:#22262E;
+  border-color:rgba(255,255,255,.19);
+  box-shadow:
+    0 22px 52px -12px rgba(0,0,0,.8),
+    0 0 0 3px rgba(255,255,255,.035),
+    inset 0 1px 0 rgba(255,255,255,.09);
+}
+
+.composer-prompt-line{
+  min-height:24px;
+  display:flex;
+  align-items:center;
+  font-family:var(--sans);
+  font-size:15px;
+  line-height:1.5;
+  color:#F2F5FA;
+  white-space:nowrap;
+  overflow:hidden;
+}
+.composer-placeholder{
+  color:#6D7584;
+  font-weight:400;
+}
+.composer-typed{
+  color:#F3F5FA;
+  font-weight:400;
+}
+.composer-caret{
+  display:none;
+  width:1.6px;
+  height:17px;
+  margin-left:1.5px;
+  border-radius:1px;
+  background:#F2F5FA;
+  animation:gptCaret .95s step-end infinite;
+}
+.composer-dock.active-focus .composer-caret{display:inline-block}
+.composer-dock.typing .composer-caret{animation:none;opacity:1}
+@keyframes gptCaret{0%,54%{opacity:1}55%,100%{opacity:0}}
+
+.composer-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.composer-tools{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.composer-plus{
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  color:#8D95A5;
+  background:rgba(255,255,255,.04);
+}
+.composer-plus svg{width:15px;height:15px}
+.composer-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:4px 10px;
+  border-radius:999px;
+  background:rgba(255,255,255,.055);
+  border:1px solid rgba(255,255,255,.08);
+  font-family:var(--sans);
+  font-size:11.5px;
+  color:#B4BCCB;
+}
+.composer-chip svg{width:12px;height:12px;opacity:.78}
+
+/* Authentic ChatGPT Circular Submit (↑) <-> Stop (■) Button */
+.composer-send{
+  position:relative;
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  border:none;
+  background:#343843;
+  color:#15181F;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  transition:background .35s var(--ease),color .35s ease,transform .2s var(--ease);
+}
+.composer-send.ready{
+  background:#FFFFFF;
+  color:#0B0D12;
+  box-shadow:0 3px 12px rgba(255,255,255,.16);
+}
+.composer-send.pressed{
+  transform:scale(.86);
+}
+.composer-send .ic-arrow{
+  width:16px;
+  height:16px;
+  display:block;
+  transition:opacity .22s ease,transform .25s var(--ease);
+}
+.composer-send .ic-stop{
+  position:absolute;
+  width:10px;
+  height:10px;
+  border-radius:2.2px;
+  background:#0B0D12;
+  opacity:0;
+  transform:scale(.6);
+  transition:opacity .25s ease,transform .3s var(--ease);
+}
+.composer-send.stopping{
+  background:#E8ECF3;
+}
+.composer-send.stopping .ic-arrow{
+  opacity:0;
+  transform:scale(.6);
+}
+.composer-send.stopping .ic-stop{
+  opacity:1;
+  transform:scale(1);
+}

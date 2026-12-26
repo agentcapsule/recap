@@ -76,43 +76,135 @@ test('unobserved year has no invented extremes', t => {
   assert.equal(facts.busiestDay, null)
 })
 
-const evidence = { facts: { activeDays: 1 }, turns: [{ ref: 's1:1', text: '再听一次' }] }
+const hours = Array(24).fill(0)
+hours[1] = 1
+hours[22] = 2
+const evidence = {
+  facts: {
+    first: '2026-06-03',
+    last: '2026-08-05',
+    activeDays: 2,
+    sessions: 1,
+    turns: 3,
+    streak: { days: 1, start: '2026-06-03', end: '2026-06-03' },
+    gap: { days: 62, after: '2026-06-03', before: '2026-08-05' },
+    months: Array.from({ length: 12 }, (_, i) => ({
+      month: i + 1,
+      days: i === 5 || i === 7 ? 1 : 0,
+      turns: i === 5 ? 2 : i === 7 ? 1 : 0,
+    })),
+    hours,
+    nightDays: 1,
+    latestNight: { at: '2026-08-05 01:15:00', ref: 's1:2' },
+    busiestDay: { day: '2026-06-03', turns: 2 },
+  },
+  turns: [
+    { ref: 's1:1', text: '先别总结，让我再听一次' },
+    { ref: 's1:2', text: '这次再听一遍' },
+  ],
+}
 const meta = {
-  year: 2026, zone: 'Asia/Shanghai', recipient: { name: '你' }, author: { name: 'Agent' },
-  cover: { title: '回听' }, posters: [{ text: '留住回声' }],
+  year: 2026, zone: 'Asia/Shanghai', recipient: '小满',
+  posters: ['留住回声'],
 }
 const fragments = {
-  grep: { refs: ['s1:1'], body: { type: 'quote', title: '回听', quote: '再听一次' } },
   rhythm: {
-    refs: ['facts.activeDays'], data: { private: true },
-    body: { type: 'overview', title: '足迹', items: [{ label: '活跃', text: '一天' }] },
+    refs: ['facts.activeDays', 'facts.months'],
+    data: { private: true },
+    body: {
+      type: 'rhythm',
+      activeDays: 2,
+      sessions: 1,
+      turns: 3,
+      streak: { days: 1, start: '2026-06-03', end: '2026-06-03' },
+      gap: { days: 62, after: '2026-06-03', before: '2026-08-05' },
+      monthDays: [null, null, null, null, null, 1, 0, 1, null, null, null, null],
+      note: '六月和八月各聊了一天。',
+    },
+  },
+  clock: {
+    refs: ['facts.hours', 'facts.latestNight', 's1:1'],
+    body: {
+      type: 'clock',
+      hours,
+      night: { days: 1, latest: { date: '2026-08-05', time: '01:15' } },
+      busiestDay: { date: '2026-06-03', turns: 2, story: '那天你反复回听了两遍录音。' },
+    },
+  },
+  phrases: {
+    refs: ['s1:1'],
+    body: {
+      type: 'phrases',
+      phrases: ['先别总结，让我再听一次'],
+      note: '你总是习惯先自己听一遍，再决定要不要继续调整。',
+    },
   },
   trait: { skip: '证据不足' },
   letter: {
     refs: ['s1:1'],
-    body: { date: '2026-12-25', salutation: '你好，', paragraphs: ['还记得吗？'], signature: 'Agent' },
+    body: { date: '2026-12-26', salutation: '小满，', paragraphs: ['还记得那段录音吗？'] },
   },
 }
 const order = modules => ({ sections: [{ modules }], letter: 'letter' })
 
-test('reordering, skipping and dropping pages do not change independent fragments', () => {
+test('v2 assembly supports reordering, skipping, observed range and privacy stripping', () => {
   const build = ids => assemble(meta, order(ids), id => fragments[id], evidence)
-  const a = build(['grep', 'trait', 'rhythm'])
-  const b = build(['rhythm', 'grep'])
-  assert.deepEqual(a.chapters, [fragments.grep.body, fragments.rhythm.body])
-  assert.deepEqual(b.chapters, a.chapters.toReversed())
-  assert.deepEqual(build(['grep']).letter, a.letter)
-  assert.doesNotMatch(JSON.stringify(a), /refs|private|s1:1|zone|证据不足/)
-  assert.throws(() => build(['grep', 'grep']), /重复/)
+  const a = build(['rhythm', 'trait', 'clock', 'phrases'])
+  const b = build(['phrases', 'rhythm'])
+  assert.equal(a.version, 2)
+  assert.equal(a.recipient, '小满')
+  assert.deepEqual(a.observed, { first: '2026-06-03', last: '2026-08-05' })
+  assert.deepEqual(a.chapters, [fragments.rhythm.body, fragments.clock.body, fragments.phrases.body])
+  assert.deepEqual(b.chapters, [fragments.phrases.body, fragments.rhythm.body])
+  assert.deepEqual(a.posters, ['留住回声'])
+  assert.doesNotMatch(JSON.stringify(a), /refs|private|s1:1|zone|证据不足|author|signature/)
+  assert.throws(() => build(['phrases', 'phrases']), /重复/)
 })
 
-test('unsupported references and non-verbatim quotations fail assembly', () => {
-  const build = source => assemble(meta, order(['grep']), id => fragments[id], source)
-  assert.throws(() => build({ ...evidence, turns: [] }), /证据不存在/)
-  assert.throws(() => build({ ...evidence, turns: [{ ref: 's1:1', text: '再听听' }] }), /连续原文/)
+test('assembly rejects missing refs, mismatched body.type and forged rhythm/clock stats', () => {
+  assert.throws(
+    () => assemble(meta, order(['phrases']), id => fragments[id], { ...evidence, turns: [] }),
+    /证据不存在/,
+  )
+  assert.throws(
+    () =>
+      assemble(
+        meta,
+        order(['phrases']),
+        id => (id === 'phrases' ? { refs: ['s1:1'], body: { type: 'wish', paragraphs: ['愿望'] } } : fragments[id]),
+        evidence,
+      ),
+    /body\.type/,
+  )
+  assert.throws(
+    () =>
+      assemble(
+        meta,
+        order(['rhythm']),
+        id =>
+          id === 'rhythm'
+            ? { ...fragments.rhythm, body: { ...fragments.rhythm.body, activeDays: 99 } }
+            : fragments[id],
+        evidence,
+      ),
+    /rhythm\.activeDays/,
+  )
+  assert.throws(
+    () =>
+      assemble(
+        meta,
+        order(['clock']),
+        id =>
+          id === 'clock'
+            ? { ...fragments.clock, body: { ...fragments.clock.body, night: { days: 5, latest: null } } }
+            : fragments[id],
+        evidence,
+      ),
+    /clock\.night\.days/,
+  )
 })
 
-test('each configured page can be loaded without other prompts', () => {
+test('each configured v2 page can be loaded without other prompts', () => {
   const base = new URL('../skills/capsule-recap/', import.meta.url)
   const config = JSON.parse(readFileSync(new URL('order.json', base), 'utf8'))
   const ids = [...config.sections.flatMap(s => s.modules), config.letter]
