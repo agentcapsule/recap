@@ -1,0 +1,5 @@
+Space Grotesk (Variable Font, Latin subset)
+Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+Designed by Florian Karsten.
+Licensed under the SIL Open Font License, Version 1.1 (OFL-1.1).
+https://openfontlicense.org

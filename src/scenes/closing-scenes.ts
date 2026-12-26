@@ -46,8 +46,6 @@ export function createLetterScene(
     total,
     capsule.year,
     ctx.onOpenDirectory,
-    () => ctx.onRequestScene(index - 1),
-    () => ctx.onRequestScene(index + 1),
   )
 
   const head = document.createElement('header')
@@ -62,7 +60,7 @@ export function createLetterScene(
 
   const scroller = document.createElement('div')
   scroller.className = 'letter-scroll scrollable-area'
-  scroller.dataset.scrollLock = 'true'
+  scroller.dataset.scrollLockNext = 'true'
 
   const revealTargets: HTMLElement[] = []
 
@@ -180,9 +178,6 @@ export function createSealScene(
     total,
     capsule.year,
     ctx.onOpenDirectory,
-    () => ctx.onRequestScene(index - 1),
-    () => ctx.onRequestScene(0),
-    false,
   )
 
   const trace = createTraceLine(SEAL_PRESET.traceLoading(capsule.year))

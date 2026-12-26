@@ -41,6 +41,9 @@ try {
   assert.equal(await page.locator('#rail').count(), 0)
   assert.equal(await page.locator('.stage-dir-fab').count(), 0)
   assert.equal(await page.locator('.chrome-dir-btn').count(), 0)
+  assert.equal(await page.locator('.foot-arrow').count(), 0)
+  assert.ok((await page.locator('.foot-brand-en').count()) >= totalScreens)
+  assert.ok((await page.locator('.foot-brand-cn').count()) >= totalScreens)
 
   // 2. Click Hero Capsule -> fluid unseal & ascend -> borderless AI turn mounts directly on canvas
   await page.locator('#heroCapAnchor').click()

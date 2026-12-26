@@ -140,8 +140,11 @@ export class OpeningScene implements SceneController {
       </div>
 
       <div class="chrome-foot">
-        <span>${this.yearText}</span>
-        <span>${AUTHOR_NAME.toUpperCase()}</span>
+        <span class="foot-year">${this.yearText}</span>
+        <span class="foot-brand">
+          <span class="foot-brand-en">${AUTHOR_NAME.toUpperCase()}</span>
+          <span class="foot-brand-cn">年度胶囊</span>
+        </span>
       </div>
     `
 

@@ -19,8 +19,8 @@ export function proseToTokens(text: string, mode: 'fine' | 'fluid' = 'fluid'): S
   const lines = text.split('\n')
   const maxCjk = mode === 'fine' ? 2 : 3
   const maxAscii = mode === 'fine' ? 4 : 6
-  const sentencePause = mode === 'fine' ? 190 : 145
-  const commaPause = mode === 'fine' ? 95 : 75
+  const sentencePause = mode === 'fine' ? 210 : 185
+  const commaPause = mode === 'fine' ? 105 : 95
 
   lines.forEach((line, lineIdx) => {
     let buf = ''

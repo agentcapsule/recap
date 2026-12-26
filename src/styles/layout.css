@@ -161,50 +161,95 @@ html,body{
   border-radius:4px;
 }
 
+/* Elevated Editorial Brand Footer (Space Grotesk Display + Dual-Color CN/EN Signature) */
 .chrome-foot{
   position:relative;
   margin-top:auto;
-  padding-top:10px;
+  padding-top:14px;
   display:flex;
-  align-items:center;
+  align-items:baseline;
   justify-content:space-between;
-  font-family:var(--mono);
-  font-size:10px;
-  letter-spacing:.1em;
-  color:var(--fg-dim);
+  gap:12px;
   flex:none;
   z-index:12;
-  transition:opacity .45s ease;
+  transition:opacity .48s var(--ease);
 }
-.chrome-foot.quiet{opacity:.18}
-.foot-nav{
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
+.chrome-foot.quiet{
+  opacity:0;
+  pointer-events:none;
 }
-.foot-arrow{
-  appearance:none;
-  width:32px;
-  height:26px;
-  border-radius:999px;
-  border:1px solid rgba(255,255,255,.075);
-  background:rgba(255,255,255,.025);
-  color:#8E98AA;
-  font-size:15px;
+.foot-year{
+  font-family:var(--brand);
+  font-size:14.5px;
+  font-weight:500;
+  letter-spacing:.13em;
+  font-variant-numeric:tabular-nums;
+  color:#98A3B6;
   line-height:1;
+}
+.foot-brand{
+  display:inline-flex;
+  align-items:baseline;
+  gap:6.5px;
+  line-height:1;
+}
+.foot-brand-en{
+  font-family:var(--brand);
+  font-size:13px;
+  font-weight:600;
+  letter-spacing:.17em;
+  color:#DCE3F0;
+}
+.foot-brand-cn{
+  font-family:var(--sans);
+  font-size:11.5px;
+  font-weight:300;
+  letter-spacing:.08em;
+  color:#748095;
+}
+
+/* Contextual Surface & Material Harmony (Scheme A) */
+.surface-warm .foot-year{color:#B3A28C}
+.surface-warm .foot-brand-en{color:#EFE2CE}
+.surface-warm .foot-brand-cn{color:#8B7D6B}
+
+.surface-letter .foot-year{color:#A39C91}
+.surface-letter .foot-brand-en{color:#E4DDD1}
+.surface-letter .foot-brand-cn{color:#7F786D}
+
+.stage.cap-signal .foot-brand-en{color:#D4F7EC}
+.stage.cap-signal .foot-brand-cn{color:#759690}
+
+/* One-Time Whisper Swipe-Up Cue (Tucked cleanly in lower darkroom shelf below footer) */
+.swipe-cue{
+  position:absolute;
+  left:50%;
+  bottom:max(8px,calc(3px + var(--stage-sab)));
+  transform:translate(-50%,5px);
   display:inline-flex;
   align-items:center;
-  justify-content:center;
-  cursor:pointer;
-  transition:background .22s ease,color .22s ease,border-color .22s ease,transform .16s var(--ease);
+  gap:5px;
+  color:#95A0B4;
+  font-family:var(--sans);
+  font-size:10px;
+  letter-spacing:.14em;
+  opacity:0;
+  pointer-events:none;
+  z-index:48;
+  transition:opacity .7s var(--ease),transform .7s var(--ease);
 }
-.foot-arrow:hover{
-  background:rgba(255,255,255,.10);
-  border-color:rgba(255,255,255,.20);
-  color:#FFFFFF;
+.swipe-cue.show{
+  opacity:.46;
+  transform:translate(-50%,0);
 }
-.foot-arrow:active{
-  transform:scale(.92);
+.swipe-cue svg{
+  width:12px;
+  height:8px;
+  animation:swipeFloat 2.3s ease-in-out infinite;
+}
+@keyframes swipeFloat{
+  0%,100%{transform:translateY(1.5px);opacity:.48}
+  50%{transform:translateY(-2px);opacity:1}
 }
 
 /* Shared Pill Buttons inside Stage */

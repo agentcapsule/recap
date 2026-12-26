@@ -86,6 +86,7 @@ export function createCapsuleApp(): CapsuleApp {
   const stageToastText = document.getElementById('stageToastText') as HTMLElement
   const stageToastSample = document.getElementById('stageToastSample') as HTMLButtonElement
   const stageToastClose = document.getElementById('stageToastClose') as HTMLButtonElement
+  const swipeCue = document.getElementById('swipeCue') as HTMLElement
   const jsonFileInput = document.getElementById('jsonFileInput') as HTMLInputElement
 
   const sched = new Scheduler()
@@ -110,9 +111,15 @@ export function createCapsuleApp(): CapsuleApp {
   let cur = 0
   let activeBeat = 0
   let autoDemo = false
+  let hasManuallyNavigated = false
   let posterSlides: PosterSlide[] = []
   let posterSlideIdx = 0
   let toastTimer: number | null = null
+
+  function dismissSwipeCueForever(): void {
+    hasManuallyNavigated = true
+    swipeCue.classList.remove('show')
+  }
 
   const listeners = new Set<(state: AppSnapshot) => void>()
 
@@ -316,12 +323,20 @@ export function createCapsuleApp(): CapsuleApp {
     if (!controllers.length) return
     sched.clear()
     pointer.hide()
+    swipeCue.classList.remove('show')
     cur = Math.max(0, Math.min(controllers.length - 1, idx))
     if (cur === 0) activeBeat = s1Beat
     transitions.activateScene(cur, keepChatBackdrop)
     dirBtns.forEach((b, i) => b.classList.toggle('on', i === cur))
     controllers[cur].play(s1Beat)
     runProgress(cur)
+    if (cur === 1 && !hasManuallyNavigated && !autoDemo) {
+      sched.later(() => {
+        if (cur === 1 && !hasManuallyNavigated && !autoDemo) {
+          swipeCue.classList.add('show')
+        }
+      }, 3400)
+    }
     emit()
   }
 
@@ -380,6 +395,7 @@ export function createCapsuleApp(): CapsuleApp {
       dirBtn.querySelector('.d-name')!.textContent = sc.navName
       dirBtn.querySelector('.d-tag')!.textContent = sc.tag
       dirBtn.onclick = () => {
+        dismissSwipeCueForever()
         setDirectoryOpen(false)
         stopAuto()
         showScene(i)
@@ -416,7 +432,7 @@ export function createCapsuleApp(): CapsuleApp {
         if (hasOverflow) {
           if (dy > 0 && node.scrollTop + node.clientHeight < node.scrollHeight - 2) return true
           if (dy < 0 && node.scrollTop > 2) return true
-          if (node.dataset.scrollLock === 'true') return true
+          if (dy > 0 && node.dataset.scrollLockNext === 'true') return true
         }
       }
       node = node.parentElement
@@ -451,11 +467,13 @@ export function createCapsuleApp(): CapsuleApp {
 
       if (absY > 48 && absY > absX * 1.35) {
         if (canScrollElement(touchTarget, -dy)) return
+        dismissSwipeCueForever()
         stopAuto()
         showScene(dy < 0 ? cur + 1 : cur - 1)
         return
       }
       if (absX > 64 && absX > absY * 1.8) {
+        dismissSwipeCueForever()
         stopAuto()
         showScene(dx < 0 ? cur + 1 : cur - 1)
       }
@@ -473,6 +491,7 @@ export function createCapsuleApp(): CapsuleApp {
       const now = performance.now()
       if (now - lastWheelAt < 560) return
       lastWheelAt = now
+      dismissSwipeCueForever()
       stopAuto()
       showScene(e.deltaY > 0 ? cur + 1 : cur - 1)
     },
@@ -490,23 +509,28 @@ export function createCapsuleApp(): CapsuleApp {
 
     if (e.key === 'ArrowRight') {
       e.preventDefault()
+      dismissSwipeCueForever()
       stopAuto()
       showScene(cur + 1)
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault()
+      dismissSwipeCueForever()
       stopAuto()
       showScene(cur - 1)
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (controllers[cur]?.kind === 'letter') return
       e.preventDefault()
+      dismissSwipeCueForever()
       stopAuto()
       showScene(e.key === 'ArrowDown' ? cur + 1 : cur - 1)
     } else if (e.key === 'Home') {
       e.preventDefault()
+      dismissSwipeCueForever()
       stopAuto()
       showScene(0)
     } else if (e.key === 'End') {
       e.preventDefault()
+      dismissSwipeCueForever()
       stopAuto()
       showScene(controllers.length - 1)
     } else if (e.key === 'r' || e.key === 'R') {

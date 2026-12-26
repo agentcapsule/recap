@@ -1,6 +1,14 @@
 /* ==========================================================================
    DESIGN TOKENS · Palette, Glass Materials, Typography Presets & Curves
    ========================================================================== */
+@font-face{
+  font-family:"Space Grotesk";
+  font-style:normal;
+  font-weight:400 700;
+  font-display:swap;
+  src:url("../assets/fonts/space-grotesk-latin.woff2") format("woff2");
+}
+
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
 :root{
@@ -27,7 +35,8 @@
   --accent-signal:#8CF0D5;
   --accent-coral:#E4765A;
 
-  /* Default Font Preset: Swiss Precision (JetBrains Mono × 冬青黑) */
+  /* Default Font Preset: Swiss Precision (JetBrains Mono × 冬青黑 + Space Grotesk Display Brand) */
+  --brand:"Space Grotesk","Helvetica Neue",sans-serif;
   --mono:"JetBrains Mono","SF Mono","SFNSMono",ui-monospace,"Menlo",monospace;
   --sans:"Hiragino Sans GB","PingFang SC","Noto Sans SC",system-ui,sans-serif;
   --voice:"Hiragino Sans GB","PingFang SC","Noto Sans SC",system-ui,sans-serif;

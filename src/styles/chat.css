@@ -399,7 +399,12 @@
   padding:24px calc(18px + var(--stage-sar)) max(22px,calc(14px + var(--stage-sab))) calc(18px + var(--stage-sal));
   background:linear-gradient(to top,rgba(9,11,16,.96) 56%,rgba(9,11,16,0) 100%);
   z-index:24;
+  opacity:0;
   pointer-events:none;
+  transition:opacity .65s var(--ease);
+}
+.composer-scrim:has(.composer-dock.show){
+  opacity:1;
 }
 
 .composer-dock{

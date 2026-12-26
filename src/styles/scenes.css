@@ -6,7 +6,7 @@
   inset:0;
   display:flex;
   flex-direction:column;
-  padding:calc(28px + var(--stage-sat)) calc(24px + var(--stage-sar)) max(20px,calc(12px + var(--stage-sab))) calc(24px + var(--stage-sal));
+  padding:calc(28px + var(--stage-sat)) calc(24px + var(--stage-sar)) max(30px,calc(20px + var(--stage-sab))) calc(24px + var(--stage-sal));
   opacity:0;
   transform:translateY(20px) scale(.992);
   pointer-events:none;
@@ -203,6 +203,123 @@
 }
 @keyframes mcSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
 
+/* ==========================================================================
+   INLINE SINGLE-TURN CAPSULE THOUGHT LINE (Below User Bubble -> Before Prose)
+   Spins gracefully through one full 360° optical revolution, then settles.
+   ========================================================================== */
+.inline-thought{
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  align-self:flex-start;
+  max-width:100%;
+  min-height:20px;
+  opacity:0;
+  transform:translateY(7px);
+  transition:opacity .52s var(--ease),transform .56s var(--ease);
+  flex:none;
+}
+.inline-thought.show{
+  opacity:1;
+  transform:none;
+}
+.thought-cap-svg{
+  width:20px;
+  height:13px;
+  flex:none;
+  display:block;
+  color:#DCE4F2;
+  transition:color .55s ease,opacity .55s ease;
+}
+.inline-thought.settled .thought-cap-svg{
+  color:#8590A4;
+  opacity:.82;
+}
+.surface-warm .thought-cap-svg{
+  color:#F2E3CB;
+}
+.surface-warm .inline-thought.settled .thought-cap-svg{
+  color:#A89882;
+}
+.stage.cap-signal .thought-cap-svg{
+  color:var(--accent-signal);
+}
+.thought-cap-svg .tc-ring{
+  transform-origin:11px 7px;
+}
+.inline-thought.turning .tc-ring{
+  animation:capSingleTurn 860ms cubic-bezier(.42,0,.26,1) forwards;
+}
+@keyframes capSingleTurn{
+  0%{transform:rotate(0deg)}
+  100%{transform:rotate(360deg)}
+}
+
+.thought-text{
+  font-family:var(--sans);
+  font-size:13px;
+  font-weight:400;
+  letter-spacing:.015em;
+  line-height:1.45;
+  color:#8993A6;
+  background:linear-gradient(90deg,#6E7789 0%,#F4F7FD 48%,#6E7789 94%);
+  background-size:230% 100%;
+  background-position:130% 0;
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.inline-thought.turning .thought-text{
+  animation:thoughtSweep 1.05s cubic-bezier(.32,0,.24,1) forwards;
+}
+.inline-thought.settled .thought-text{
+  background:none;
+  -webkit-background-clip:initial;
+  background-clip:initial;
+  color:#8792A4;
+  animation:none;
+}
+.surface-warm .thought-text{
+  background:linear-gradient(90deg,#8C7D6B 0%,#FFF2DE 48%,#8C7D6B 94%);
+  background-size:230% 100%;
+  background-position:130% 0;
+  -webkit-background-clip:text;
+  background-clip:text;
+}
+.surface-warm .inline-thought.settled .thought-text{
+  background:none;
+  -webkit-background-clip:initial;
+  background-clip:initial;
+  color:#A3937F;
+}
+.stage.cap-signal .thought-text{
+  background:linear-gradient(90deg,#6A807D 0%,#AEFCE5 48%,#6A807D 94%);
+  background-size:230% 100%;
+  background-position:130% 0;
+  -webkit-background-clip:text;
+  background-clip:text;
+}
+.stage.cap-signal .inline-thought.settled .thought-text{
+  background:none;
+  -webkit-background-clip:initial;
+  background-clip:initial;
+  color:#859B98;
+}
+@keyframes thoughtSweep{
+  0%{background-position:130% 0}
+  100%{background-position:-110% 0}
+}
+
+.rhythm-thought{
+  margin-bottom:14px;
+}
+.phrases-thought{
+  margin-bottom:16px;
+}
+.wish-thought{
+  margin-bottom:4px;
+}
+
 .voice-text{
   font-family:var(--voice);
   font-weight:var(--voice-weight);
@@ -237,7 +354,7 @@
 /* ==========================================================================
    P01 · OPENING SCULPTURE & FLUID UNSEAL
    ========================================================================== */
-.scene-opening{padding:calc(28px + var(--stage-sat)) calc(24px + var(--stage-sar)) max(20px,calc(12px + var(--stage-sab))) calc(24px + var(--stage-sal))}
+.scene-opening{padding:calc(28px + var(--stage-sat)) calc(24px + var(--stage-sar)) max(30px,calc(20px + var(--stage-sab))) calc(24px + var(--stage-sal))}
 .morph-canvas{
   position:absolute;
   inset:0;
@@ -685,11 +802,11 @@
   min-height:0;
   display:flex;
   flex-direction:column;
-  gap:22px;
+  gap:18px;
   padding:8px 0 36px;
 }
 .dialogue-stage{
-  padding-top:24px;
+  padding-top:26px;
 }
 .dialogue-user-row{
   display:flex;
@@ -921,8 +1038,12 @@
   .scene,
   .scene-opening{
     padding-top:calc(22px + var(--stage-sat));
-    padding-bottom:max(14px,calc(8px + var(--stage-sab)));
+    padding-bottom:max(18px,calc(10px + var(--stage-sab)));
   }
+  .chrome-foot{padding-top:10px}
+  .foot-year{font-size:13px}
+  .foot-brand-en{font-size:12px}
+  .foot-brand-cn{font-size:11px}
   .chrome-top{margin-bottom:10px}
   .scene-body{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:none}
   .scene-body::-webkit-scrollbar{display:none}
