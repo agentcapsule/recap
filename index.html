@@ -8,9 +8,7 @@
 <title>Capsule · 年度胶囊</title>
 </head>
 <body>
-<div class="studio" id="studio">
-  <div class="studio-spacer"></div>
-
+<div class="app-shell" id="appShell">
   <div class="stage-wrap">
     <div class="stage font-swiss cap-wireframe" id="stage" aria-live="polite">
       <div class="stage-grain"></div>
@@ -81,83 +79,6 @@
       </div>
     </div>
   </div>
-
-  <!-- ================= DESKTOP SCREENING & STUDIO RAIL ================= -->
-  <aside class="rail" id="rail" aria-label="视觉控制台">
-    <div class="rail-brand">
-      <h1 id="railTitle">Capsule 2026</h1>
-      <button class="rail-collapse-btn" id="btnHideRail" type="button" title="收起控制台，进入纯净竖屏舞台 (H)">纯净舞台</button>
-    </div>
-    <p class="rail-sub">Capsule v2 正式 H5 架构。所有页面均由 v2 JSON 动态驱动，支持一键导入本地 JSON 与收起控制台（按 H）。</p>
-
-    <div class="rail-actions">
-      <button class="btn btn-primary" id="btnAuto">▶ 全程自动演示</button>
-      <button class="btn btn-ghost" id="btnReplay">重播本幕</button>
-    </div>
-
-    <div class="rail-data-actions">
-      <button class="btn btn-ghost" id="railImportBtn" type="button">导入 v2 JSON</button>
-      <button class="btn btn-ghost" id="railExportBtn" type="button">导出 JSON</button>
-    </div>
-
-    <div class="ctrl-group">
-      <span class="rail-label">首屏 6 拍直达（默认绕线后停在 B2 待点）</span>
-      <div class="beat-grid">
-        <button class="beat-btn on" data-beat="0"><span class="bn">B1</span><span>绕圈</span></button>
-        <button class="beat-btn" data-beat="1"><span class="bn">B2</span><span>待点击</span></button>
-        <button class="beat-btn" data-beat="2"><span class="bn">B3</span><span>四步变</span></button>
-        <button class="beat-btn" data-beat="3"><span class="bn">B4</span><span>慢吐字</span></button>
-        <button class="beat-btn" data-beat="4"><span class="bn">B5</span><span>输入框</span></button>
-        <button class="beat-btn" data-beat="5"><span class="bn">B6</span><span>思考</span></button>
-      </div>
-    </div>
-
-    <div class="ctrl-group">
-      <span class="rail-label">光学胶囊材质 · 实时切换</span>
-      <div class="seg-wrap seg-grid-3" id="capStyleCtrl">
-        <button class="seg-btn on" data-cap="wireframe"><span class="sample">⬭</span><span>光学线稿</span></button>
-        <button class="seg-btn" data-cap="smoked"><span class="sample">◐</span><span>烟熏玻璃</span></button>
-        <button class="seg-btn" data-cap="signal"><span class="sample">◈</span><span>微光信号</span></button>
-      </div>
-    </div>
-
-    <div class="ctrl-group">
-      <span class="rail-label">字体气质方案 · 实时对比</span>
-      <div class="seg-wrap seg-grid-2" id="fontCtrl">
-        <button class="seg-btn on" data-font="swiss">
-          <span class="sample" style="font-family:'Hiragino Sans GB','PingFang SC',sans-serif;font-weight:300">冬青极简</span>
-          <span>SF Mono × 冬青</span>
-        </button>
-        <button class="seg-btn" data-font="editorial">
-          <span class="sample" style="font-family:'Songti SC','Hiragino Mincho ProN',serif">刊物宋体</span>
-          <span>PT Mono × 宋体</span>
-        </button>
-        <button class="seg-btn" data-font="geek">
-          <span class="sample" style="font-family:'PT Mono','Courier New',monospace">机械等宽</span>
-          <span>等宽 × 细黑</span>
-        </button>
-        <button class="seg-btn" data-font="warm">
-          <span class="sample" style="font-family:'Hiragino Maru Gothic ProN',sans-serif">温润圆黑</span>
-          <span>SF Mono × 圆体</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="ctrl-group">
-      <span class="rail-label">全片分幕导航</span>
-      <div class="scene-nav" id="sceneNav"></div>
-    </div>
-
-    <div class="note-card">
-      <h3 id="noteTitle">01 · 绕线成囊 · 开启胶囊</h3>
-      <p id="noteBody"></p>
-    </div>
-
-    <div class="kbd-hint">← / → 切幕 · 1–6 首屏分镜 · H 纯净模式 · R 重播</div>
-  </aside>
-
-  <!-- Subtle Floating Reopen Trigger (visible only in desktop Clean Stage mode) -->
-  <button class="rail-reopen-btn" id="btnShowRail" type="button" title="展开控制台 (H)">展开控制台</button>
 </div>
 
 <input type="file" id="jsonFileInput" accept=".json,application/json" hidden>

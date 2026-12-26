@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "dev:clean": "VITE_STUDIO=0 vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build && node --import tsx tools/cli.ts schema",
+    "build:studio": "tsc --noEmit && VITE_STUDIO=1 vite build && node --import tsx tools/cli.ts schema",
     "demo": "node --import tsx tools/cli.ts demo",
     "encode": "node --import tsx tools/cli.ts encode",
     "test": "node --import tsx --test tests/unit.ts tests/recap.mjs",

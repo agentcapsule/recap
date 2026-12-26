@@ -5,3 +5,7 @@ test-results/
 .DS_Store
 
 .agents/
+
+/refs/
+
+/docs/

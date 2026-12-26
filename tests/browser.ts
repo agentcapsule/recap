@@ -9,6 +9,11 @@ const capsule = parseJson(readFileSync(inputPath, 'utf-8'))
 const totalScreens = capsule.chapters.length + 3
 const hash = encode(capsule)
 
+// Verify production bundle strips the Studio inspector rail completely
+const distHtml = readFileSync('dist/index.html', 'utf-8')
+assert.equal(distHtml.includes('视觉控制台'), false, 'production dist/index.html must not contain studio rail')
+assert.equal(distHtml.includes('btnHideRail'), false, 'production dist/index.html must not contain studio controls')
+
 const base = pathToFileURL('dist/index.html').href
 const browser = await chromium.launch({
   channel: 'chrome',
@@ -33,6 +38,7 @@ try {
   await page.locator('#heroCapAnchor.clickable').waitFor()
   await page.locator('#s1TitleBlock.show').waitFor()
   assert.equal(await page.locator('.prog-seg').count(), totalScreens)
+  assert.equal(await page.locator('#rail').count(), 0)
 
   // 2. Click Hero Capsule -> 4-stage sequential morph -> ChatGPT AI bubble appears
   await page.locator('#heroCapAnchor').click()
@@ -45,7 +51,7 @@ try {
   await page.locator('#frostedVeil.active').waitFor({ timeout: 7000 })
   await page.locator('#s-ch-1.active').waitFor({ timeout: 7000 })
 
-  // 4. Traverse ALL dynamic screens (P02..P14) in reduced-motion settled state to verify full layouts
+  // 4. Traverse ALL dynamic screens (P02..P14) in reduced-motion settled state
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (let idx = 1; idx < totalScreens; idx++) {
     await page.goto(base + `?scene=${idx}` + hash)
@@ -55,7 +61,6 @@ try {
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     )
     assert.equal(overflow, false, `horizontal overflow on scene ${idx}`)
-    await page.screenshot({ path: `test-results/scene-${String(idx + 1).padStart(2, '0')}.png` })
   }
 
   // 5. Verify P13 Letter scrollability & P14 Poster 3:4 preview modal
@@ -68,17 +73,14 @@ try {
   await page.locator('.seal-poster-card.show').waitFor({ timeout: 6000 })
   await page.locator('.seal-actions .pill-primary').click()
   await page.locator('#posterModal.open').waitFor()
-  await page.waitForTimeout(380)
+  await page.waitForTimeout(360)
   const imgSrc = await page.locator('#posterPreviewImg').getAttribute('src')
   assert.ok(imgSrc?.startsWith('data:image/png;base64,'), 'poster image should render PNG')
-  await page.screenshot({ path: 'test-results/poster-modal.png' })
   await page.locator('#posterModal .icon-close-btn').click()
 
   // 6. Verify Directory Drawer navigation
   await page.locator('#s-seal .chrome-dir-btn').click()
   await page.locator('#dirDrawer.open').waitFor()
-  await page.waitForTimeout(360)
-  await page.screenshot({ path: 'test-results/directory-drawer.png' })
   assert.equal(await page.locator('.dir-item').count(), totalScreens)
   await page.locator('.dir-item').nth(2).click()
   await page.locator('#s-ch-2.active').waitFor()
@@ -89,20 +91,15 @@ try {
   await page.locator('#stageToast.show').waitFor()
   await page.locator('#s-opening.active').waitFor()
 
-  // 8. Verify Desktop Studio Rail & Clean Stage toggle
+  // 8. Verify Desktop renders pure centered 9:16 stage with zero studio rail
   await page.setViewportSize({ width: 1320, height: 900 })
   await page.goto(base + '?scene=0&beat=1' + hash)
-  assert.equal(await page.locator('#rail').isVisible(), true)
-  assert.equal(await page.locator('#sceneNav .scene-btn').count(), totalScreens)
-  await page.locator('#btnHideRail').click()
-  assert.equal(await page.locator('#studio.clean-mode').count(), 1)
-  assert.equal(await page.locator('#rail').isVisible(), false)
-  await page.locator('#btnShowRail').click()
-  assert.equal(await page.locator('#rail').isVisible(), true)
+  assert.equal(await page.locator('#rail').count(), 0)
+  await page.screenshot({ path: 'test-results/desktop-pure-stage.png' })
 
   assert.deepEqual(errors, [])
   console.log(
-    `Browser OK · Capsule v2 (${totalScreens} screens) · morph, frosted veil, all chapters, letter, 3:4 poster, directory, hash recovery & desktop studio verified`,
+    `Browser OK · Pure Production H5 (${totalScreens} screens) · studio rail stripped (0 bytes) · all flows verified`,
   )
 } finally {
   await browser.close()
