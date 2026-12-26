@@ -15,7 +15,7 @@ export interface SceneContext {
   onBeatChange: (beat: number) => void
   onRequestScene: (idx: number, opts?: { keepChatBackdrop?: boolean }) => void
   onOpenDirectory: () => void
-  onOpenPoster: (slideIndex: number) => void
+  onToast: (message: string) => void
 }
 
 export interface SceneController {

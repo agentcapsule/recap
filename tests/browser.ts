@@ -69,20 +69,31 @@ try {
     assert.equal(overflow, false, `horizontal overflow on scene ${idx}`)
   }
 
-  // 5. Verify P13 Letter scrollability & P14 Poster 3:4 preview modal
+  // 5. Verify P13 Letter scrollability & P14 Two-Stage Seal -> Unfold 3:4 Poster Carousel
   await page.goto(base + `?scene=${totalScreens - 2}` + hash)
   await page.locator('#s-letter.active').waitFor()
   assert.ok((await page.locator('.letter-para').count()) >= 1)
 
   await page.goto(base + `?scene=${totalScreens - 1}` + hash)
   await page.locator('#s-seal.active').waitFor()
-  await page.locator('.seal-poster-card.show').waitFor({ timeout: 6000 })
-  await page.locator('.seal-actions .pill-primary').click()
-  await page.locator('#posterModal.open').waitFor()
-  await page.waitForTimeout(360)
-  const imgSrc = await page.locator('#posterPreviewImg').getAttribute('src')
-  assert.ok(imgSrc?.startsWith('data:image/png;base64,'), 'poster image should render PNG')
-  await page.locator('#posterModal .icon-close-btn').click()
+  await page.locator('#sealCapAnchor.clickable').waitFor({ timeout: 6000 })
+  await page.locator('#sealCapAnchor').click()
+  await page.locator('.seal-gallery.open').waitFor({ timeout: 4000 })
+  await page.waitForTimeout(300)
+  assert.equal(await page.locator('.seal-slide-label').count(), 0, 'top slide label should be removed')
+  const firstSrc = await page.locator('#sealPosterImg').getAttribute('src')
+  assert.ok(firstSrc?.startsWith('data:image/png;base64,'), 'first poster slide should render PNG')
+  await page.locator('.poster-nav-btn.next').click()
+  await page.waitForTimeout(260)
+  const secondSrc = await page.locator('#sealPosterImg').getAttribute('src')
+  assert.ok(secondSrc?.startsWith('data:image/png;base64,'), 'second poster slide should render PNG')
+  assert.notEqual(firstSrc, secondSrc, 'switching poster slide should update rendered image')
+
+  // Verify clicking Save on Desktop invokes direct PNG download immediately
+  const downloadPromise = page.waitForEvent('download')
+  await page.locator('#sealSaveBtn').click()
+  const download = await downloadPromise
+  assert.ok(download.suggestedFilename().endsWith('.png'), `expected .png download, got ${download.suggestedFilename()}`)
 
   // 6. Verify quiet page-index drawer navigation (no top-left directory pill)
   await page.locator('#s-seal .chrome-idx-btn').click()

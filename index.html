@@ -68,31 +68,6 @@
         </div>
       </div>
 
-      <!-- In-Stage 3:4 Poster Preview & Export Modal -->
-      <div class="stage-modal" id="posterModal" aria-hidden="true" role="dialog" aria-label="摘录海报预览">
-        <div class="stage-modal-backdrop" data-close="poster"></div>
-        <div class="poster-sheet">
-          <div class="dir-head">
-            <div>
-              <h3 class="dir-title" id="posterModalTitle">摘录海报</h3>
-              <p class="dir-sub" id="posterModalSub">长按图片或点击保存（1080 × 1440）</p>
-            </div>
-            <button class="icon-close-btn" type="button" data-close="poster" aria-label="关闭海报预览">✕</button>
-          </div>
-
-          <div class="poster-preview-wrap">
-            <img class="poster-preview-img" id="posterPreviewImg" alt="年度胶囊海报预览">
-            <canvas id="posterCanvas" hidden></canvas>
-          </div>
-
-          <div class="poster-modal-actions">
-            <button class="pill-btn pill-ghost" id="posterPrevBtn" type="button">上一张</button>
-            <button class="pill-btn pill-primary" id="posterDownloadBtn" type="button">保存海报</button>
-            <button class="pill-btn pill-ghost" id="posterNextBtn" type="button">下一张</button>
-          </div>
-        </div>
-      </div>
-
       <!-- Error / Status Toast inside Stage -->
       <div class="stage-toast" id="stageToast" role="status" aria-live="assertive">
         <span id="stageToastText"></span>

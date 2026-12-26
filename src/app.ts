@@ -16,12 +16,6 @@ import { createChapterScene } from './scenes/chapter-scenes'
 import { createLetterScene, createSealScene } from './scenes/closing-scenes'
 import { OpeningScene } from './scenes/opening-scene'
 import type { SceneContext, SceneController } from './scenes/types'
-import {
-  buildPosterSlides,
-  exportPosterPng,
-  renderPosterCanvas,
-  type PosterSlide,
-} from './visuals/poster'
 
 export interface AppSceneSummary {
   index: number
@@ -74,14 +68,6 @@ export function createCapsuleApp(): CapsuleApp {
   const dirList = document.getElementById('dirList') as HTMLElement
   const dirCopyLinkBtn = document.getElementById('dirCopyLinkBtn') as HTMLButtonElement
 
-  const posterModal = document.getElementById('posterModal') as HTMLElement
-  const posterModalTitle = document.getElementById('posterModalTitle') as HTMLElement
-  const posterCanvas = document.getElementById('posterCanvas') as HTMLCanvasElement
-  const posterPreviewImg = document.getElementById('posterPreviewImg') as HTMLImageElement
-  const posterPrevBtn = document.getElementById('posterPrevBtn') as HTMLButtonElement
-  const posterNextBtn = document.getElementById('posterNextBtn') as HTMLButtonElement
-  const posterDownloadBtn = document.getElementById('posterDownloadBtn') as HTMLButtonElement
-
   const stageToast = document.getElementById('stageToast') as HTMLElement
   const stageToastText = document.getElementById('stageToastText') as HTMLElement
   const stageToastSample = document.getElementById('stageToastSample') as HTMLButtonElement
@@ -114,8 +100,6 @@ export function createCapsuleApp(): CapsuleApp {
   let activeBeat = 0
   let autoDemo = false
   let hasManuallyNavigated = false
-  let posterSlides: PosterSlide[] = []
-  let posterSlideIdx = 0
   let toastTimer: number | null = null
 
   function dismissSwipeCueForever(): void {
@@ -147,7 +131,7 @@ export function createCapsuleApp(): CapsuleApp {
   }
 
   function isModalOpen(): boolean {
-    return dirDrawer.classList.contains('open') || posterModal.classList.contains('open')
+    return dirDrawer.classList.contains('open')
   }
 
   /* ================= TOAST & MODALS ================= */
@@ -185,51 +169,9 @@ export function createCapsuleApp(): CapsuleApp {
     }
   }
 
-  function renderActivePoster(): void {
-    const slide = posterSlides[posterSlideIdx]
-    if (!slide) return
-    posterModalTitle.textContent = `${slide.label}（${posterSlideIdx + 1} / ${posterSlides.length}）`
-    renderPosterCanvas(posterCanvas, currentCapsule, slide, themeStore.get().capsuleStyle)
-    posterPreviewImg.src = posterCanvas.toDataURL('image/png')
-    const multi = posterSlides.length > 1
-    posterPrevBtn.hidden = !multi
-    posterNextBtn.hidden = !multi
-  }
-
-  function openPosterModal(startIndex = 0): void {
-    stopAuto()
-    posterSlides = buildPosterSlides(currentCapsule)
-    posterSlideIdx = Math.max(0, Math.min(posterSlides.length - 1, startIndex))
-    renderActivePoster()
-    posterModal.classList.add('open')
-    posterModal.setAttribute('aria-hidden', 'false')
-  }
-
-  function closePosterModal(): void {
-    posterModal.classList.remove('open')
-    posterModal.setAttribute('aria-hidden', 'true')
-  }
-
   document.querySelectorAll<HTMLElement>('[data-close="dir"]').forEach((el) => {
     el.onclick = () => setDirectoryOpen(false)
   })
-  document.querySelectorAll<HTMLElement>('[data-close="poster"]').forEach((el) => {
-    el.onclick = () => closePosterModal()
-  })
-
-  posterPrevBtn.onclick = () => {
-    posterSlideIdx = (posterSlideIdx - 1 + posterSlides.length) % posterSlides.length
-    renderActivePoster()
-  }
-  posterNextBtn.onclick = () => {
-    posterSlideIdx = (posterSlideIdx + 1) % posterSlides.length
-    renderActivePoster()
-  }
-  posterDownloadBtn.onclick = async () => {
-    const slide = posterSlides[posterSlideIdx]
-    const name = `capsule-${currentCapsule.year}-${slide.kind === 'cover' ? 'cover' : `quote-${posterSlideIdx}`}.png`
-    await exportPosterPng(posterCanvas, name)
-  }
 
   /* ================= JSON IMPORT / EXPORT / SHARE LINK ================= */
   function exportJson(): void {
@@ -372,7 +314,7 @@ export function createCapsuleApp(): CapsuleApp {
         stopAuto()
         setDirectoryOpen(true)
       },
-      onOpenPoster: (slideIndex) => openPosterModal(slideIndex),
+      onToast: (message) => showToast(message),
     }
 
     controllers = [
@@ -414,7 +356,6 @@ export function createCapsuleApp(): CapsuleApp {
 
   themeStore.subscribe(() => {
     controllers[cur]?.refreshTheme?.()
-    if (posterModal.classList.contains('open')) renderActivePoster()
   })
 
   let resizeTimer: number | null = null
@@ -475,6 +416,7 @@ export function createCapsuleApp(): CapsuleApp {
         return
       }
       if (absX > 64 && absX > absY * 1.8) {
+        if (touchTarget?.closest('.seal-carousel-area')) return
         dismissSwipeCueForever()
         stopAuto()
         showScene(dx < 0 ? cur + 1 : cur - 1)
@@ -503,8 +445,7 @@ export function createCapsuleApp(): CapsuleApp {
   document.addEventListener('keydown', (e) => {
     if ((e.target as HTMLElement)?.tagName === 'INPUT') return
     if (e.key === 'Escape') {
-      if (posterModal.classList.contains('open')) closePosterModal()
-      else if (dirDrawer.classList.contains('open')) setDirectoryOpen(false)
+      if (dirDrawer.classList.contains('open')) setDirectoryOpen(false)
       return
     }
     if (isModalOpen()) return
