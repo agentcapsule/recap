@@ -539,9 +539,10 @@ export function renderAmbientCapsule(
     g.strokeStyle = soft
     g.stroke()
   } else {
-    // Ajar capsule with a whisper of light pointing forward to next year
+    // Ajar capsule with a whisper of warm dawn light pointing forward to next year
     const r = 12
-    g.strokeStyle = accent
+    const warmRim = isSig ? accent : 'rgba(242,226,204,0.52)'
+    g.strokeStyle = warmRim
     g.lineWidth = 1.1
     g.beginPath()
     g.roundRect(-42, -r, 34, r * 2, [r, 3, 3, r])
@@ -549,12 +550,12 @@ export function renderAmbientCapsule(
     g.beginPath()
     g.roundRect(10, -r, 34, r * 2, [3, r, r, 3])
     g.stroke()
-    const glow = g.createRadialGradient(0, 0, 1, 0, 0, 18)
-    glow.addColorStop(0, isSig ? 'rgba(140,240,213,0.45)' : 'rgba(255,255,255,0.34)')
-    glow.addColorStop(1, 'rgba(255,255,255,0)')
+    const glow = g.createRadialGradient(0, 0, 1, 0, 0, 20)
+    glow.addColorStop(0, isSig ? 'rgba(140,240,213,0.45)' : 'rgba(248,226,192,0.42)')
+    glow.addColorStop(1, 'rgba(248,226,192,0)')
     g.fillStyle = glow
     g.beginPath()
-    g.arc(0, 0, 18, 0, Math.PI * 2)
+    g.arc(0, 0, 20, 0, Math.PI * 2)
     g.fill()
   }
 

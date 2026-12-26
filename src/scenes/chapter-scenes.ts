@@ -8,6 +8,7 @@ import { escapeHtml, proseToTokens } from '../config/story'
 import { themeStore } from '../config/theme'
 import { streamParagraphs, streamTokens } from '../engine/chat-engine'
 import type { Scheduler } from '../engine/scheduler'
+import type { AtmosphereMode } from '../engine/transitions'
 import { getPeakHours, getPeakMonths, type Chapter } from '../model'
 import {
   animateClockDial,
@@ -36,7 +37,7 @@ export function formatPageIndex(index: number, total: number): string {
 
 export function buildSceneShell(
   id: string,
-  surfaceClass: string,
+  atmo: AtmosphereMode,
   index: number,
   total: number,
   year: number,
@@ -47,8 +48,8 @@ export function buildSceneShell(
   foot: HTMLElement
 } {
   const sec = document.createElement('section')
-  sec.className = `scene ${surfaceClass}`
-  sec.dataset.surface = surfaceClass
+  sec.className = `scene surface-${atmo}`
+  sec.dataset.atmo = atmo
   sec.id = id
 
   const pageLabel = formatPageIndex(index, total)
@@ -137,7 +138,7 @@ function createRhythmScene(
 
   const { sec, content } = buildSceneShell(
     `s-ch-${index}`,
-    'surface-obs',
+    'obs',
     index,
     total,
     ctx.capsule.year,
@@ -307,7 +308,7 @@ function createTopicsScene(
   const preset = CHAPTER_PRESETS.topics
   const { sec, content } = buildSceneShell(
     `s-ch-${index}`,
-    'surface-obs',
+    'obs',
     index,
     total,
     ctx.capsule.year,
@@ -410,7 +411,7 @@ function createClockScene(
 
   const { sec, content } = buildSceneShell(
     `s-ch-${index}`,
-    'surface-night',
+    'night',
     index,
     total,
     ctx.capsule.year,
@@ -531,7 +532,7 @@ function createSeasonsScene(
   const preset = CHAPTER_PRESETS.seasons
   const { sec, content } = buildSceneShell(
     `s-ch-${index}`,
-    'surface-obs',
+    'obs',
     index,
     total,
     ctx.capsule.year,
@@ -651,7 +652,7 @@ function createPhrasesScene(
   const preset = CHAPTER_PRESETS.phrases
   const { sec, content } = buildSceneShell(
     `s-ch-${index}`,
-    'surface-obs',
+    'intimate',
     index,
     total,
     ctx.capsule.year,
@@ -736,7 +737,7 @@ function createDeepestScene(
   const preset = CHAPTER_PRESETS.deepest
   const { sec, content } = buildSceneShell(
     `s-ch-${index}`,
-    'surface-obs',
+    'intimate',
     index,
     total,
     ctx.capsule.year,
@@ -823,6 +824,14 @@ const AMBIENT_MAP: Record<
   unfinished: 'ajar',
 }
 
+const NARRATIVE_ATMO: Record<NarrativeChapter['type'], AtmosphereMode> = {
+  change: 'intimate',
+  trait: 'intimate',
+  pushback: 'ember',
+  wish: 'warm',
+  unfinished: 'dawn',
+}
+
 function createNarrativeChapterScene(
   ch: NarrativeChapter,
   index: number,
@@ -833,7 +842,7 @@ function createNarrativeChapterScene(
   const isWish = ch.type === 'wish'
   const { sec, content } = buildSceneShell(
     `s-ch-${index}`,
-    isWish ? 'surface-warm' : 'surface-obs',
+    NARRATIVE_ATMO[ch.type],
     index,
     total,
     ctx.capsule.year,

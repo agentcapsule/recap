@@ -62,7 +62,7 @@ export class OpeningScene implements SceneController {
 
     const sec = document.createElement('section')
     sec.className = 'scene surface-obs scene-opening'
-    sec.dataset.surface = 'surface-obs'
+    sec.dataset.atmo = 'obs'
     sec.id = this.id
 
     sec.innerHTML = `

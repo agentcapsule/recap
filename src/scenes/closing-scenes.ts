@@ -41,7 +41,7 @@ export function createLetterScene(
 
   const { sec, content } = buildSceneShell(
     's-letter',
-    'surface-letter',
+    'letter',
     index,
     total,
     capsule.year,
@@ -173,7 +173,7 @@ export function createSealScene(
 
   const { sec, content } = buildSceneShell(
     's-seal',
-    'surface-obs',
+    'obs',
     index,
     total,
     capsule.year,

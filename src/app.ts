@@ -99,6 +99,8 @@ export function createCapsuleApp(): CapsuleApp {
   const transitions = new TransitionManager(
     [],
     document.getElementById('frostedVeil') as HTMLElement,
+    document.getElementById('stageAtmosphere') as HTMLElement,
+    document.getElementById('stageDotgrid') as HTMLElement,
     sched,
   )
 

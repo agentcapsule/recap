@@ -188,7 +188,9 @@
     text-shadow:none;
   }
 }
-.surface-warm .tok{
+.surface-ember .tok,
+.surface-warm .tok,
+.surface-dawn .tok{
   animation-name:tokLightInWarm;
 }
 @keyframes tokLightInWarm{
@@ -279,6 +281,12 @@
 .user-bubble.show{
   opacity:1;
   transform:none;
+}
+.surface-ember .user-bubble,
+.surface-dawn .user-bubble{
+  background:rgba(255,244,228,.075);
+  border-color:rgba(255,240,220,.095);
+  color:#F6F2EB;
 }
 
 /* ==========================================================================

@@ -202,10 +202,22 @@ html,body{
   color:#748095;
 }
 
-/* Contextual Surface & Material Harmony (Scheme A) */
+/* Contextual 4-Act Surface & Material Harmony (Scheme A) */
+.surface-intimate .foot-year{color:#9CA4B3}
+.surface-intimate .foot-brand-en{color:#DFE4EE}
+.surface-intimate .foot-brand-cn{color:#788090}
+
+.surface-ember .foot-year{color:#A8A095}
+.surface-ember .foot-brand-en{color:#E7DFD3}
+.surface-ember .foot-brand-cn{color:#847D73}
+
 .surface-warm .foot-year{color:#B3A28C}
 .surface-warm .foot-brand-en{color:#EFE2CE}
 .surface-warm .foot-brand-cn{color:#8B7D6B}
+
+.surface-dawn .foot-year{color:#A6A29B}
+.surface-dawn .foot-brand-en{color:#E8E3DB}
+.surface-dawn .foot-brand-cn{color:#837F78}
 
 .surface-letter .foot-year{color:#A39C91}
 .surface-letter .foot-brand-en{color:#E4DDD1}

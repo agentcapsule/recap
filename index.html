@@ -14,6 +14,17 @@
 <div class="app-shell" id="appShell">
   <div class="stage-wrap">
     <div class="stage font-swiss cap-wireframe" id="stage" aria-live="polite">
+      <!-- Continuous 4-Act Darkroom Atmosphere (Cross-fades color temperature across scenes) -->
+      <div class="stage-atmosphere" id="stageAtmosphere" aria-hidden="true">
+        <div class="atmo-layer atmo-obs active"></div>
+        <div class="atmo-layer atmo-night"></div>
+        <div class="atmo-layer atmo-intimate"></div>
+        <div class="atmo-layer atmo-ember"></div>
+        <div class="atmo-layer atmo-warm"></div>
+        <div class="atmo-layer atmo-dawn"></div>
+        <div class="atmo-layer atmo-letter"></div>
+      </div>
+      <div class="stage-dotgrid" id="stageDotgrid" data-grid="full" aria-hidden="true"></div>
       <div class="stage-grain"></div>
       <div class="progress-bar" id="progressBar"></div>
 
