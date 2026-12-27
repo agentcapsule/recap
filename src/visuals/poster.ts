@@ -354,7 +354,7 @@ function drawCapsuleSealRing(
 /**
  * Miniature inline capsule emblem for the poster colophon.
  */
-function drawTinyCapsuleMark(
+export function drawTinyCapsuleMark(
   g: CanvasRenderingContext2D,
   cx: number,
   cy: number,
@@ -976,7 +976,7 @@ function triggerDirectDownload(href: string, filename: string, revokeAfter: bool
   }
 }
 
-export async function exportPosterPng(
+export async function exportCanvasPng(
   canvas: HTMLCanvasElement,
   filename: string,
 ): Promise<ExportOutcome> {
@@ -1008,7 +1008,7 @@ export async function exportPosterPng(
 
   // Fallback to data URL if toBlob was unavailable
   const dataUrl = canvas.toDataURL('image/png')
-  if (!dataUrl) return 'cancelled'
+  if (!dataUrl.startsWith('data:image/png')) throw Error('无法生成图片')
   triggerDirectDownload(dataUrl, filename, false)
   return 'downloaded'
 }

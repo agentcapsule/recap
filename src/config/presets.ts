@@ -189,8 +189,8 @@ export const CHAPTER_PRESETS = {
     navName: '反复推敲的一件事',
     traceLoading: '再读一次当时的对话…',
     traceDone: () => '这件事，我们来回琢磨了好几遍',
-    badge: (rounds: number, date?: string) =>
-      date ? `${date} · 你又发来 ${rounds} 条消息` : `你又发来 ${rounds} 条消息`,
+    badgePrefix: (date?: string) => date ? `${date} · 你又发来 ` : '你又发来 ',
+    badgeSuffix: ' 条消息',
   },
 
   change: {
@@ -244,7 +244,7 @@ export const LETTER_PRESET = {
   navName: '给你的一封信',
   header: (recipient: string) => (recipient === '你' ? '写给你的一封信' : `写给 ${recipient} 的一封信`),
   signature: AUTHOR_NAME,
-  saveTxtLabel: '保存这封信',
+  saveImageLabel: '保存这封信',
   sealBtnLabel: '收进胶囊',
 } as const
 

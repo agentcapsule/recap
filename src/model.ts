@@ -9,6 +9,7 @@ const nonNegInt = z.number().int().min(0)
 const posInt = z.number().int().min(1)
 
 const narrativeParagraphs = z.array(short(260)).min(1).max(4)
+const emphasis = z.array(short(36)).min(1).max(2).optional()
 
 const rhythmChapter = z.strictObject({
   type: z.literal('rhythm'),
@@ -95,6 +96,7 @@ const phrasesChapter = z.strictObject({
   type: z.literal('phrases'),
   phrases: z.array(short(60)).min(1).max(4),
   note: short(220),
+  emphasis: z.array(short(36)).length(1).optional(),
 })
 
 const deepestChapter = z.strictObject({
@@ -103,11 +105,13 @@ const deepestChapter = z.strictObject({
   date: short(20).optional(),
   rounds: z.number().int().min(2),
   paragraphs: z.array(short(240)).min(1).max(4),
+  emphasis,
 })
 
 const changeChapter = z.strictObject({
   type: z.literal('change'),
   paragraphs: narrativeParagraphs,
+  emphasis,
 })
 
 const portraitChapter = z.strictObject({
@@ -134,6 +138,7 @@ const traitChapter = z.strictObject({
 const pushbackChapter = z.strictObject({
   type: z.literal('pushback'),
   paragraphs: narrativeParagraphs,
+  emphasis,
 })
 
 const wishChapter = z.strictObject({
@@ -178,6 +183,7 @@ export const model = z
       date: isoDate,
       salutation: short(64).optional(),
       paragraphs: z.array(short(3000)).min(1).max(200),
+      emphasis,
     }),
     posters: z.array(short(88)).max(6).optional(),
   })

@@ -227,6 +227,18 @@ function buildChapter(body, data, refs) {
     { ...evidence, turns })
 }
 
+test('optional emphasis points to unambiguous, separate passages without rewriting them', () => {
+  const paragraphs = ['听了 12 次，还是第一遍好。', '你可以喜欢第一遍。']
+  const build = emphasis => buildChapter({ type: 'pushback', paragraphs, emphasis })
+  const selected = ['12 次', paragraphs[1]]
+  assert.deepEqual(build(selected).chapters[0], { type: 'pushback', paragraphs, emphasis: selected })
+  for (const invalid of [['第一遍'], ['没有这句话'], ['听了', '还是'], paragraphs, ['你可以', '还是', '12 次']]) {
+    assert.throws(() => build(invalid), /emphasis/)
+  }
+  const phrases = { type: 'phrases', phrases: ['慢一点'], note: '再听一遍。' }
+  assert.throws(() => buildChapter({ ...phrases, emphasis: ['慢一点'] }), /emphasis/)
+})
+
 test('change needs distinct conversations and ordered earlier and later evidence', () => {
   const body = { type: 'change', paragraphs: ['你越来越愿意相信自己的感受了。'] }
   const build = (earlierRefs, laterRefs) => buildChapter(body, { earlierRefs, laterRefs })

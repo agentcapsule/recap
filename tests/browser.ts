@@ -112,6 +112,15 @@ try {
   await page.goto(base + `?scene=${totalScreens - 2}` + hash)
   await page.locator('#s-letter.active').waitFor()
   assert.ok((await page.locator('.letter-para').count()) >= 1)
+  const [letterDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#letterSaveBtn').click(),
+  ])
+  assert.match(letterDownload.suggestedFilename(), /^capsule-\d+-letter(?:-1)?\.png$/)
+  const png = readFileSync(await letterDownload.path())
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+  assert.equal(png.readUInt32BE(16), 1080)
+  assert.ok(png.readUInt32BE(20) > 600)
 
   await page.goto(base + `?scene=${totalScreens - 1}` + hash)
   await page.locator('#s-seal.active').waitFor()

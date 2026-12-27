@@ -1,5 +1,5 @@
 import { AUTHOR_NAME } from '../config/presets'
-import { proseToTokens, type StreamToken } from '../config/story'
+import { locateEmphasis, readingTokens, tokensHtml, type StreamToken } from '../config/story'
 import type { Scheduler } from './scheduler'
 
 export interface StreamOptions {
@@ -12,6 +12,7 @@ export interface StreamOptions {
 }
 
 export interface StreamParagraphsOptions {
+  emphasis?: readonly string[]
   delay?: number
   baseSpeed?: number
   paraPause?: number
@@ -54,7 +55,7 @@ export function streamTokens(
   el.innerHTML = ''
 
   if (sched.reduced) {
-    el.innerHTML = tokens.map((t) => (typeof t === 'string' ? t : t.html ?? '')).join('')
+    el.innerHTML = tokensHtml(tokens)
     if (onDone) onDone()
     return
   }
@@ -143,11 +144,13 @@ export function streamParagraphs(
     return
   }
 
+  const marks = locateEmphasis(paragraphs, opts.emphasis)
   if (sched.reduced) {
-    paragraphs.forEach((text) => {
+    paragraphs.forEach((text, idx) => {
       const p = document.createElement('p')
       p.className = paraClass
-      p.textContent = text
+      if (marks.has(idx)) p.innerHTML = tokensHtml(readingTokens(text, marks.get(idx)))
+      else p.textContent = text
       container.appendChild(p)
     })
     if (onDone) onDone()
@@ -158,7 +161,7 @@ export function streamParagraphs(
     const p = document.createElement('p')
     p.className = paraClass
     container.appendChild(p)
-    const tokens = proseToTokens(paragraphs[idx], 'fluid')
+    const tokens = readingTokens(paragraphs[idx], marks.get(idx))
     const isLast = idx === paragraphs.length - 1
 
     streamTokens(sched, p, tokens, {

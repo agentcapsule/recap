@@ -47,6 +47,33 @@ function verifyStats(id, body, facts) {
   }
 }
 
+function verifyEmphasis(id, body) {
+  if (body.emphasis === undefined) return
+  const paragraphs = id === 'phrases' ? [body.note] : body.paragraphs
+  if (!['phrases', 'deepest', 'change', 'pushback', 'letter'].includes(id) ||
+      !Array.isArray(paragraphs) || !Array.isArray(body.emphasis) ||
+      !body.emphasis.length || body.emphasis.length > 2)
+    throw Error(id + ' 的 emphasis 需要 1 至 2 处正文摘录')
+
+  const used = new Set()
+  let hasLine = false
+  for (const text of body.emphasis) {
+    if (typeof text !== 'string' || !text || text !== text.trim() || text.length > 36 || /[\r\n]/.test(text))
+      throw Error(id + ' 的 emphasis 必须是 36 字以内的单行原文')
+    const matches = paragraphs.filter(p => typeof p === 'string' && p.includes(text))
+    const p = matches[0]
+    if (matches.length !== 1 || p.indexOf(text) !== p.lastIndexOf(text) ||
+        (id === 'letter' && /^(?:\*\*\*$|> |\*\*.+\*\*$)/.test(p)))
+      throw Error(id + ' 的 emphasis 必须在普通正文中恰好出现一次')
+    if (used.has(p)) throw Error(id + ' 的 emphasis 每段至多一处')
+    used.add(p)
+    if (text === p) {
+      if (hasLine) throw Error(id + ' 的 emphasis 每页至多一个完整短段')
+      hasLine = true
+    }
+  }
+}
+
 export function assemble(meta, order, load, evidence) {
   const messages = new Map(evidence.turns.map(t => [t.ref, t]))
   const modules = order.sections.flatMap(s => s.modules)
@@ -109,6 +136,7 @@ export function assemble(meta, order, load, evidence) {
         }
       }
     }
+    verifyEmphasis(id, body)
     return body
   }
 

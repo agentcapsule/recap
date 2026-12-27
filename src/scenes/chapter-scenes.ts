@@ -4,7 +4,7 @@ import {
   OPENING_PRESET,
   formatShortRange,
 } from '../config/presets'
-import { escapeHtml, proseToTokens } from '../config/story'
+import { escapeHtml, locateEmphasis, proseToTokens, readingTokens } from '../config/story'
 import { themeStore } from '../config/theme'
 import { streamParagraphs, streamTokens } from '../engine/chat-engine'
 import type { Scheduler } from '../engine/scheduler'
@@ -702,7 +702,8 @@ function createPhrasesScene(
               ctx.sched.later(() => {
                 thought.playTurn(ctx.sched, () => {
                   aiProse.classList.add('show')
-                  streamTokens(ctx.sched, aiBody, proseToTokens(ch.note, 'fluid'), {
+                  const excerpt = locateEmphasis([ch.note], ch.emphasis).get(0)
+                  streamTokens(ctx.sched, aiBody, readingTokens(ch.note, excerpt), {
                     delay: 40,
                     baseSpeed: 38,
                   })
@@ -742,7 +743,10 @@ function createDeepestScene(
   header.className = 'deepest-header'
   const badge = document.createElement('div')
   badge.className = 'deepest-badge'
-  badge.textContent = preset.badge(ch.rounds, ch.date)
+  const count = document.createElement('strong')
+  count.className = 'deepest-count'
+  count.textContent = String(ch.rounds)
+  badge.append(preset.badgePrefix(ch.date), count, preset.badgeSuffix)
   const topicTitle = document.createElement('h2')
   topicTitle.className = 'deepest-topic voice-text'
   topicTitle.textContent = ch.topic
@@ -782,6 +786,7 @@ function createDeepestScene(
           ctx.sched.later(() => {
             aiProse.classList.add('show')
             streamParagraphs(ctx.sched, aiBody, ch.paragraphs, {
+              emphasis: ch.emphasis,
               delay: 40,
               baseSpeed: 38,
               paraPause: 340,
@@ -961,6 +966,7 @@ function createNarrativeChapterScene(
       return
     }
     streamParagraphs(ctx.sched, aiBody, ch.paragraphs, {
+      emphasis: 'emphasis' in ch ? ch.emphasis : undefined,
       delay: isWish ? 60 : 40,
       baseSpeed: isWish ? 42 : 38,
       paraPause: isWish ? 380 : 340,

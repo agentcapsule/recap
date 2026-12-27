@@ -1,34 +1,32 @@
 import { LETTER_PRESET, SEAL_PRESET } from '../config/presets'
-import { proseToTokens } from '../config/story'
+import { letterBlocks, proseToTokens, readingTokens, tokensHtml } from '../config/story'
 import { themeStore } from '../config/theme'
 import { streamTokens } from '../engine/chat-engine'
-import { getLetterSalutation, getRecipientName, type Capsule } from '../model'
+import { getLetterSalutation, getRecipientName } from '../model'
 import { drawHeroCapsule, setupHiDpiCanvas } from '../visuals/capsule-hero'
-import { buildPosterSlides, exportPosterPng, renderPosterCanvas } from '../visuals/poster'
+import { buildPosterSlides, exportCanvasPng, renderPosterCanvas } from '../visuals/poster'
+import { layoutLetter, renderLetterCanvas } from '../visuals/letter'
 import { buildSceneShell, createInlineThought } from './chapter-scenes'
 import type { SceneContext, SceneController } from './types'
 
-function downloadLetterTxt(capsule: Capsule): void {
-  const salutation = getLetterSalutation(capsule)
-  const text = [
-    salutation,
-    ...capsule.letter.paragraphs,
-    LETTER_PRESET.signature,
-    capsule.letter.date,
-  ].join('\n\n')
-  const blob = new Blob([text + '\n'], { type: 'text/plain;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `capsule-${capsule.year}-letter.txt`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1500)
+function showLetterImage(canvas: HTMLCanvasElement) {
+  const preview = document.createElement('dialog')
+  preview.className = 'letter-preview'
+  const img = new Image()
+  img.alt = '信件长图'
+  img.src = canvas.toDataURL('image/png')
+  const close = document.createElement('button')
+  close.className = 'pill-btn pill-ghost'
+  close.textContent = '返回信件'
+  close.onclick = () => preview.close()
+  preview.onclose = () => preview.remove()
+  preview.append(close, img)
+  document.body.appendChild(preview)
+  preview.showModal()
 }
 
 /* ==========================================================================
-   P13 · 给你的一封信 (Immersive Scrollable Letter + TXT Download)
+   P13 · 给你的一封信 (Immersive Scrollable Letter + PNG Download)
    ========================================================================== */
 export function createLetterScene(
   index: number,
@@ -70,30 +68,27 @@ export function createLetterScene(
   scroller.appendChild(salEl)
   revealTargets.push(salEl)
 
-  for (const raw of capsule.letter.paragraphs) {
+  for (const block of letterBlocks(capsule.letter.paragraphs, capsule.letter.emphasis)) {
     let el: HTMLElement
-    if (raw === '***') {
+    if (block.kind === 'rule') {
       const hr = document.createElement('hr')
       hr.className = 'letter-rule letter-flow'
       el = hr
-    } else if (raw.startsWith('> ')) {
+    } else if (block.kind === 'quote') {
       const bq = document.createElement('blockquote')
       bq.className = 'letter-quote letter-flow'
-      const lines = raw.split('\n').map((l) => l.replace(/^>\s?/, ''))
+      const lines = block.text.split('\n')
       lines.forEach((line, i) => {
         if (i > 0) bq.appendChild(document.createElement('br'))
         bq.appendChild(document.createTextNode(line))
       })
       el = bq
-    } else if (raw.startsWith('**') && raw.endsWith('**') && raw.length > 4 && !raw.includes('\n')) {
-      const p = document.createElement('p')
-      p.className = 'letter-para letter-strong voice-text letter-flow'
-      p.textContent = raw.slice(2, -2)
-      el = p
     } else {
       const p = document.createElement('p')
       p.className = 'letter-para voice-text letter-flow'
-      p.textContent = raw
+      if (block.kind === 'strong') p.classList.add('letter-strong')
+      if (block.kind === 'body' && block.excerpt) p.innerHTML = tokensHtml(readingTokens(block.text, block.excerpt))
+      else p.textContent = block.text
       el = p
     }
     scroller.appendChild(el)
@@ -117,8 +112,31 @@ export function createLetterScene(
   const saveBtn = document.createElement('button')
   saveBtn.className = 'pill-btn pill-ghost'
   saveBtn.type = 'button'
-  saveBtn.textContent = LETTER_PRESET.saveTxtLabel
-  saveBtn.onclick = () => downloadLetterTxt(capsule)
+  saveBtn.textContent = LETTER_PRESET.saveImageLabel
+  saveBtn.id = 'letterSaveBtn'
+  let page = 0
+  let pages: ReturnType<typeof layoutLetter> | undefined
+  saveBtn.onclick = async () => {
+    saveBtn.disabled = true
+    const canvas = document.createElement('canvas')
+    try {
+      await document.fonts.ready
+      pages ??= layoutLetter(canvas.getContext('2d')!, capsule)
+      renderLetterCanvas(canvas, capsule, pages, page)
+      const suffix = pages.length > 1 ? '-' + (page + 1) : ''
+      const outcome = await exportCanvasPng(canvas, `capsule-${capsule.year}-letter${suffix}.png`)
+      if (outcome === 'cancelled') return
+      if (outcome === 'wechat-longpress') showLetterImage(canvas)
+      if (outcome === 'downloaded') ctx.onToast('信件长图已开始下载。')
+      page = (page + 1) % pages.length
+      saveBtn.textContent = page ? `保存第 ${page + 1}/${pages.length} 张` : LETTER_PRESET.saveImageLabel
+    } catch {
+      ctx.onToast('暂时无法生成信件图片，请重试。')
+    } finally {
+      canvas.width = canvas.height = 0
+      saveBtn.disabled = false
+    }
+  }
 
   const sealBtn = document.createElement('button')
   sealBtn.className = 'pill-btn pill-primary'
@@ -138,7 +156,7 @@ export function createLetterScene(
     navName: LETTER_PRESET.navName,
     tag: '信件',
     dur: 14000,
-    note: '可原生平滑滚动的长信页，支持段落分隔、引用块、整段强调与保存 TXT。',
+    note: '可原生平滑滚动的长信页，支持段落分隔、引用块、整段强调与保存长图。',
     el: sec,
     play() {
       scroller.scrollTop = 0
@@ -417,7 +435,7 @@ export function createSealScene(
     if (!slide) return
     renderPosterCanvas(exportCanvas, capsule, slide, themeStore.get().capsuleStyle)
     const filename = `capsule-${capsule.year}-${slide.filenameSlug}.png`
-    const outcome = await exportPosterPng(exportCanvas, filename)
+    const outcome = await exportCanvasPng(exportCanvas, filename)
     if (outcome === 'wechat-longpress') {
       ctx.onToast('微信内请直接长按上方纪念卡，选择「保存图片」存入相册。')
     } else if (outcome === 'downloaded') {

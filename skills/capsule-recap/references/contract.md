@@ -48,8 +48,17 @@ node "$S/scripts/history.mjs" "$SRC" --ref s4:13 --width 240
   - `phrases`：`phrases`（1–4 句，建议 2–3 句，每句 ≤60 字）、`note`（≤220 字）。
   - `deepest`：`topic`（≤36 字）、可选 `date`（≤20 字）、`rounds`（≥2）、`paragraphs`（1–4 段，每段 ≤240 字）。私有 data 必填 initialRef 和 followupRefs，均列入 refs；同一会话按时间排序，首次请求不计入跟进。
   - `portrait`：`tags` 为 2–4 项 `{label,evidence}`，形容词 ≤8 字、不重复，依据 ≤160 字。可选 `mbti: {guess,evidence}`，guess 只写四个大写字母，界面单独标明「猜测」。`title` ≤18 字，为落在具体名词上的完整称呼。私有 `data.tagRefs` 是与 tags 同序的消息代号二维数组，若有 MBTI，在末尾追加一组。每组至少两个独立会话，所有代号也要列入 refs。不可把编号带进 evidence。
-  - `change` / `pushback`：只放 `type` 与 `paragraphs`（1–4 段，每段 ≤260 字）。两页各自从不同话题、至少两场独立会话取证，消息代号列入私有 `refs`。`change` 另须在 `data.earlierRefs` 和 `data.laterRefs` 列出前、后两组代号，前组全部早于后组，两组合计覆盖至少两个会话。脚本核对会话和时间，跨话题、反例及判断是否成立由作者复核。
+  - `change` / `pushback`：`type` 与 `paragraphs`（1–4 段，每段 ≤260 字）。两页各自从不同话题、至少两场独立会话取证，消息代号列入私有 `refs`。`change` 另须在 `data.earlierRefs` 和 `data.laterRefs` 列出前、后两组代号，前组全部早于后组，两组合计覆盖至少两个会话。脚本核对会话和时间，跨话题、反例及判断是否成立由作者复核。
   - `letter`：`date`（`YYYY-MM-DD`）、可选 `salutation`（≤64 字）、`paragraphs`（1–200 段，每段 ≤3000 字）。不加 `type` 或 `signature`（署名固定由网页呈现 `Capsule`）。
+
+### 读到这里停一下
+
+`body.emphasis` 是可选的原文数组，和 `paragraphs` 或 `note` 同级。只适用于 `deepest`、`change`、`pushback`、`letter` 的普通正文段（每页 1–2 处，每段至多一处），以及 `phrases.note`（至多一处）。没有合适的就省略。
+
+- 每项从定稿逐字摘出，在本页正文恰好出现一次，不跨行，最多 36 字。重复时带上必要的上下文，改稿后重新核对。不要选称呼、署名、引用块或分隔符。
+- 段内摘几个字会有划线高光。数量保留完整数值和单位，如「12 次」，不截取年份中的几位。若要把一句话放大，连标点选中整个独立短段，每页最多一个。网页负责样式，正文保持纯文本。
+
+例如 `"paragraphs": ["你只改了一个字，把应该换成了想。", "我喜欢这个改动。"], "emphasis": ["把应该换成了想", "我喜欢这个改动。"]`。只是字段示例，不要套用句子。
 
 ## 整篇交付
 

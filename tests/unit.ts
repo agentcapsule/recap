@@ -5,6 +5,8 @@ import sample from '../examples/sample.json'
 import { portraitPalette } from '../src/visuals/signal-field'
 import { clockHourAt } from '../src/visuals/capsule-charts'
 import { buildPosterSlides } from '../src/visuals/poster'
+import { letterBlocks, locateEmphasis, readingTokens, tokensHtml } from '../src/config/story'
+import { layoutLetter } from '../src/visuals/letter'
 import {
   model,
   parseJson,
@@ -68,6 +70,41 @@ test('portrait palettes follow the four personality groups with a neutral fallba
     for (const guess of guesses.split(' ')) assert.equal(portraitPalette(guess)[0], color)
   }
   assert.equal(portraitPalette()[0], '#ffcd93')
+})
+
+test('emphasis survives v2 encoding and does not alter the source paragraphs', () => {
+  const data = model.parse(sample)
+  const chapter = data.chapters.find(c => c.type === 'change')!
+  chapter.emphasis = [chapter.paragraphs[0], '可我听着不一样']
+  data.letter.emphasis = ['幸好那时你拦了我一下。']
+  assert.deepEqual(decode(encode(data)), data)
+  assert.throws(() => model.parse({ ...data, letter: { ...data.letter, emphasis: ['x'.repeat(37)] } }))
+})
+
+test('reading accents are atomic escaped text, never instructions or extra copy', () => {
+  const render = (text: string, part?: string) => tokensHtml(readingTokens(text, part))
+  assert.equal(render('试了 12 次。', '12 次'), '试了 <strong class="prose-number">12 次</strong>。')
+  assert.equal(render('我听见了。', '我听见了。'), '<strong class="prose-line">我听见了。</strong>')
+  assert.equal(render('看 <b> &', '<b>'), '看 <strong class="prose-phrase">&lt;b&gt;</strong> &amp;')
+  assert.equal(render('没有改。', '旧稿'), '没有改。')
+  assert.equal(locateEmphasis(['试试', '再试一次'], ['试', '不存在']).size, 0)
+})
+
+test('letter display and image share paragraph formatting and retain every line on long exports', () => {
+  const paragraphs = ['> 前一句\n> 后一句', '***', '**留给你**', '还有一点时间。']
+  const blocks = letterBlocks(paragraphs, ['一点时间'])
+  assert.deepEqual(blocks.map(b => b.kind), ['quote', 'rule', 'strong', 'body'])
+  assert.equal(blocks[0].text, '前一句\n后一句')
+  const doc = model.parse(sample)
+  doc.letter.paragraphs = [...paragraphs, '反复推敲。'.repeat(560), '最后一行。']
+  doc.letter.emphasis = ['一点时间']
+  const context = { measureText: (s: string) => ({ width: s.length * 15 }) } as CanvasRenderingContext2D
+  const pages = layoutLetter(context, doc)
+  assert.ok(pages.length > 1)
+  const runs = pages.flat().flatMap(row => row.runs)
+  assert.ok(runs.some(r => r.style === 'phrase' && r.text === '一点时间'))
+  assert.equal(runs.map(r => r.text).join(''), getLetterSalutation(doc) +
+    letterBlocks(doc.letter.paragraphs).map(b => b.text.replaceAll('\n', '')).join(''))
 })
 
 test('dial reads midnight at the top and progresses clockwise through all 24 hours', () => {

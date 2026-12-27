@@ -403,6 +403,16 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 220
+              },
+              "emphasis": {
+                "minItems": 1,
+                "maxItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36
+                }
               }
             },
             "required": [
@@ -443,6 +453,16 @@
                   "minLength": 1,
                   "maxLength": 240
                 }
+              },
+              "emphasis": {
+                "minItems": 1,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36
+                }
               }
             },
             "required": [
@@ -468,6 +488,16 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 260
+                }
+              },
+              "emphasis": {
+                "minItems": 1,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36
                 }
               }
             },
@@ -620,6 +650,16 @@
                   "minLength": 1,
                   "maxLength": 260
                 }
+              },
+              "emphasis": {
+                "minItems": 1,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 36
+                }
               }
             },
             "required": [
@@ -700,6 +740,16 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 3000
+          }
+        },
+        "emphasis": {
+          "minItems": 1,
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 36
           }
         }
       },
