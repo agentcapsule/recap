@@ -1,11 +1,14 @@
 # 一个模块的工作台（Capsule v2）
 
-从 recap 项目运行。以下用 `$SRC` 表示用户指定的导出目录（或其 history 子目录），`$RUN` 表示本次私有工作目录，`$S` 表示本 Skill 目录。只读源文件，工作目录用新的 `local/<批次>` 或仓库外的私有目录；不要把证据放入构建产物。脚本需 Node 22.13+，不调用模型。文案由执行 Prompt 的 Agent 写。
+脚本可以从任意工作目录运行，只需 Node.js 22.13+，不调用模型。文案由执行 Prompt 的 Agent 写。先按本次任务设置以下三个绝对路径。
+
+- `$S` 指向本次加载的 [SKILL.md](../SKILL.md) 所在目录，即本文件所在的 `references` 目录的上一级。
+- `$SRC` 指向用户指定的导出目录或其 `history` 子目录。只读源文件。
+- `$RUN` 指向为本次生成新建的私有工作目录，放在导出目录和 Skill 目录之外。不要把原始证据和审校片段写入公开目录或构建产物。
 
 ## 取证
 
 ```sh
-S=skills/capsule-recap
 node "$S/scripts/history.mjs" "$SRC"
 node "$S/scripts/history.mjs" "$SRC" --sample --width 60
 node "$S/scripts/history.mjs" "$SRC" --month 8 --offset 0 --limit 12
@@ -40,7 +43,7 @@ node "$S/scripts/history.mjs" "$SRC" --ref s4:13 --width 240
 
 - `refs` 用实际的消息代号，或 `facts.` 加顶层字段名（如 `facts.streak`）。`data` 可选，只放本页需要复核的结构化审校信息，组装时自动剥离，不进入最终报告。无法支持的普通章节仅输出 `{"skip":"具体原因"}`。缺文件不是跳过。信件必需，证据不足就暂停整篇组装。
 - `body` 只放网页可用的 **Capsule v2** 语义章节或信件，禁止额外字段、HTML、空串，也不写前端预设的开场文案、页面引导标题、署名、主题或思考链。字数按 JS 字符串长度算。
-- 各模块 `body` 结构速览（完整硬限制见 [capsule-v2.schema.json](../../../schema/capsule-v2.schema.json)）：
+- 各模块 `body` 结构速览（完整字段约束见 [capsule-v2.schema.json](capsule-v2.schema.json)）：
   - `rhythm`：`activeDays`、`sessions`、可选 `turns`、`streak`（或 `null`）、`gap`（或 `null`）、`monthDays`（12 项，`null` 或非负整数）、可选 `note`（≤140 字）。峰值月由前端自动计算。
   - `topics`（默认停用）：`items`（1–5 项，每项 `name` ≤24 字、`summary` ≤90 字）、可选 `note`（≤140 字）。
   - `clock`：`hours`（24 项非负整数）、`night: { days, latest: { date, time } | null }`、`busiestDay: { date, turns, story } | null`（`story` ≤160 字）。峰值时段由前端自动计算。
@@ -79,8 +82,6 @@ node "$S/scripts/history.mjs" "$SRC" --ref s4:13 --width 240
 node "$S/scripts/assemble.mjs" "$RUN" "$SRC"
 ```
 
-第三个可选参数是自定义顺序文件。输出为新建的 `$RUN/report.json`；为防覆盖，重组前将旧成品另存。脚本自动根据 `facts.first/last` 写入 `observed`，复核引用存在性、`body.type === id`，并对 `rhythm` 与 `clock` 的统计数值与 `history.mjs` 原值交叉校验，最后剥离 `refs`、`data`、`zone` 与跳过原因。不替代语义复核与 [v2 校验](../../../schema/capsule-v2.schema.json)。安装项目依赖后用以下命令调用网页的真实解析器，不输出个人链接：
+第三个可选参数是自定义顺序文件。输出为新建的 `$RUN/report.json`，重组前将旧成品另存。脚本自动根据 `facts.first/last` 写入 `observed`，复核引用存在性、`body.type === id`，并对 `rhythm` 与 `clock` 的统计数值与 `history.mjs` 原值交叉校验，最后剥离 `refs`、`data`、`zone` 与跳过原因。
 
-```sh
-node --import tsx --input-type=module -e 'import {readFileSync} from "node:fs"; import {parseJson} from "./src/model.ts"; parseJson(readFileSync(process.argv[1], "utf8"))' "$RUN/report.json"
-```
+组装脚本只校验部分约束。交付前对照随附的 [Capsule v2 Schema](capsule-v2.schema.json) 检查字段和长度，并复核成稿语义。只交付 `report.json`，保留私有片段供本地审校。

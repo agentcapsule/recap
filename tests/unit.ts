@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
+import { z } from 'zod'
 import sample from '../examples/sample.json'
 import { portraitPalette } from '../src/visuals/signal-field'
 import { clockHourAt } from '../src/visuals/capsule-charts'
@@ -27,6 +29,21 @@ import {
   formatObservedNote,
   formatPeakHoursLabel,
 } from '../src/config/presets'
+
+const schemaFile = new URL('../schema/capsule-v2.schema.json', import.meta.url)
+
+test('the skill ships a byte-for-byte copy of the published schema', () => {
+  const skillFile = new URL('../skills/capsule-recap/references/capsule-v2.schema.json', import.meta.url)
+  assert.ok(
+    readFileSync(skillFile).equals(readFileSync(schemaFile)),
+    'Published and skill schemas differ. Run pnpm build to regenerate both.',
+  )
+})
+
+test('the published schema matches the web model', () => {
+  const schema = JSON.parse(readFileSync(schemaFile, 'utf8'))
+  assert.deepEqual(schema, z.toJSONSchema(model), 'Run pnpm build to refresh the schemas')
+})
 
 test('portable gzip UTF-8 v2 fragment, including symbols and newlines', () => {
   const data = model.parse(sample)

@@ -10,13 +10,28 @@
 
 **个人链接包含整份回顾，压缩后未加密。** 复制链接后请仅发给信任的人，公开分享建议使用检查过内容的海报。详见[发布与隐私](#发布与隐私)。
 
+## 快速安装
+
+推荐使用 Node.js 24 LTS。在终端运行下面的命令，按提示选择常用的 Agent 即可全局安装 `capsule-recap`。无需手动克隆仓库或安装前端依赖。
+
+```sh
+npx skills add agentcapsule/recap --skill capsule-recap -g
+```
+
+准备好 Agent Capsule 导出的聊天记录，在仓库外新建一个私有工作目录，用 Agent 打开这个目录。把 `/path/to/export` 换成实际导出路径，在对应的对话框里输入以下指令。
+
+- **Claude Code**　`/capsule-recap 用 /path/to/export 中的聊天记录生成我的 2026 年度回顾`
+- **Codex**　`$capsule-recap 用 /path/to/export 中的聊天记录生成我的 2026 年度回顾`
+
+生成后在[首页](https://recap.agent-capsule.ai/)选择「导入 JSON」，打开 Agent 交付的 `report.json`。原始聊天和审校片段请留在本地。
+
 ## 从聊天生成内容
 
-准备好 Agent Capsule 导出的聊天记录，在本地仓库中让 Agent 阅读 [capsule-recap/SKILL.md](skills/capsule-recap/SKILL.md)。把下面的目录替换为你的导出路径。
+如果已克隆本仓库，也可以跳过全局安装，直接让 Agent 在仓库根目录阅读 [capsule-recap/SKILL.md](skills/capsule-recap/SKILL.md)。脚本需要 Node.js 22.13+。
 
 > 请用 `/path/to/export` 中的聊天记录生成我的 2026 年度回顾，按技能说明将成品保存到 `local/2026/report.json`。
 
-生成后在[首页](https://recap.agent-capsule.ai/)选择「导入 JSON」，选中 `report.json` 即可。也可以要求 Agent「只重写 phrases，保持其他页不变」。脚本只做本地取证、统计和组装校验，不自动调用模型。操作和 JSON 片段见[输入输出约定](skills/capsule-recap/references/contract.md)。
+也可以要求 Agent「只重写 phrases，保持其他页不变」。脚本只做本地取证、统计和组装校验，不自动调用模型。操作和 JSON 片段见[输入输出约定](skills/capsule-recap/references/contract.md)。
 
 | 板块 | 网页内容 / 独立 Prompt | 主要依据 |
 | --- | --- | --- |
@@ -50,6 +65,12 @@ pnpm test
 pnpm test:browser
 ```
 
+开发时可在仓库根目录用网页解析器校验本地报告，以下命令不会生成个人链接。
+
+```sh
+node --import tsx --input-type=module -e 'import {readFileSync} from "node:fs"; import {parseJson} from "./src/model.ts"; parseJson(readFileSync(process.argv[1], "utf8"))' local/2026/report.json
+```
+
 构建后，`pnpm demo` 会生成离线版 `local/demo.html` 和个人链接 `local/link.txt`。`pnpm encode` 只在终端输出链接。两条命令默认使用 `https://recap.agent-capsule.ai/`，可在文件名后指定其他站点地址。
 
 ```sh
@@ -59,7 +80,9 @@ pnpm encode examples/sample.json
 
 ## 数据接口（Capsule v2）
 
-以 [examples/sample.json](examples/sample.json) 为起点。完整格式约束见 [schema/capsule-v2.schema.json](schema/capsule-v2.schema.json)，由 [src/model.ts](src/model.ts) 在构建时自动生成。语言为简体中文。
+以 [examples/sample.json](examples/sample.json) 为起点，语言为简体中文。`pnpm build` 从 [src/model.ts](src/model.ts) 生成 [schema/capsule-v2.schema.json](schema/capsule-v2.schema.json)，同时更新 [Skill 自带的 Schema](skills/capsule-recap/references/capsule-v2.schema.json)。
+
+`pnpm test` 会逐字节比对两份 Schema，并校验其内容是否与网页模型一致。修改模型后运行 `pnpm build`，将两份生成文件一起提交。
 
 **预设与生成解耦**：开场动画文案、每页引导语、署名（固定 `Capsule`）、视觉主题、峰值月与峰值时段推导均由前端预设，不写入 JSON。
 

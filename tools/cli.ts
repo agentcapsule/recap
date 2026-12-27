@@ -5,11 +5,10 @@ import assert from 'node:assert/strict'
 
 const [task, input, base = 'https://recap.agent-capsule.ai/'] = process.argv.slice(2)
 if (task === 'schema') {
+  const schema = JSON.stringify(z.toJSONSchema(model), null, 2) + '\n'
   await mkdir('schema', { recursive: true })
-  await writeFile(
-    'schema/capsule-v2.schema.json',
-    JSON.stringify(z.toJSONSchema(model), null, 2) + '\n',
-  )
+  await writeFile('schema/capsule-v2.schema.json', schema)
+  await writeFile('skills/capsule-recap/references/capsule-v2.schema.json', schema)
 } else if (input && (task === 'demo' || task === 'encode')) {
   const capsule = parseJson(await readFile(input, 'utf-8'))
   const hash = encode(capsule)

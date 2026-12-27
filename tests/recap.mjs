@@ -1,14 +1,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { history, query } from '../skills/capsule-recap/scripts/history.mjs'
 import { assemble } from '../skills/capsule-recap/scripts/assemble.mjs'
 
-function snapshot(t, groups) {
+function tempDir(t) {
   const root = mkdtempSync(join(tmpdir(), 'recap-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
+  return root
+}
+
+function snapshot(t, groups) {
+  const root = tempDir(t)
   const sessions = groups.map(({ rows, ...flags }, i) => {
     const path = i + '.jsonl'
     writeFileSync(join(root, path), rows.map(row => JSON.stringify(row)).join('\n'))
@@ -161,6 +167,38 @@ const fragments = {
   },
 }
 const order = modules => ({ sections: [{ modules }], letter: 'letter' })
+
+for (const mode of ['copy', 'symlink']) {
+  test(`standalone skill runs both CLIs outside the repository (${mode})`, t => {
+    const root = tempDir(t)
+    const copy = join(root, 'installed skills', 'capsule-recap')
+    cpSync(new URL('../skills/capsule-recap/', import.meta.url), copy, { recursive: true })
+    const skill = mode === 'copy' ? copy : join(root, 'capsule-recap')
+    if (mode === 'symlink') symlinkSync(copy, skill, process.platform === 'win32' ? 'junction' : 'dir')
+
+    const cwd = tempDir(t)
+    const source = snapshot(t, [{ rows: [user('2026-06-03T08:00:00Z', evidence.turns[0].text)] }])
+    const run = (script, ...args) => execFileSync(process.execPath, [
+      join(skill, 'scripts', script), ...args,
+    ], { cwd, encoding: 'utf8' })
+    const facts = run('history.mjs', source)
+    assert.ok(facts.trim(), 'history.mjs returned no statistics')
+    assert.equal(JSON.parse(facts).turns, 1)
+
+    const config = JSON.parse(readFileSync(join(skill, 'order.json'), 'utf8'))
+    const write = (id, value) => writeFileSync(join(cwd, id + '.json'), JSON.stringify(value))
+    write('meta', meta)
+    for (const id of config.sections.flatMap(s => s.modules)) {
+      write(id, id === 'phrases' ? fragments.phrases : { skip: '证据不足' })
+    }
+    write(config.letter, fragments.letter)
+    run('assemble.mjs', cwd, source)
+    const report = JSON.parse(readFileSync(join(cwd, 'report.json'), 'utf8'))
+    assert.deepEqual(report.chapters, [fragments.phrases.body])
+    assert.deepEqual(report.letter, fragments.letter.body)
+    assert.deepEqual(report.observed, { first: '2026-06-03', last: '2026-06-03' })
+  })
+}
 
 test('v2 assembly supports reordering, skipping, observed range and privacy stripping', () => {
   const build = ids => assemble(meta, order(ids), id => fragments[id], evidence)

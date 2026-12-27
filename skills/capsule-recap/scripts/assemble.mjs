@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { history } from './history.mjs'
+import { isMain } from './is-main.mjs'
 
 const json = path => JSON.parse(readFileSync(path, 'utf8'))
 const defaultOrder = new URL('../order.json', import.meta.url)
@@ -160,7 +161,7 @@ export function assemble(meta, order, load, evidence) {
   return report
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+if (isMain(import.meta)) {
   const [dir, source, order] = process.argv.slice(2)
   if (!dir || !source) throw Error('assemble.mjs <工作目录> <导出目录> [顺序文件]')
   const meta = json(join(dir, 'meta.json'))

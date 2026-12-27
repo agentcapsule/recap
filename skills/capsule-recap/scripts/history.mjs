@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
+import { isMain } from './is-main.mjs'
 
 function timestamp(time) {
   if (typeof time === 'number') return Math.abs(time) < 1e11 ? time * 1000 : time
@@ -175,7 +176,7 @@ export function query(turns, { month, day, session, ref, find, sample, offset = 
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+if (isMain(import.meta)) {
   const keys = ['year', 'zone', 'month', 'day', 'session', 'ref', 'find', 'offset', 'limit', 'width']
   const { values, positionals } = parseArgs({
     allowPositionals: true,
