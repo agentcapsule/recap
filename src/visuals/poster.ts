@@ -695,7 +695,8 @@ function renderOverviewPoster(
   const recipient = getRecipientName(capsule)
 
   const rhythm = capsule.chapters.find((c): c is Extract<Chapter, { type: 'rhythm' }> => c.type === 'rhythm')
-  const topics = capsule.chapters.find((c): c is Extract<Chapter, { type: 'topics' }> => c.type === 'topics')
+  const moments = capsule.chapters.find((c) => c.type === 'moments')
+  const portrait = capsule.chapters.find((c) => c.type === 'portrait')
   const clock = capsule.chapters.find((c): c is Extract<Chapter, { type: 'clock' }> => c.type === 'clock')
   const deepest = capsule.chapters.find((c): c is Extract<Chapter, { type: 'deepest' }> => c.type === 'deepest')
 
@@ -804,7 +805,7 @@ function renderOverviewPoster(
     // Secondary Stat 1: Sessions
     g.font = `400 23px ${FONT_SANS}`
     g.fillStyle = inkSoft
-    g.fillText('对话来往', rightX, statTop)
+    g.fillText('我们聊了', rightX, statTop)
 
     g.font = `500 46px ${FONT_DISPLAY}`
     g.fillStyle = inkHi
@@ -813,7 +814,7 @@ function renderOverviewPoster(
     const sessW = g.measureText(sessStr).width
     g.font = `400 25px ${FONT_SANS}`
     g.fillStyle = inkMid
-    g.fillText('回', rightX + sessW + 8, statTop + 45)
+    g.fillText('段对话', rightX + sessW + 8, statTop + 45)
 
     // Secondary Stat 2: Streak OR Turns
     const sub2Y = statTop + 98
@@ -853,8 +854,28 @@ function renderOverviewPoster(
     curY += 32
   }
 
-  /* ---- ZONE 3: ARCHITECTURAL 2×2 TOPIC INDEX GRID ---- */
-  if (topics && topics.items.length > 0) {
+  /* Keep personal evidence and speculative labels inside the private reader. */
+  if (portrait) {
+    g.beginPath()
+    g.moveTo(padX, curY)
+    g.lineTo(W - padX, curY)
+    g.lineWidth = 1.5
+    g.strokeStyle = ruleCol
+    g.stroke()
+    g.textAlign = 'left'
+    g.textBaseline = 'top'
+    g.font = `400 24px ${FONT_SANS}`
+    g.fillStyle = inkSoft
+    g.fillText('我眼里的你', padX, curY + 26)
+    g.font = `500 30px ${FONT_SANS}`
+    g.fillStyle = inkMid
+    const labels = portrait.tags.map(t => t.label).join('  /  ')
+    g.fillText(labels, padX, curY + 84, innerW)
+    g.fillStyle = inkHi
+    g.font = `600 54px ${FONT_SERIF}`
+    g.fillText(portrait.title, padX, curY + 150, innerW)
+    curY += 256
+  } else if (moments) {
     g.beginPath()
     g.moveTo(padX, curY)
     g.lineTo(W - padX, curY)
@@ -867,15 +888,15 @@ function renderOverviewPoster(
     g.textBaseline = 'top'
     g.font = `400 24px ${FONT_SANS}`
     g.fillStyle = inkSoft
-    g.fillText('这一年反复聊起的事', padX, curY)
+    g.fillText('记忆里的几个瞬间', padX, curY)
     curY += 42
 
-    const items = topics.items.slice(0, 4)
-    const cols = items.length === 1 ? 1 : 2
+    const { items } = moments
+    const cols = items.length === 4 ? 2 : 1
     const gapX = 22
     const gapY = 18
     const cellW = (innerW - gapX * (cols - 1)) / cols
-    const cellH = 82
+    const cellH = items.length === 3 ? 50 : 82
 
     items.forEach((item, idx) => {
       const col = idx % cols
@@ -899,10 +920,9 @@ function renderOverviewPoster(
       g.textBaseline = 'middle'
       g.fillText(String(idx + 1).padStart(2, '0'), cx + 22, cy + cellH / 2 + 1)
 
-      // Crisp topic title
       g.font = `500 30px ${FONT_SANS}`
       g.fillStyle = inkHi
-      drawTruncatedText(g, item.name, cx + 66, cy + cellH / 2 + 1, cellW - 86)
+      drawTruncatedText(g, item.phrase, cx + 66, cy + cellH / 2 + 1, cellW - 86)
     })
 
     const rows = Math.ceil(items.length / cols)
@@ -915,10 +935,11 @@ function renderOverviewPoster(
     const peakHours = getPeakHours(clock.hours)
     const hourStr = formatPeakHoursLabel(peakHours)
     if (peakHours.length === 1) {
-      const hStr = `${String(peakHours[0]).padStart(2, '0')}:00`
-      facts.push({ label: '最常碰面', hero: hStr, sub: hourStr })
+      const h = peakHours[0]
+      const range = [h, h + 1].map(n => String(n).padStart(2, '0') + ':00').join('–')
+      facts.push({ label: '消息最多的时段', hero: range, sub: `${clock.hours[h]} 条消息` })
     } else {
-      facts.push({ label: '最常碰面', hero: hourStr })
+      facts.push({ label: '消息最多的时段', hero: hourStr })
     }
     if (clock.night.days > 0 && clock.night.latest) {
       facts.push({
@@ -931,10 +952,10 @@ function renderOverviewPoster(
   }
   if (deepest && facts.length < 3) {
     facts.push({
-      label: '推敲最久',
+      label: '反复推敲',
       hero: String(deepest.rounds),
-      unit: '轮',
-      sub: deepest.date ? `${deepest.date} 深度拉扯` : '来回推敲打磨',
+      unit: '次跟进',
+      sub: deepest.date ?? deepest.topic,
     })
   }
 
@@ -970,7 +991,7 @@ function renderOverviewPoster(
       const isNumericHero = /^[0-9:.\s–-]+$/.test(f.hero)
       g.font = isNumericHero ? `600 46px ${FONT_DISPLAY}` : `500 34px ${FONT_SANS}`
       g.fillStyle = inkHi
-      g.fillText(f.hero, fx, bandY + 54)
+      g.fillText(f.hero, fx, bandY + 54, colW - 36)
 
       if (f.unit) {
         const hw = g.measureText(f.hero).width

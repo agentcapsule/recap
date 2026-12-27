@@ -9,19 +9,22 @@
 | 板块 | 网页内容 / 独立 Prompt | 主要依据 |
 | --- | --- | --- |
 | 一、时间与相处坐标 | [相处刻度与十二个月](skills/capsule-recap/prompts/rhythm.md) | 活跃日、会话、连续与空档、12 个月柱值 |
-| | [年度核心话题](skills/capsule-recap/prompts/topics.md) | 3–5 个反复出现的核心话题（聊天气泡呈现） |
 | | [生物钟与深夜时刻](skills/capsule-recap/prompts/clock.md) | 24 小时分布、深夜、最密集的一天 |
 | 二、协作默契与思维版图 | [注意力光谱](skills/capsule-recap/prompts/seasons.md) | 3–4 个主题按月交叠与四季简短叙述 |
 | | [你最常跟我说的话](skills/capsule-recap/prompts/phrases.md) | 模型提炼 2–3 句高频表达与叙述展开 |
-| | [拉扯最久的话题](skills/capsule-recap/prompts/deepest.md) | 同一会话、同一目标的最多轮次与整段叙述 |
-| 三、人的变化与锋芒 | [今年最大的变化](skills/capsule-recap/prompts/change.md) | 同类任务前后选择，整段温情话语 |
-| | [最难得的特质](skills/capsule-recap/prompts/trait.md) | 不同场景下的同一坚持，整段温情话语 |
-| | [最想提醒或反驳的话](skills/capsule-recap/prompts/pushback.md) | 原主张、反例与轻柔商量，整段温情话语 |
-| | [没有聊到的生活](skills/capsule-recap/prompts/wish.md) | 从已知细节转入屏幕之外的温柔祝福 |
-| | [未完小悬念和明年期待](skills/capsule-recap/prompts/unfinished.md) | 1–2 件事的最后进展与明年期待 |
+| | [反复推敲的话题](skills/capsule-recap/prompts/deepest.md) | 同一会话、同一目标的实际跟进次数和分歧 |
+| 三、人的变化与锋芒 | [今年最大的变化](skills/capsule-recap/prompts/change.md) | 跨时间、跨话题观察思考方式、感受或与人相处的变化 |
+| | [我眼里的你](skills/capsule-recap/prompts/portrait.md) | 跨会话看兴趣和提问方式，点开形容词看依据，再用一个称呼凝练画像 |
+| | [最想提醒你的话](skills/capsule-recap/prompts/pushback.md) | 从不同处境里反复出现的取舍，写一句给本人的关心 |
 | 四、给你的一封信 | [信件](skills/capsule-recap/prompts/letter.md) | 从原始证据独立写信 |
 
 展示顺序由 [order.json](skills/capsule-recap/order.json) 指定，模块 ID 与位置无关。各页只消费同一份快照和元信息，互不读取成稿。审校用 `refs` 与 `data` 只留在私有片段中，组装时剥离。用 `node --test tests/recap.mjs` 可在没有前端依赖时单独测试内容工具。
+
+默认 8 个内容章节，加上开场、信件与封存共 11 屏。[年度核心话题](skills/capsule-recap/prompts/topics.md) 暂停生成；以后把 `topics` 加回顺序文件的目标位置即可。旧版 v2 的 `moments`、`trait`、`wish` 和 `unfinished` 仍可读取。
+
+写作前用 `history.mjs <导出目录> --sample` 跨月浏览，再回到完整会话复核。抽样不影响统计。画像每个判断须能在至少两场独立对话中找到依据；标签即使脱离解释也应准确、友善。MBTI 只是可选猜测，不上分享海报。
+
+整篇生成时，写信前先列一份私有的避重清单，标出前文讲过的故事、引语、判断和引用，包括标签展开后的内容。信件从原始对话另起笔，写相处中的感受，清单只用来检查重复。单独重写信件时可以提供这份清单，也可以直接从快照写。
 
 ## 开发与构建
 
@@ -60,12 +63,12 @@ pnpm encode -- examples/sample.json https://agent-capsule.ai/2026/
 | `chapters[].type` | 核心字段 |
 | --- | --- |
 | `rhythm` | `activeDays`、`sessions`、可选 `turns`、`streak`、`gap`、`monthDays[12]`、可选 `note` |
-| `topics` | `items`（1–5 项 `{ name, summary }`）、可选 `note` |
 | `clock` | `hours[24]`、`night: { days, latest }`、`busiestDay` |
 | `seasons` | `series`（1–4 项 `{ name, months }`）、`milestones`（1–6 项 `{ label, text }`）、可选 `note` |
 | `phrases` | `phrases`（1–4 句）、`note` |
 | `deepest` | `topic`、可选 `date`、`rounds`、`paragraphs` |
-| `change` / `trait` / `pushback` / `wish` / `unfinished` | `paragraphs`（1–4 段整段温情话语） |
+| `portrait` | `tags`（2–4 项 `{ label, evidence }`）、可选 `mbti: { guess, evidence }`、名词短语 `title` |
+| `change` / `pushback` | `paragraphs`（1–4 段） |
 
 ## 发布与隐私
 

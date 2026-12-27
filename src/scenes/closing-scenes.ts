@@ -158,7 +158,7 @@ export function createLetterScene(
 
 /* ==========================================================================
    P14 · 封存定格 → 显影年度纪念卡 (Two-Stage Mirror of Opening Ceremony)
-   Stage A: Thought turn -> "愿你在 2027…" -> Capsule closes & lock-flashes ->
+   Stage A: Thought turn -> Closing line -> Capsule closes & lock-flashes ->
             Tap capsule -> Stage B unfolds centered 3:4 Shareable Poster Carousel
    ========================================================================== */
 export function createSealScene(

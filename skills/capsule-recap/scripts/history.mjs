@@ -143,17 +143,33 @@ export function history(input, year = 2026, zone = 'Asia/Shanghai') {
   return { facts: { year, zone, coverage, ...summarize(turns) }, turns }
 }
 
-export function query(turns, { month, day, session, ref, find, offset = 0, limit = 20, width = 90 }) {
+// Take a few starting points per month, even when one long thread dominates it.
+function monthlySample(turns) {
+  const rows = []
+  for (const month of Object.values(Object.groupBy(turns, t => t.at.slice(0, 7)))) {
+    const sessions = Object.values(Object.groupBy(month, t => t.session))
+    const count = Math.min(3, sessions.length)
+    for (let i = 0; i < count; i++) {
+      const group = sessions[Math.floor((i + 0.5) * sessions.length / count)]
+      rows.push(group[0])
+      if (group.length > 1) rows.push(group.at(-1))
+    }
+  }
+  return rows.sort((a, b) => a.time - b.time)
+}
+
+export function query(turns, { month, day, session, ref, find, sample, offset = 0, limit = sample ? 72 : 20, width = 90 }) {
   const hits = turns.filter(t =>
     (!month || Number(t.at.slice(5, 7)) === Number(month)) &&
     (!day || t.at.startsWith(day)) &&
     (!session || t.session === session) &&
     (!ref || t.ref === ref) &&
     (!find || t.text.includes(find)))
+  const rows = sample ? monthlySample(hits) : hits
   return {
     matches: hits.length,
     sessions: new Set(hits.map(t => t.session)).size,
-    rows: hits.slice(+offset, +offset + +limit).map(({ at, ref, text }) => ({
+    rows: rows.slice(+offset, +offset + +limit).map(({ at, ref, text }) => ({
       at, ref, text: text.length > width ? text.slice(0, +width) + '...' : text,
     })),
   }
@@ -162,7 +178,8 @@ export function query(turns, { month, day, session, ref, find, offset = 0, limit
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   const keys = ['year', 'zone', 'month', 'day', 'session', 'ref', 'find', 'offset', 'limit', 'width']
   const { values, positionals } = parseArgs({
-    allowPositionals: true, options: Object.fromEntries(keys.map(k => [k, { type: 'string' }])),
+    allowPositionals: true,
+    options: { ...Object.fromEntries(keys.map(k => [k, { type: 'string' }])), sample: { type: 'boolean' } },
   })
   if (positionals.length !== 1) throw Error('history.mjs <导出目录> [--year 2026] [--zone Asia/Shanghai]')
   const { year, zone, ...filters } = values

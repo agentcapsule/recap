@@ -2,7 +2,7 @@
   "sections": [
     {
       "name": "时间与相处坐标",
-      "modules": ["rhythm", "topics", "clock"]
+      "modules": ["rhythm", "clock"]
     },
     {
       "name": "协作默契与思维版图",
@@ -10,7 +10,7 @@
     },
     {
       "name": "人的变化与锋芒",
-      "modules": ["change", "trait", "pushback", "wish", "unfinished"]
+      "modules": ["change", "portrait", "pushback"]
     }
   ],
   "letter": "letter"

@@ -48,14 +48,14 @@ function verifyStats(id, body, facts) {
 }
 
 export function assemble(meta, order, load, evidence) {
-  const messages = new Map(evidence.turns.map(t => [t.ref, t.text]))
+  const messages = new Map(evidence.turns.map(t => [t.ref, t]))
   const modules = order.sections.flatMap(s => s.modules)
   const ids = [...modules, order.letter]
   if (new Set(ids).size !== ids.length || ids.some(id => !/^[a-z][a-z0-9-]*$/.test(id)))
     throw Error('模块 ID 重复或无效')
 
   function read(id) {
-    const { skip, refs, body } = load(id)
+    const { skip, refs, body, data } = load(id)
     if (skip && !body && id !== order.letter) return null
     if (!body || !Array.isArray(refs) || !refs.length)
       throw Error(id + ' 缺少正文或证据')
@@ -70,6 +70,44 @@ export function assemble(meta, order, load, evidence) {
     } else {
       if (body.type !== id) throw Error(id + ' 的 body.type 必须为 ' + id)
       verifyStats(id, body, evidence.facts)
+      const cited = ref => refs.includes(ref) && messages.get(ref)
+      const spansSessions = turns => new Set(turns.map(t => t.session)).size >= 2
+      if (id === 'change') {
+        const earlier = data?.earlierRefs
+        const later = data?.laterRefs
+        if (![earlier, later].every(group => Array.isArray(group) && group.length && group.every(cited)))
+          throw Error('change 需要在 earlierRefs 和 laterRefs 中分别列出前后依据')
+        const before = earlier.map(cited)
+        const after = later.map(cited)
+        if (!spansSessions([...before, ...after]))
+          throw Error('change 的前后依据至少需要两个独立会话')
+        if (Math.max(...before.map(t => t.time)) >= Math.min(...after.map(t => t.time)))
+          throw Error('change 的前组依据必须早于后组')
+      } else if (id === 'pushback') {
+        if (!spansSessions(refs.map(ref => messages.get(ref)).filter(Boolean)))
+          throw Error('pushback 至少需要两个独立会话的证据')
+      } else if (id === 'portrait') {
+        const groups = data?.tagRefs
+        if (!Array.isArray(body.tags) || !Array.isArray(groups) ||
+            groups.length !== body.tags.length + Number(!!body.mbti))
+          throw Error('portrait 的每个标签都需要对应的 tagRefs')
+        for (const group of groups) {
+          if (!Array.isArray(group) || !group.every(cited) || !spansSessions(group.map(cited)))
+            throw Error('portrait 的每个标签至少需要两个独立会话的证据')
+        }
+      } else if (id === 'deepest') {
+        const first = cited(data?.initialRef)
+        const followups = data?.followupRefs
+        if (!first || !Array.isArray(followups) || followups.length !== body.rounds)
+          throw Error('deepest 的轮数必须等于实际跟进数')
+        let last = first
+        for (const ref of followups) {
+          const turn = cited(ref)
+          if (!turn || turn.session !== first.session || turn.time <= last.time)
+            throw Error('deepest 跟进必须来自同一会话且按时间递增')
+          last = turn
+        }
+      }
     }
     return body
   }

@@ -418,7 +418,7 @@ function createClockScene(
     ctx.onOpenDirectory,
   )
 
-  const thought = createInlineThought(preset.traceDone(peakHours), 'scene-thought')
+  const thought = createInlineThought(preset.traceDone(), 'scene-thought')
 
   const lead = document.createElement('p')
   lead.className = 'scene-intro voice-text'
@@ -744,7 +744,7 @@ function createDeepestScene(
     ctx.onOpenDirectory,
   )
 
-  const thought = createInlineThought(preset.traceDone(ch.rounds), 'scene-thought')
+  const thought = createInlineThought(preset.traceDone(), 'scene-thought')
 
   const header = document.createElement('header')
   header.className = 'deepest-header'
@@ -807,11 +807,11 @@ function createDeepestScene(
 
 /* ==========================================================================
    7–11. SECTION 3 NARRATIVE DIALOGUE CHAPTERS
-   change / trait / pushback / wish (warm charcoal, no prompt!) / unfinished
+   change / portrait / pushback, plus legacy v2 prose
    ========================================================================== */
 type NarrativeChapter = Extract<
   Chapter,
-  { type: 'change' | 'trait' | 'pushback' | 'wish' | 'unfinished' }
+  { type: 'change' | 'portrait' | 'moments' | 'trait' | 'pushback' | 'wish' | 'unfinished' }
 >
 
 const AMBIENT_MAP: Record<
@@ -819,6 +819,8 @@ const AMBIENT_MAP: Record<
   'parted' | 'focus' | 'tilt' | 'ajar'
 > = {
   change: 'parted',
+  portrait: 'focus',
+  moments: 'focus',
   trait: 'focus',
   pushback: 'tilt',
   unfinished: 'ajar',
@@ -826,10 +828,50 @@ const AMBIENT_MAP: Record<
 
 const NARRATIVE_ATMO: Record<NarrativeChapter['type'], AtmosphereMode> = {
   change: 'intimate',
+  portrait: 'intimate',
+  moments: 'intimate',
   trait: 'intimate',
   pushback: 'ember',
   wish: 'warm',
   unfinished: 'dawn',
+}
+
+function showPortrait(
+  ch: Extract<Chapter, { type: 'portrait' }>,
+  container: HTMLElement,
+  sched: Scheduler,
+) {
+  const tags = document.createElement('div')
+  tags.className = 'portrait-tags'
+  const evidence = document.createElement('p')
+  evidence.className = 'portrait-evidence'
+  evidence.id = 'portrait-evidence'
+  evidence.setAttribute('aria-live', 'polite')
+  evidence.hidden = true
+  let active: HTMLButtonElement | null = null
+  function addTag(label: string, text: string, guess = false) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = guess ? 'portrait-tag guess' : 'portrait-tag'
+    button.textContent = label
+    button.setAttribute('aria-controls', evidence.id)
+    button.setAttribute('aria-expanded', 'false')
+    button.onclick = () => {
+      active?.setAttribute('aria-expanded', 'false')
+      active = active === button ? null : button
+      active?.setAttribute('aria-expanded', 'true')
+      evidence.textContent = active ? text : ''
+      evidence.hidden = !active
+    }
+    tags.appendChild(button)
+  }
+  for (const tag of ch.tags) addTag(tag.label, tag.evidence)
+  if (ch.mbti) addTag('猜测 · ' + ch.mbti.guess, ch.mbti.evidence, true)
+  const title = document.createElement('h2')
+  title.className = 'portrait-title'
+  title.textContent = ch.title
+  container.append(tags, evidence, title)
+  sched.later(() => title.classList.add('show'), 640)
 }
 
 function createNarrativeChapterScene(
@@ -897,6 +939,43 @@ function createNarrativeChapterScene(
     }
   }
 
+  function showReply() {
+    aiProse.classList.add('show')
+    ambientWrap.classList.add('show')
+    if (ch.type === 'portrait') {
+      showPortrait(ch, aiBody, ctx.sched)
+      return
+    }
+    if (ch.type === 'moments') {
+      const { items } = ch
+      function reveal(i: number) {
+        const { phrase, text } = items[i]
+        const line = document.createElement('p')
+        line.className = 'memory-moment'
+        const highlight = document.createElement('mark')
+        highlight.textContent = phrase
+        const description = document.createElement('span')
+        line.append(highlight, description)
+        aiBody.appendChild(line)
+        streamTokens(ctx.sched, description, proseToTokens(text), {
+          delay: 120,
+          scrollEl: dialogueStage,
+          onDone: () => {
+            if (i + 1 < items.length) reveal(i + 1)
+          },
+        })
+      }
+      reveal(0)
+      return
+    }
+    streamParagraphs(ctx.sched, aiBody, ch.paragraphs, {
+      delay: isWish ? 60 : 40,
+      baseSpeed: isWish ? 42 : 38,
+      paraPause: isWish ? 380 : 340,
+      scrollEl: dialogueStage,
+    })
+  }
+
   return {
     id: sec.id,
     kind: ch.type,
@@ -915,42 +994,13 @@ function createNarrativeChapterScene(
       promptEl?.classList.remove('show')
       drawAccent()
 
-      if (promptEl) {
-        ctx.sched.later(() => promptEl!.classList.add('show'), 140)
-        ctx.sched.later(() => {
-          thought.playTurn(
-            ctx.sched,
-            () => {
-              aiProse.classList.add('show')
-              ambientWrap.classList.add('show')
-              streamParagraphs(ctx.sched, aiBody, ch.paragraphs, {
-                delay: 40,
-                baseSpeed: 38,
-                paraPause: 340,
-                scrollEl: dialogueStage,
-              })
-            },
-            { settleDelay: 880, afterPause: 220 },
-          )
-        }, 820)
-      } else {
-        ctx.sched.later(() => {
-          thought.playTurn(
-            ctx.sched,
-            () => {
-              aiProse.classList.add('show')
-              ambientWrap.classList.add('show')
-              streamParagraphs(ctx.sched, aiBody, ch.paragraphs, {
-                delay: 60,
-                baseSpeed: 42,
-                paraPause: 380,
-                scrollEl: dialogueStage,
-              })
-            },
-            { settleDelay: 900, afterPause: 240 },
-          )
-        }, 280)
-      }
+      if (promptEl) ctx.sched.later(() => promptEl!.classList.add('show'), 140)
+      ctx.sched.later(() => {
+        thought.playTurn(ctx.sched, showReply, {
+          settleDelay: isWish ? 900 : 880,
+          afterPause: isWish ? 240 : 220,
+        })
+      }, isWish ? 280 : 820)
     },
     refreshTheme() {
       drawAccent()
@@ -978,6 +1028,8 @@ export function createChapterScene(
     case 'deepest':
       return createDeepestScene(ch, index, total, ctx)
     case 'change':
+    case 'portrait':
+    case 'moments':
     case 'trait':
     case 'pushback':
     case 'wish':

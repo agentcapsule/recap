@@ -68,6 +68,21 @@ test('only distinct requests contribute to counts; literal lookup counts before 
   assert.equal(query(turns, { ref: 's3:1', day: '2026-06-04' }).matches, 1)
 })
 
+test('sampling preserves counts and covers short conversations and distant months', t => {
+  const root = snapshot(t, [
+    { rows: [1, 2, 3, 4].map(n => user('2026-01-0' + n + 'T08:00:00Z')) },
+    { rows: [user('2026-01-05T01:01:00Z')] },
+    { rows: [user('2026-12-25T00:30:00Z')] },
+  ])
+  const { turns } = history(root)
+  const result = query(turns, { sample: true })
+  assert.equal(result.matches, 6)
+  assert.equal(result.sessions, 3)
+  assert.deepEqual(result.rows.map(t => t.ref), ['s1:1', 's1:4', 's2:1', 's3:1'])
+  assert.equal(query(turns, { sample: true, month: 12 }).rows.length, 1)
+  assert.equal(query(turns, {}).rows.length, 6)
+})
+
 test('unobserved year has no invented extremes', t => {
   const { facts } = history(snapshot(t, [{ rows: [user('2025-03-04T12:00:00Z')] }]))
   assert.equal(facts.activeDays, 0)
@@ -139,7 +154,7 @@ const fragments = {
       note: '你总是习惯先自己听一遍，再决定要不要继续调整。',
     },
   },
-  trait: { skip: '证据不足' },
+  portrait: { skip: '证据不足' },
   letter: {
     refs: ['s1:1'],
     body: { date: '2026-12-26', salutation: '小满，', paragraphs: ['还记得那段录音吗？'] },
@@ -149,7 +164,7 @@ const order = modules => ({ sections: [{ modules }], letter: 'letter' })
 
 test('v2 assembly supports reordering, skipping, observed range and privacy stripping', () => {
   const build = ids => assemble(meta, order(ids), id => fragments[id], evidence)
-  const a = build(['rhythm', 'trait', 'clock', 'phrases'])
+  const a = build(['rhythm', 'portrait', 'clock', 'phrases'])
   const b = build(['phrases', 'rhythm'])
   assert.equal(a.version, 2)
   assert.equal(a.recipient, '小满')
@@ -204,10 +219,63 @@ test('assembly rejects missing refs, mismatched body.type and forged rhythm/cloc
   )
 })
 
-test('each configured v2 page can be loaded without other prompts', () => {
+function buildChapter(body, data, refs) {
+  const turns = ['s1:1', 's1:2', 's1:3', 's2:1', 's3:1'].map((ref, time) =>
+    ({ ref, time, session: ref.split(':')[0] }))
+  const part = { body, data, refs: refs ?? turns.map(t => t.ref) }
+  return assemble(meta, order([body.type]), id => id === 'letter' ? fragments.letter : part,
+    { ...evidence, turns })
+}
+
+test('change needs distinct conversations and ordered earlier and later evidence', () => {
+  const body = { type: 'change', paragraphs: ['你越来越愿意相信自己的感受了。'] }
+  const build = (earlierRefs, laterRefs) => buildChapter(body, { earlierRefs, laterRefs })
+  assert.deepEqual(build(['s1:1', 's1:3'], ['s2:1']).chapters, [body])
+  assert.throws(() => build([], ['s2:1']), /earlierRefs/)
+  assert.throws(() => build(['s1:1'], ['s4:1']), /laterRefs/)
+  assert.throws(() => build(['s1:1'], ['s1:3']), /独立会话/)
+  assert.throws(() => build(['s1:1', 's3:1'], ['s2:1']), /早于/)
+})
+
+test('pushback cannot rest on one incident plus statistics', () => {
+  const body = { type: 'pushback', paragraphs: ['有些声音，听见的那一刻就已经归你了。'] }
+  const build = refs => buildChapter(body, undefined, refs)
+  assert.throws(() => build(['s1:1', 's1:3', 'facts.turns']), /独立会话/)
+  assert.deepEqual(build(['s1:1', 's2:1']).chapters, [body])
+})
+
+test('each adjective and optional guess needs its own cross-session support', () => {
+  const tags = ['敏锐', '念旧'].map(label => ({ label, evidence: '两段对话' }))
+  const body = { type: 'portrait', tags, title: '给日常留声的收藏家' }
+  const tagRefs = [['s1:1', 's2:1'], ['s2:1', 's3:1']]
+  const report = buildChapter(body, { tagRefs })
+  assert.deepEqual(report.chapters, [body])
+  assert.doesNotMatch(JSON.stringify(report), /tagRefs|s1:1/)
+  assert.throws(() => buildChapter(body, { tagRefs: [tagRefs[0], ['s1:1', 's1:2']] }), /独立会话/)
+  const guessed = { ...body, mbti: { guess: 'ISFP', evidence: '只是一种印象' } }
+  assert.throws(() => buildChapter(guessed, { tagRefs }), /tagRefs/)
+  assert.deepEqual(buildChapter(guessed, { tagRefs: [...tagRefs, ['s1:2', 's3:1']] }).chapters, [guessed])
+})
+
+test('deepest counts follow-ups in order, not the initial request or a whole thread', () => {
+  const body = { type: 'deepest', topic: '排版', rounds: 2, paragraphs: ['改封面。'] }
+  const build = (...followupRefs) => buildChapter(body, { initialRef: 's1:1', followupRefs })
+  assert.deepEqual(build('s1:2', 's1:3').chapters, [body])
+  assert.throws(() => build('s1:2'), /跟进数/)
+  assert.throws(() => build('s1:1', 's1:2'), /递增/)
+  assert.throws(() => build('s1:3', 's1:2'), /递增/)
+  assert.throws(() => build('s1:2', 's2:1'), /同一会话/)
+})
+
+test('the public sample follows the active order and every module has a prompt', () => {
   const base = new URL('../skills/capsule-recap/', import.meta.url)
   const config = JSON.parse(readFileSync(new URL('order.json', base), 'utf8'))
   const ids = [...config.sections.flatMap(s => s.modules), config.letter]
+  const sample = JSON.parse(readFileSync(new URL('../../examples/sample.json', base), 'utf8'))
+  assert.deepEqual(sample.chapters.map(ch => ch.type), ids.slice(0, -1))
+  assert.ok(ids.includes('portrait'))
+  assert.ok(!ids.some(id => ['topics', 'moments', 'trait', 'wish', 'unfinished'].includes(id)))
+  assert.deepEqual(ids.slice(-2), ['pushback', 'letter'])
   assert.equal(new Set(ids).size, ids.length)
   for (const id of ids) {
     assert.ok(readFileSync(new URL('prompts/' + id + '.md', base), 'utf8').trim())

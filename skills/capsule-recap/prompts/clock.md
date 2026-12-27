@@ -1,13 +1,11 @@
-# 生物钟、深夜与最特别的一天 · clock
+# 在一天里的什么时刻，最容易遇到你？
 
-呈现一张 24 小时节律图、深夜陪伴的刻度，以及最密集那一天的一小段真实现场。最晚的一条和发言最多的一天不一定是同一天。
+读这张钟面时，请记得，你只看得见对方发来消息的那一刻。晚上十一点的一句，可以是忙了很久，也可以只是刚好想起一件事。我们不知道，就留在那里。
 
-**取证**：用 `facts.hours` 看每个本地小时的发言量（峰值时段由前端自动推导）。深夜严格取 `[00:00, 05:00)`，`facts.nightDays` 是去重日期数；`facts.latestNight` 比较的是夜间钟面时刻，同秒取较晚日期，按其中的 `ref` 核对那一句。另查 `facts.busiestDay`，用 `--day` 翻完当天的记录：这里定义的是活跃日中用户发言条数最多的一天，不能说成统计异常、工作最久或最晚休息。
+本地时间零点到凌晨五点之前算深夜。有深夜消息时，用 `facts.latestNight.ref` 核对原话。再单独翻看 `facts.busiestDay` 当天的对话。消息最多的一天和聊到最晚的一夜未必是同一天，别把两段经历写到一起。
 
-**成稿**：按[约定](../references/contract.md)返回 `type: "clock"`：
+`busiestDay.story` 紧跟在日期和条数下面。想象读者随口问了一句：那天咱们聊什么了？直接回答。先点明在做什么，再挑一句有意思的追问，或一个能让人明白为什么来回聊了这么久的细节。几件无关的小事凑在同一天，就如实说是其中一件。别用「那一夜」起头，除非说的确实是夜里。
 
-- `hours`：长度固定 24 的非负整数数组（下标 0–23），原样取自 `facts.hours`。
-- `night`：`days` 原样取自 `facts.nightDays`；`latest` 在 `facts.latestNight` 存在时写 `{"date":"YYYY-MM-DD","time":"HH:MM"}`，否则填 `null`。
-- `busiestDay`：有足够可安全复述的细节时，写 `{"date":"YYYY-MM-DD","turns":数量,"story":"那天你……"}`（`story` ≤160 字，自然叙述一个能复述的动作或过程，避免替用户脑补屏幕外场景）；样本不足或无可安全复述细节时填 `null`。
+说清楚就收笔。不替发消息的人猜作息、辛苦或心情，也不用灯光和夜色烘托气氛。碰到大段粘贴、批量任务或隐私，不拿数量凑故事；没有合适细节就把 busiestDay 设为 null。
 
-**复核**：`refs` 同时收录所用 `facts.*` 字段和 `busiestDay`/`latestNight` 的消息代号。没有发言则 skip。组装脚本会自动核对 `hours`、`night` 与 `busiestDay` 的日期和条数。
+按[约定](../references/contract.md)交付 `clock`。hours、night.days 分别照录 facts.hours、facts.nightDays；night.latest 取 latestNight.at 的日期与时分，无则 null。busiestDay 的 date、turns 取原 day、turns。引用统计字段和用到的消息代号。没有发言就跳过。

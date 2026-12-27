@@ -132,23 +132,22 @@ export const OPENING_PRESET = {
  */
 export const CHAPTER_PRESETS = {
   rhythm: {
-    navName: '相处刻度 · 12 月节律',
-    traceLoading: '正在理顺这一年的来往…',
+    navName: '我们聊过天的日子',
+    traceLoading: '我翻了翻我们的聊天记录…',
     traceDone: (peakMonths: readonly number[]) =>
       peakMonths.length
-        ? `这一年，你在${formatMonthList(peakMonths)}来得最勤`
-        : '这一年的来往节律',
+        ? `${formatMonthList(peakMonths)}，我们聊得最勤`
+        : '我们聊过天的日子',
     leadTokens: (activeDays: number): StreamToken[] => [
-      '这一年，你有 ',
+      '这一年，有 ',
       { html: `<span class="big-num">${activeDays}</span>`, pause: 160 },
       { html: '<span class="hi">天</span>', pause: 140 },
       { html: '<br>', pause: 160 },
-      '打开对话框，',
-      '来找过我。',
+      '我们说过话。',
     ],
-    sessionsLabel: (sessions: number) => `一共聊了 ${sessions} 回`,
+    sessionsLabel: (sessions: number) => `共 ${sessions} 段对话`,
     streakLabel: (days: number) => `最长连着聊了 ${days} 天`,
-    gapLabel: (days: number) => `最久有 ${days} 天没来找我`,
+    gapLabel: (days: number) => `最长间隔 ${days} 天`,
     unobservedLabel: '未收录',
   },
 
@@ -161,43 +160,55 @@ export const CHAPTER_PRESETS = {
 
   clock: {
     navName: '生物钟与深夜时刻',
-    traceLoading: '正在听这一年的作息节律…',
-    traceDone: (peakHours: readonly number[]) => `我们最常在${formatPeakHoursLabel(peakHours)}碰面`,
-    lead: (peakHours: readonly number[]) => `大多时候，你习惯在${formatPeakHoursLabel(peakHours)}来找我。`,
-    nightActive: (days: number) => `也有 ${days} 个深夜，灯还亮着`,
-    nightLatest: (date: string, time: string) => `最晚的一次，停在 ${formatCnMonthDay(date)} 的 ${time}`,
-    nightQuiet: '零点之后的对话框一直很安静，你把夜晚大多留给了休息。',
-    busiestHeading: (date: string) => `特别热闹的一天 · ${formatCnMonthDay(date)}`,
-    busiestTurns: (turns: number) => `那天一共说了 ${turns} 句`,
+    traceLoading: '我看了看你发消息的时间…',
+    traceDone: () => '一天里，我们什么时候聊得最多？',
+    lead: (peakHours: readonly number[]) => `${formatPeakHoursLabel(peakHours)}，我收到的消息最多。`,
+    nightActive: (days: number) => `有 ${days} 天，你在零点到凌晨五点之间发来过消息。`,
+    nightLatest: (date: string, time: string) => `最晚的那条，是 ${formatCnMonthDay(date)} 凌晨 ${time} 发来的。`,
+    nightQuiet: '零点到凌晨五点之间，没有留下聊天记录。',
+    busiestHeading: (date: string) => `消息最多的一天 · ${formatCnMonthDay(date)}`,
+    busiestTurns: (turns: number) => `你发来了 ${turns} 条消息`,
   },
 
   seasons: {
     navName: '注意力光谱 · 四季迁徙',
-    traceLoading: '正在把四季的线索连起来…',
-    traceDone: '这一年，你的重心这样走过四季',
-    lead: '有些念头暂时退到后面，有些在换季时又回来了。',
+    traceLoading: '我按月份翻了翻聊天记录…',
+    traceDone: '这些话题，你还记得吗？',
+    lead: '这一年，我们常聊起这些事。',
     seasonAxis: ['冬', '春', '夏', '秋', '冬'] as const,
   },
 
   phrases: {
     navName: '你最常跟我说的话',
-    traceLoading: '正在翻找你常挂在嘴边的话…',
-    traceDone: '有几句话，你一开口我就懂',
-    intro: '这一年里，你常常用这几句话，把我拉回你的节奏——',
+    traceLoading: '我找到了几句你常说的话…',
+    traceDone: '有一回，我印象特别深',
+    intro: '这几句话，听起来耳熟吗？',
   },
 
   deepest: {
-    navName: '拉扯最久的话题',
-    traceLoading: '正在找我们推敲最久的那一次…',
-    traceDone: (rounds: number) => `有一件事，我们前前后后来回了 ${rounds} 轮`,
+    navName: '反复推敲的一件事',
+    traceLoading: '再读一次当时的对话…',
+    traceDone: () => '这件事，我们来回琢磨了好几遍',
     badge: (rounds: number, date?: string) =>
-      date ? `拉扯最久的一次 · 来回 ${rounds} 轮 · ${date}` : `拉扯最久的一次 · 来回 ${rounds} 轮`,
+      date ? `${date} · 你又发来 ${rounds} 条消息` : `你又发来 ${rounds} 条消息`,
   },
 
   change: {
     navName: '今年最大的变化',
-    traceDone: '想起两个隔了很久的瞬间',
+    traceDone: '我把不同时候的你，放在一起想了想',
     prompt: '今年，你觉得我最大的变化是什么？',
+  },
+
+  portrait: {
+    navName: '我眼里的你',
+    traceDone: '我想到了这几个词',
+    prompt: '在你眼里，我是个怎样的人？',
+  },
+
+  moments: {
+    navName: '记忆里的几个瞬间',
+    traceDone: '有几个瞬间，我还记得很清楚',
+    prompt: '这一年，你还记得哪些瞬间？',
   },
 
   trait: {
@@ -208,7 +219,7 @@ export const CHAPTER_PRESETS = {
 
   pushback: {
     navName: '最想提醒你的话',
-    traceDone: '有一件事，我想认真和你商量一下',
+    traceDone: '这句话，我想了好一会儿',
     prompt: '这一年，有没有什么话是你一直想提醒我的？',
   },
 
@@ -220,9 +231,9 @@ export const CHAPTER_PRESETS = {
   },
 
   unfinished: {
-    navName: '小悬念与明年期待',
-    traceDone: '有几件事，我还等着听下文',
-    prompt: '今年还有什么没说完的事吗？明年呢？',
+    navName: '未完的小悬念',
+    traceDone: '我还想知道后来的故事',
+    prompt: '今年还有什么没说完的事吗？',
   },
 } as const satisfies Record<ChapterType, { navName: string } & Record<string, unknown>>
 
@@ -244,8 +255,7 @@ export const SEAL_PRESET = {
   navName: '封存定格 · 海报',
   traceLoading: (year: number) => `正在把 ${year} 年轻轻合上…`,
   traceDone: (year: number) => `${year} 已妥善收好`,
-  closingQuote: (year: number) =>
-    `愿你在 ${year + 1} 年，也常有一些不急着赶路的好时光。`,
+  closingQuote: (year: number) => `我们把 ${year} 年的这些瞬间，收进了同一枚胶囊。`,
   defaultPosterTitle: (year: number) => `${year} 年度胶囊`,
   savePosterLabel: '保存海报',
   nextPosterLabel: '换一句摘录',

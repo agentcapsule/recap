@@ -110,6 +110,22 @@ const changeChapter = z.strictObject({
   paragraphs: narrativeParagraphs,
 })
 
+const portraitChapter = z.strictObject({
+  type: z.literal('portrait'),
+  tags: z.array(z.strictObject({ label: short(8), evidence: short(160) })).min(2).max(4),
+  mbti: z.strictObject({
+    guess: z.string().regex(/^[EI][NS][TF][JP]$/),
+    evidence: short(160),
+  }).optional(),
+  title: short(18),
+})
+
+const momentsChapter = z.strictObject({
+  type: z.literal('moments'),
+  items: z.array(z.strictObject({ phrase: short(16), text: short(72) })).min(2).max(4),
+})
+
+// Older v2 reports can still open their trait and wish chapters.
 const traitChapter = z.strictObject({
   type: z.literal('trait'),
   paragraphs: narrativeParagraphs,
@@ -138,6 +154,8 @@ export const chapterSchema = z.discriminatedUnion('type', [
   phrasesChapter,
   deepestChapter,
   changeChapter,
+  portraitChapter,
+  momentsChapter,
   traitChapter,
   pushbackChapter,
   wishChapter,
@@ -220,6 +238,15 @@ export const model = z
             code: 'custom',
             path: ['chapters', idx, 'night'],
             message: '深夜活跃天数与最晚时刻状态不一致',
+          })
+        }
+      } else if (ch.type === 'portrait') {
+        const labels = ch.tags.map(t => t.label.trim().toUpperCase())
+        if (new Set(labels).size !== labels.length || labels.some(s => /^[EI][NS][TF][JP]$/.test(s))) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['chapters', idx, 'tags'],
+            message: '形容词不能重复，MBTI 猜测请放在单独的 mbti 字段',
           })
         }
       } else if (ch.type === 'seasons') {

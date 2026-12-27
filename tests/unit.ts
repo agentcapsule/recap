@@ -54,6 +54,38 @@ test('derived helpers compute peak months, peak hours, active days and defaults'
   assert.equal(getLetterSalutation(anon), '你，')
 })
 
+test('portrait has distinct adjectives and a separate, optional MBTI guess', () => {
+  const tags = ['敏锐', '念旧'].map(label => ({ label, evidence: '两段录音的故事' }))
+  const parse = (fields: object) => model.parse({
+    ...sample, chapters: [{ type: 'portrait', tags, title: '给日常留声的收藏家', ...fields }],
+  })
+  for (const fields of [{}, { mbti: { guess: 'ISFP', evidence: '一种猜测' } }]) {
+    const data = parse(fields)
+    assert.deepEqual(decode(encode(data)), data)
+  }
+  assert.throws(() => parse({ tags: tags.slice(0, 1) }))
+  assert.throws(() => parse({ tags: [...tags, tags[0]] }))
+  assert.throws(() => parse({ tags: [...tags, { label: 'INTJ', evidence: '猜测' }] }))
+  assert.throws(() => parse({ mbti: { guess: 'XXXX', evidence: '猜测' } }))
+  assert.throws(() => parse({ mbti: { guess: 'ISFP' } }))
+  assert.throws(() => parse({ title: ' ' }))
+})
+
+test('moments are two to four short phrases with one description each', () => {
+  const item = { phrase: '等风来', text: '开头那几秒，留给了远处的一声车铃。' }
+  const parse = (items: unknown[]) =>
+    model.parse({ ...sample, chapters: [{ type: 'moments', items }] })
+  for (const size of [2, 3, 4]) {
+    const data = parse(Array.from({ length: size }, (_, i) => ({ ...item, phrase: '片段' + i })))
+    assert.deepEqual(decode(encode(data)), data)
+  }
+  assert.throws(() => parse([item]))
+  assert.throws(() => parse(Array(5).fill(item)))
+  assert.throws(() => parse([item, { phrase: '   ', text: '一段回忆' }]))
+  assert.throws(() => parse([item, { ...item, phrase: '字'.repeat(17) }]))
+  assert.throws(() => parse([item, { ...item, text: '字'.repeat(73) }]))
+})
+
 test('unsupported versions, truncation and damaged gzip', () => {
   const hash = encode(model.parse(sample))
   const buf = Buffer.from(hash.slice(4), 'base64url')
@@ -123,8 +155,10 @@ test('supports arbitrary chapter ordering, partial year nulls and skipping optio
 
 test('frontend presets format dynamic stats cleanly without jargon', () => {
   assert.equal(OPENING_PRESET.userPrompt, '请你为我生成年度胶囊')
-  assert.equal(CHAPTER_PRESETS.wish.prompt, null)
-  assert.equal(SEAL_PRESET.closingQuote(2026), '愿你在 2027 年，也常有一些不急着赶路的好时光。')
+  assert.match(CHAPTER_PRESETS.moments.prompt, /瞬间/)
+  assert.match(CHAPTER_PRESETS.portrait.prompt, /怎样的人/)
+  assert.doesNotMatch(CHAPTER_PRESETS.unfinished.prompt, /明年/)
+  assert.doesNotMatch(SEAL_PRESET.closingQuote(2026), /2027|明年/)
   assert.equal(formatMonthList([10]), '十月')
   assert.equal(formatMonthList([9, 10]), '九月和十月')
   assert.equal(formatPeakHoursLabel([22]), '晚上十点前后')

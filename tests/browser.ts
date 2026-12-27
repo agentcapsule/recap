@@ -57,7 +57,7 @@ try {
   await page.locator('#frostedVeil.active').waitFor({ timeout: 7000 })
   await page.locator('#s-ch-1.active').waitFor({ timeout: 7000 })
 
-  // 4. Traverse ALL dynamic screens (P02..P14) in reduced-motion settled state
+  // 4. Traverse all dynamic screens in reduced-motion settled state
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (let idx = 1; idx < totalScreens; idx++) {
     await page.goto(base + `?scene=${idx}` + hash)
@@ -67,6 +67,32 @@ try {
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     )
     assert.equal(overflow, false, `horizontal overflow on scene ${idx}`)
+    const chapter = capsule.chapters[idx - 1]
+    if (chapter?.type === 'portrait') {
+      const scene = page.locator('.scene.active')
+      const buttons = scene.locator('.portrait-tag')
+      const evidence = scene.locator('.portrait-evidence')
+      const entries = [...chapter.tags]
+      if (chapter.mbti) entries.push({ label: '猜测 · ' + chapter.mbti.guess, evidence: chapter.mbti.evidence })
+      await scene.locator('.portrait-title.show').waitFor()
+      assert.equal(await scene.locator('.portrait-title').textContent(), chapter.title)
+      assert.deepEqual(await buttons.allTextContents(), entries.map(t => t.label))
+      assert.ok(await evidence.isHidden())
+      for (const [i, entry] of entries.entries()) {
+        await buttons.nth(i).click()
+        assert.equal(await buttons.nth(i).getAttribute('aria-expanded'), 'true')
+        assert.equal(await scene.locator('.portrait-tag[aria-expanded=true]').count(), 1)
+        assert.ok(await evidence.isVisible())
+        assert.equal(await evidence.textContent(), entry.evidence)
+      }
+      await buttons.last().click()
+      assert.ok(await evidence.isHidden())
+    } else if (chapter?.type === 'moments') {
+      const entries = page.locator('.scene.active .memory-moment')
+      await entries.last().waitFor()
+      assert.deepEqual(await entries.locator('mark').allTextContents(), chapter.items.map(item => item.phrase))
+      assert.deepEqual(await entries.locator(':scope > span').allTextContents(), chapter.items.map(item => item.text))
+    }
   }
 
   // 5. Verify P13 Letter scrollability & P14 Two-Stage Seal -> Unfold 3:4 Poster Carousel
@@ -108,14 +134,15 @@ try {
   await page.locator('#stageToast.show').waitFor()
   await page.locator('#s-opening.active').waitFor()
 
-  // 8. Verify short mobile viewport (iPhone SE Safari bars 375x553) has zero clipping on P04 clock
+  // 8. Verify short mobile viewport (iPhone SE Safari bars 375x553) has zero clipping on clock
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 375, height: 553 })
-  await page.goto(base + '?scene=3' + hash)
-  await page.locator('#s-ch-3.active').waitFor()
+  const clockIndex = capsule.chapters.findIndex(ch => ch.type === 'clock') + 1
+  await page.goto(base + '?scene=' + clockIndex + hash)
+  await page.locator('#s-ch-' + clockIndex + '.active').waitFor()
   await page.waitForTimeout(260)
   const seClip = await page.evaluate(() => {
-    const sec = document.querySelector('#s-ch-3') as HTMLElement
+    const sec = document.querySelector('.scene.active') as HTMLElement
     const body = sec.querySelector('.scene-body') as HTMLElement
     return {
       horiz: document.documentElement.scrollWidth - document.documentElement.clientWidth,
