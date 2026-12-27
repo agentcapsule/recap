@@ -2,9 +2,21 @@
 
 手机优先的静态年度回顾 H5（暗黑光学胶囊 + 对话流式体验），内容来自一份 **Capsule v2 JSON**。没有外部字体、在线模型、账户或统计脚本。
 
+## 打开年度胶囊
+
+- **收到个人链接**时，直接打开完整网址，保留 `#v2:` 及其后面的所有字符。
+- **已有回顾文件**时，在[首页](https://recap.agent-capsule.ai/)选择「导入 JSON」，打开本地生成的 `report.json`。
+- **想先体验**时，选择「[查看示例](https://recap.agent-capsule.ai/#sample)」。示例使用虚构数据。
+
+**个人链接包含整份回顾，压缩后未加密。** 复制链接后请仅发给信任的人，公开分享建议使用检查过内容的海报。详见[发布与隐私](#发布与隐私)。
+
 ## 从聊天生成内容
 
-将 [capsule-recap/SKILL.md](skills/capsule-recap/SKILL.md) 作为 Agent 入口。可直接要求「用指定的 Capsule 导出生成 2026 回顾」，或「只重写 phrases，保持其他页不变」。脚本只做本地取证、统计和组装校验，不自动调用模型。操作和 JSON 片段见[输入输出约定](skills/capsule-recap/references/contract.md)。
+准备好 Agent Capsule 导出的聊天记录，在本地仓库中让 Agent 阅读 [capsule-recap/SKILL.md](skills/capsule-recap/SKILL.md)。把下面的目录替换为你的导出路径。
+
+> 请用 `/path/to/export` 中的聊天记录生成我的 2026 年度回顾，按技能说明将成品保存到 `local/2026/report.json`。
+
+生成后在[首页](https://recap.agent-capsule.ai/)选择「导入 JSON」，选中 `report.json` 即可。也可以要求 Agent「只重写 phrases，保持其他页不变」。脚本只做本地取证、统计和组装校验，不自动调用模型。操作和 JSON 片段见[输入输出约定](skills/capsule-recap/references/contract.md)。
 
 | 板块 | 网页内容 / 独立 Prompt | 主要依据 |
 | --- | --- | --- |
@@ -38,11 +50,11 @@ pnpm test
 pnpm test:browser
 ```
 
-重新构建后可生成个人离线版或编码链接（仅输出文本，不上传数据）：
+构建后，`pnpm demo` 会生成离线版 `local/demo.html` 和个人链接 `local/link.txt`。`pnpm encode` 只在终端输出链接。两条命令默认使用 `https://recap.agent-capsule.ai/`，可在文件名后指定其他站点地址。
 
 ```sh
-pnpm demo -- local/your-2026.json
-pnpm encode -- examples/sample.json https://agent-capsule.ai/2026/
+pnpm demo local/2026/report.json
+pnpm encode examples/sample.json
 ```
 
 ## 数据接口（Capsule v2）
@@ -72,6 +84,14 @@ pnpm encode -- examples/sample.json https://agent-capsule.ai/2026/
 
 ## 发布与隐私
 
-只将 `dist/index.html` 放在静态站点的 `/2026/` 路径。不要发布项目根目录、`local/`、`test-results/` 或个人版预览。
+网页在本机浏览器中读取回顾。导入 JSON 或打开个人链接时，整份回顾会出现在地址栏的 `#v2:` 片段里，浏览器可能将其保存在历史记录中。普通 HTTP 请求不会把这个片段发送给站点服务器。
 
-URL 结构为 `#v2:<Base64URL(Gzip(UTF-8(JSON)))>`，不带填充等号。限制解压后 256 KiB，解码时校验 Gzip CRC 和数据结构。URL 片段不随普通 HTTP 请求发送，但数据没有加密。公开传播时请先检查海报上的文字，优先分享图片。
+**复制链接会把整份回顾放入剪贴板。** 任何拿到完整链接的人都能阅读其中的引语、画像和信件。请勿公开发布个人链接、含完整地址栏的截图或终端输出。
+
+URL 结构为 `#v2:<Base64URL(Gzip(UTF-8(JSON)))>`，不带填充等号。限制解压后 256 KiB，解码时校验 Gzip CRC 和数据结构。
+
+部署时只将 `dist/index.html` 放在站点根路径。构建会内嵌 [examples/sample.json](examples/sample.json)，请保留虚构示例。不要发布项目根目录、`local/`、`test-results/` 或个人版预览。
+
+## 许可
+
+项目代码采用 [MIT 许可](LICENSE)。随附的 [Space Grotesk 字体](src/assets/fonts/OFL-SpaceGrotesk.txt) 独立采用 [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/)。
