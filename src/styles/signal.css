@@ -1,80 +1,102 @@
-/* Frosted surround. Only the stage contains moving artwork. */
+/* Quiet obsidian darkroom surround with subtle chapter color temperature. */
 .app-shell:has(.stage.cap-signal){
   isolation:isolate;
-  background:#101215;
+  background:linear-gradient(160deg,#0c0e13 0%,#07090d 58%,#040508 100%);
 }
 @media (min-width:561px) and (min-height:501px){
-  .app-shell:has(.stage.cap-signal)::before,
-  .app-shell:has(.stage.cap-signal)::after{
+  .app-shell:has(.stage.cap-signal)::before{
     content:"";
     position:absolute;
     inset:0;
     pointer-events:none;
     z-index:-1;
-  }
-  .app-shell:has(.stage.cap-signal)::before{
-    background-color:var(--glint);
-    background-image:linear-gradient(136deg,#05080b 8%,transparent 36%,#0b0d12 55%,transparent 82%);
-    opacity:.26;
-    transition:background-color 1.1s ease;
-  }
-  .app-shell:has(.stage.cap-signal)::after{
-    background-color:color-mix(in srgb,var(--prism) 23%,transparent);
-    background-image:linear-gradient(115deg,#080a0ebf,transparent 30%,#0b0c12c9 62%,#05070cc9);
-    backdrop-filter:blur(76px) saturate(.82);
-    -webkit-backdrop-filter:blur(76px) saturate(.82);
-    transition:background-color 1.1s ease;
+    background-color:var(--prism,#e4ebf6);
+    -webkit-mask-image:radial-gradient(ellipse 40% 54% at 50% 48%,#000 0%,transparent 74%);
+    mask-image:radial-gradient(ellipse 40% 54% at 50% 48%,#000 0%,transparent 74%);
+    opacity:.06;
+    transition:background-color 1.15s var(--ease);
   }
   .app-shell:has(.cap-signal) .stage-wrap{
     min-width:350px;
     max-width:390px;
   }
   .stage.cap-signal{
-    box-shadow:0 2px 4px #0007,0 18px 40px -12px #000a,0 54px 110px -12px #000b,
-      0 0 0 1px #ffffff28;
+    box-shadow:
+      0 2px 6px #0008,
+      0 22px 48px -12px #000b,
+      0 54px 110px -12px #000c,
+      0 0 0 1px rgba(255,255,255,.14);
   }
   .stage.cap-signal::after{
-    box-shadow:inset 0 1px 1px #fff4,inset 1px 0 0 #ffffff10,
-      inset -1px -1px 0 #ffffff0d;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.2),
+      inset 0 0 0 1px rgba(255,255,255,.06);
   }
 }
 
-.signal-field{display:none}
-.cap-signal .signal-field{
-  position:absolute;
-  inset:0;
-  display:block;
-  width:100%;
-  height:100%;
-  z-index:15;
-  pointer-events:none;
-}
 .stage.cap-signal{
-  --accent-signal:var(--prism,#78f8da);
-  --fg-soft:#9baab4;
-  --fg-mid:#b5c0c9;
+  --accent-signal:color-mix(in srgb,var(--prism,#e4ebf6) 88%,#eef4fa);
+  --fg-soft:#97a5b2;
+  --fg-mid:#b4c0ca;
   --voice-track:0;
   background:#07090d;
 }
-.cap-signal .atmo-layer{background:linear-gradient(165deg,#0a0e14,#07080c)}
+
+/* Static 4-act darkroom atmosphere: keep all 7 temperature layers from scenes.css
+   and blend a whisper-soft radial perimeter wash from the active chapter palette. */
+.cap-signal .stage-atmosphere::before,
 .cap-signal .stage-atmosphere::after{
   content:"";
   position:absolute;
   inset:0;
-  background:linear-gradient(154deg,var(--prism),transparent 32%,transparent 69%,var(--glint));
-  opacity:.1;
+  pointer-events:none;
+  z-index:2;
+  transition:background-color 1.15s var(--ease),opacity 1.15s var(--ease);
 }
+.cap-signal .stage-atmosphere::before{
+  background-color:var(--prism,#e4ebf6);
+  -webkit-mask-image:radial-gradient(ellipse 92% 40% at 50% -10%,#000 0%,transparent 74%);
+  mask-image:radial-gradient(ellipse 92% 40% at 50% -10%,#000 0%,transparent 74%);
+  opacity:.055;
+}
+.cap-signal .stage-atmosphere::after{
+  background-color:var(--glint,#98a7bd);
+  -webkit-mask-image:radial-gradient(ellipse 76% 36% at 86% 106%,#000 0%,transparent 72%);
+  mask-image:radial-gradient(ellipse 76% 36% at 86% 106%,#000 0%,transparent 72%);
+  opacity:.038;
+}
+
+/* Cover: soft centered studio glow behind the optical capsule, zero sharp edges. */
+.cap-signal[data-cover="true"] .stage-atmosphere::before{
+  -webkit-mask-image:radial-gradient(ellipse 76% 42% at 50% 41%,#000 0%,transparent 74%);
+  mask-image:radial-gradient(ellipse 76% 42% at 50% 41%,#000 0%,transparent 74%);
+  opacity:.052;
+}
+.cap-signal[data-cover="true"] .stage-atmosphere::after{
+  -webkit-mask-image:radial-gradient(ellipse 84% 34% at 50% 108%,#000 0%,transparent 74%);
+  mask-image:radial-gradient(ellipse 84% 34% at 50% 108%,#000 0%,transparent 74%);
+  opacity:.032;
+}
+
+/* Letter: quiet desk-lamp dark paper with minimal chromatic distraction. */
+.cap-signal .stage-atmosphere[data-mode="letter"]::before{opacity:.026}
+.cap-signal .stage-atmosphere[data-mode="letter"]::after{opacity:.014}
+
+/* Respect 4-act optical dotgrid cadence: calm on early data pages, dissolved on warm/letter pages. */
+.cap-signal .stage-dotgrid[data-grid="full"]{opacity:.72}
+.cap-signal .stage-dotgrid[data-grid="soft"]{opacity:.32}
+.cap-signal .stage-dotgrid[data-grid="none"]{opacity:0}
+
 .cap-signal .sim-pointer,.cap-signal .click-ripple{display:none}
-.cap-signal .stage-dotgrid{opacity:.54}
-.cap-signal .prog-seg{background:rgba(212,228,245,.14)}
+.cap-signal .prog-seg{background:rgba(212,228,245,.13)}
 .cap-signal .prog-fill{background:var(--accent-signal)}
 .cap-signal .chrome-idx-btn,.cap-signal .foot-year,.cap-signal .foot-brand-en,
 .cap-signal .foot-brand-cn,.cap-signal .s1-main-title,.cap-signal .s1-click-hint{
   letter-spacing:0;
 }
-.cap-signal .chrome-idx-btn{opacity:.88}
+.cap-signal .chrome-idx-btn{opacity:.82}
 .cap-signal .hero-cap-canvas{
-  filter:drop-shadow(0 18px 18px #0008) drop-shadow(0 0 14px rgba(94,244,228,.17));
+  filter:drop-shadow(0 20px 24px #0009) drop-shadow(0 0 12px rgba(220,232,250,.09));
 }
 .cap-signal .hero-cap-anchor:focus-visible{
   outline:1px dashed var(--accent-signal);
@@ -88,7 +110,7 @@
   color:#f6fbff;
 }
 .cap-signal .s1-click-hint{
-  color:var(--accent-signal);
+  color:color-mix(in srgb,var(--accent-signal) 76%,#909db0);
   font:500 14px/1.6 var(--sans);
   gap:10px;
 }
@@ -97,17 +119,17 @@
   width:24px;
   height:1px;
   background:currentColor;
-  opacity:.45;
+  opacity:.36;
 }
 .cap-signal .s1-hint-dot{display:none}
 .cap-signal .s1-obs-note{
-  color:#a1b4b8;
+  color:#9eb0b6;
   font:12px/1.5 var(--mono);
-  opacity:.94;
+  opacity:.92;
 }
 .cap-signal .portrait-tag{
   background:color-mix(in srgb,var(--prism) 5%,transparent);
-  border-color:color-mix(in srgb,var(--prism) 35%,transparent);
+  border-color:color-mix(in srgb,var(--prism) 32%,transparent);
 }
 .cap-signal .portrait-tag.guess,.cap-signal .portrait-tag:hover{
   color:var(--accent-signal);
@@ -116,7 +138,7 @@
 .cap-signal .portrait-tag[aria-expanded=true]{
   color:var(--accent-signal);
   border-color:currentColor;
-  background:color-mix(in srgb,var(--prism) 16%,transparent);
+  background:color-mix(in srgb,var(--prism) 15%,transparent);
 }
 .cap-signal .portrait-evidence{border-color:var(--accent-signal)}
 .cap-signal .portrait-title{color:var(--accent-signal)}
@@ -124,7 +146,7 @@
   color:var(--accent-signal);
   box-shadow:inset 0 -.46em color-mix(in srgb,var(--glint) 18%,transparent);
 }
-.cap-signal .wish-accent-rule{background:color-mix(in srgb,var(--accent-signal) 38%,transparent)}
+.cap-signal .wish-accent-rule{background:color-mix(in srgb,var(--accent-signal) 36%,transparent)}
 
 @media (max-height:679px){
   .cap-signal .s1-hero-stage{padding-bottom:8px}
@@ -141,5 +163,6 @@
   .cap-signal .cap-invite-ring{animation:none}
   .cap-signal .hero-cap-anchor.clickable:hover{transform:none}
   .app-shell:has(.stage.cap-signal)::before,
-  .app-shell:has(.stage.cap-signal)::after{transition:none}
+  .cap-signal .stage-atmosphere::before,
+  .cap-signal .stage-atmosphere::after{transition:none}
 }

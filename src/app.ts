@@ -92,7 +92,7 @@ export function createCapsuleApp(): CapsuleApp {
   )
 
   themeStore.attach(stage)
-  const signal = createSignalField(document.getElementById('signalField') as HTMLCanvasElement, stage, shell)
+  const signal = createSignalField(stage, shell)
 
   let currentCapsule: Capsule = model.parse(defaultSample)
   let controllers: SceneController[] = []
@@ -361,7 +361,6 @@ export function createCapsuleApp(): CapsuleApp {
   }
 
   themeStore.subscribe(() => {
-    signal.refresh()
     controllers[cur]?.refreshTheme?.()
   })
 

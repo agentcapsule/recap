@@ -30,7 +30,7 @@ html,body{
   padding:22px 24px;
   background:
     radial-gradient(circle at 42% 28%,rgba(255,255,255,.045) 0%,transparent 46%),
-    radial-gradient(circle at 55% 78%,rgba(140,240,213,.03) 0%,transparent 42%),
+    radial-gradient(circle at 55% 78%,rgba(214,226,245,.028) 0%,transparent 42%),
     linear-gradient(160deg,#10131B 0%,#080A0E 62%,#050609 100%);
 }
 

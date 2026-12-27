@@ -2,7 +2,7 @@ import { LETTER_PRESET } from '../config/presets'
 import { emphasisKind, letterBlocks } from '../config/story'
 import { getLetterSalutation, getRecipientName, type Capsule } from '../model'
 import { drawTinyCapsuleMark } from './poster'
-import { drawSignalField, letterIntensity, letterPalette } from './signal-field'
+import { letterPalette } from './signal-field'
 
 const width = 360
 const margin = 25
@@ -129,19 +129,30 @@ export function renderLetterCanvas(
   canvas.width = width * scale
   canvas.height = height * scale
   g.scale(scale, scale)
-  drawSignalField(g, width, height, 1.8, {
-    palette: letterPalette, center: { x: width / 2, y: height / 2 }, cover: 0,
-    phase: 8.7, intensity: letterIntensity, pointer: { x: 0, y: 0 }, pull: 0,
-  })
-  g.globalCompositeOperation = 'destination-over'
-  const bg = g.createLinearGradient(0, 0, width, height)
-  bg.addColorStop(0, '#211c1b')
-  bg.addColorStop(.25, '#0b0e13')
-  bg.addColorStop(.72, '#090b10')
-  bg.addColorStop(1, '#191617')
+  // Quiet desk-lamp darkroom paper matching the web letter atmosphere (no wave lines).
+  const bg = g.createLinearGradient(0, 0, width * 0.06, height)
+  bg.addColorStop(0, '#0f0f12')
+  bg.addColorStop(.58, '#0b0b0e')
+  bg.addColorStop(1, '#07080a')
   g.fillStyle = bg
   g.fillRect(0, 0, width, height)
-  g.globalCompositeOperation = 'source-over'
+
+  g.save()
+  g.translate(width * 0.5, 0)
+  g.scale(1, 0.72)
+  const topLamp = g.createRadialGradient(0, 0, 8, 0, 0, width * 0.68)
+  topLamp.addColorStop(0, 'rgba(246,232,208,0.068)')
+  topLamp.addColorStop(.55, accent + '0a')
+  topLamp.addColorStop(1, 'rgba(246,232,208,0)')
+  g.fillStyle = topLamp
+  g.fillRect(-width, 0, width * 2, width)
+  g.restore()
+
+  const footGlow = g.createRadialGradient(width * 0.5, height * 0.96, 6, width * 0.5, height * 0.96, width * 0.62)
+  footGlow.addColorStop(0, 'rgba(230,210,184,0.036)')
+  footGlow.addColorStop(1, 'rgba(230,210,184,0)')
+  g.fillStyle = footGlow
+  g.fillRect(0, Math.max(0, height - width * 0.8), width, width * 0.8)
   g.textBaseline = 'middle'
   drawTinyCapsuleMark(g, margin + 11, 27, accent)
   g.font = '500 10px ' + display

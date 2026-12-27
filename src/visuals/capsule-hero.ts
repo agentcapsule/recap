@@ -102,7 +102,6 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
   if (globalAlpha <= 0.005) return
 
   const isSmoked = style === 'smoked'
-  const isSignal = style === 'signal'
   const r = 64
   const body = 72
   const bob = Math.sin(phase) * 3.2 * shadowAlpha
@@ -134,13 +133,8 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
     g.scale(1.18 * shScale, 0.2 * shScale)
     const ca = g.createRadialGradient(0, 0, 4, 0, 0, 96 * scale)
     const caAlpha = 0.14 + hoverBoost * 0.09 + Math.sin(phase) * 0.02
-    if (isSignal) {
-      ca.addColorStop(0, `rgba(140,240,213,${caAlpha * 1.45})`)
-      ca.addColorStop(0.5, `rgba(140,240,213,${caAlpha * 0.45})`)
-    } else {
-      ca.addColorStop(0, `rgba(255,255,255,${caAlpha})`)
-      ca.addColorStop(0.5, `rgba(210,224,245,${caAlpha * 0.35})`)
-    }
+    ca.addColorStop(0, `rgba(255,255,255,${caAlpha})`)
+    ca.addColorStop(0.5, `rgba(210,224,245,${caAlpha * 0.35})`)
     ca.addColorStop(1, 'rgba(255,255,255,0)')
     g.fillStyle = ca
     g.beginPath()
@@ -218,17 +212,10 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
     g.save()
     g.scale(0.72, 1)
     const bloom = g.createRadialGradient(0, 0, 2, 0, 0, bloomR)
-    if (isSignal) {
-      bloom.addColorStop(0, `rgba(195,255,238,${0.54 * seamGlow})`)
-      bloom.addColorStop(0.32, `rgba(140,240,213,${0.22 * seamGlow})`)
-      bloom.addColorStop(0.72, `rgba(140,240,213,${0.04 * seamGlow})`)
-      bloom.addColorStop(1, 'rgba(140,240,213,0)')
-    } else {
-      bloom.addColorStop(0, `rgba(255,255,255,${0.52 * seamGlow})`)
-      bloom.addColorStop(0.34, `rgba(218,230,250,${0.19 * seamGlow})`)
-      bloom.addColorStop(0.72, `rgba(218,230,250,${0.035 * seamGlow})`)
-      bloom.addColorStop(1, 'rgba(255,255,255,0)')
-    }
+    bloom.addColorStop(0, `rgba(255,255,255,${0.52 * seamGlow})`)
+    bloom.addColorStop(0.34, `rgba(218,230,250,${0.19 * seamGlow})`)
+    bloom.addColorStop(0.72, `rgba(218,230,250,${0.035 * seamGlow})`)
+    bloom.addColorStop(1, 'rgba(255,255,255,0)')
     g.fillStyle = bloom
     g.beginPath()
     g.arc(0, 0, bloomR, 0, Math.PI * 2)
@@ -239,10 +226,7 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
     const beamH = r * 1.65
     const beam = g.createLinearGradient(0, -beamH / 2, 0, beamH / 2)
     beam.addColorStop(0, 'rgba(255,255,255,0)')
-    beam.addColorStop(
-      0.5,
-      isSignal ? `rgba(180,255,234,${0.72 * seamGlow})` : `rgba(255,255,255,${0.7 * seamGlow})`,
-    )
+    beam.addColorStop(0.5, `rgba(255,255,255,${0.7 * seamGlow})`)
     beam.addColorStop(1, 'rgba(255,255,255,0)')
     g.strokeStyle = beam
     g.lineWidth = 1.6
@@ -312,7 +296,7 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
       g.fillStyle = txtGr
       drawTrackedText(g, yearText, -67, 1.8, 3.6)
 
-      g.fillStyle = isSignal ? 'rgba(140,240,213,0.75)' : 'rgba(255,255,255,0.34)'
+      g.fillStyle = 'rgba(255,255,255,0.34)'
       g.beginPath()
       g.arc(-67, -23, 1.35, 0, Math.PI * 2)
       g.arc(-67, 25, 1.35, 0, Math.PI * 2)
@@ -386,12 +370,12 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
       g.beginPath()
       g.ellipse(rx, 0, 14.5, ry, -0.1, -Math.PI / 2, Math.PI / 2)
       g.lineWidth = 0.52
-      g.strokeStyle = isSignal && k % 4 === 0 ? 'rgba(140,240,213,0.22)' : 'rgba(255,255,255,0.13)'
+      g.strokeStyle = 'rgba(255,255,255,0.13)'
       g.stroke()
     }
 
     const coreGlow = g.createRadialGradient(74, -10, 4, 74, 0, 74)
-    coreGlow.addColorStop(0, isSignal ? 'rgba(140,240,213,0.13)' : 'rgba(255,255,255,0.09)')
+    coreGlow.addColorStop(0, 'rgba(255,255,255,0.09)')
     coreGlow.addColorStop(1, 'rgba(255,255,255,0)')
     g.fillStyle = coreGlow
     g.fillRect(0, -r, body + r, r * 2)
@@ -403,11 +387,7 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
       g.beginPath()
       g.ellipse(rx, 0, 14.5, ry, -0.1, Math.PI / 2, (Math.PI * 3) / 2)
       g.lineWidth = keyRing ? 1.12 : 0.62
-      if (isSignal && keyRing) {
-        g.strokeStyle = 'rgba(140,240,213,0.82)'
-      } else {
-        g.strokeStyle = keyRing ? `rgba(255,255,255,${0.72 + hoverBoost * 0.16})` : 'rgba(255,255,255,0.28)'
-      }
+      g.strokeStyle = keyRing ? `rgba(255,255,255,${0.72 + hoverBoost * 0.16})` : 'rgba(255,255,255,0.28)'
       g.stroke()
     }
 
@@ -423,7 +403,7 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
 
     g.beginPath()
     g.ellipse(66, 48, 46, 3.8, 0, 0, Math.PI * 2)
-    g.fillStyle = isSignal ? 'rgba(140,240,213,0.16)' : 'rgba(255,255,255,0.12)'
+    g.fillStyle = 'rgba(255,255,255,0.12)'
     g.fill()
     g.restore()
   }
@@ -444,17 +424,10 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
   g.lineTo(0, r)
   if (gap > 1) g.closePath()
   const rimR = g.createLinearGradient(0, -r, body + r, r)
-  if (isSignal) {
-    rimR.addColorStop(0, 'rgba(255,255,255,0.92)')
-    rimR.addColorStop(0.45, 'rgba(140,240,213,0.82)')
-    rimR.addColorStop(0.8, 'rgba(140,240,213,0.34)')
-    rimR.addColorStop(1, 'rgba(255,255,255,0.72)')
-  } else {
-    rimR.addColorStop(0, 'rgba(255,255,255,0.95)')
-    rimR.addColorStop(0.42, 'rgba(255,255,255,0.56)')
-    rimR.addColorStop(0.76, 'rgba(255,255,255,0.24)')
-    rimR.addColorStop(1, 'rgba(255,255,255,0.68)')
-  }
+  rimR.addColorStop(0, 'rgba(255,255,255,0.95)')
+  rimR.addColorStop(0.42, 'rgba(255,255,255,0.56)')
+  rimR.addColorStop(0.76, 'rgba(255,255,255,0.24)')
+  rimR.addColorStop(1, 'rgba(255,255,255,0.68)')
   g.lineWidth = 1.45
   g.strokeStyle = rimR
   g.stroke()
@@ -467,7 +440,7 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
 
     g.fillStyle = 'rgba(4,6,10,0.85)'
     g.fillRect(-1.3, -r + 0.5, 1.3, r * 2 - 1)
-    g.fillStyle = isSignal ? 'rgba(140,240,213,0.88)' : 'rgba(255,255,255,0.76)'
+    g.fillStyle = 'rgba(255,255,255,0.76)'
     g.fillRect(0.2, -r + 1, 1.1, r * 2 - 2)
 
     const star = g.createRadialGradient(0.5, -r + 2, 0.5, 0.5, -r + 2, 11)
@@ -484,7 +457,7 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
     g.moveTo(0, r + 3)
     g.lineTo(0, r + 8)
     g.lineWidth = 1.05
-    g.strokeStyle = isSignal ? 'rgba(140,240,213,0.78)' : 'rgba(255,255,255,0.48)'
+    g.strokeStyle = 'rgba(255,255,255,0.48)'
     g.stroke()
 
     g.restore()

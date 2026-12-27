@@ -340,7 +340,6 @@ export class OpeningScene implements SceneController {
       const tk = this.ctx.sched.currentToken
       const startTime = performance.now()
       const style = themeStore.get().capsuleStyle
-      const isSig = style === 'signal'
       let topbarShown = false
       let streamMounted = false
 
@@ -416,9 +415,7 @@ export class OpeningScene implements SceneController {
           g.beginPath()
           g.arc(targetCx, targetCy, ripR, 0, Math.PI * 2)
           g.lineWidth = 1.1
-          g.strokeStyle = isSig
-            ? `rgba(140,240,213,${0.48 * (1 - ripP)})`
-            : `rgba(255,255,255,${0.44 * (1 - ripP)})`
+          g.strokeStyle = `rgba(232,240,252,${0.44 * (1 - ripP)})`
           g.stroke()
           g.restore()
         }

@@ -174,12 +174,12 @@
 @keyframes tokLightInSignal{
   0%{
     opacity:0;
-    color:#D7FFF3;
+    color:color-mix(in srgb,var(--accent-signal) 28%,#FFFFFF);
     text-shadow:0 0 12px color-mix(in srgb,var(--accent-signal) 42%,transparent);
   }
   44%{
     opacity:.94;
-    color:#F2FFFB;
+    color:color-mix(in srgb,var(--accent-signal) 12%,#FFFFFF);
     text-shadow:0 0 5px color-mix(in srgb,var(--accent-signal) 16%,transparent);
   }
   100%{
@@ -336,9 +336,9 @@
 .stage.cap-signal .thinking-label{
   background:linear-gradient(
     90deg,
-    #6E7F7D 0%,
-    #A5F7DF 46%,
-    #6E7F7D 92%
+    color-mix(in srgb,var(--accent-signal) 18%,#6B7382) 0%,
+    color-mix(in srgb,var(--accent-signal) 76%,#FFFFFF) 46%,
+    color-mix(in srgb,var(--accent-signal) 18%,#6B7382) 92%
   );
   background-size:230% 100%;
   -webkit-background-clip:text;

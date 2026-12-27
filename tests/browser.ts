@@ -198,43 +198,28 @@ try {
   )
   assert.ok(tabletStageW < 500, `tablet stage should stay centered narrow frame, got ${tabletStageW}`)
 
-  // 10. Verify Desktop renders pure centered 9:16 stage with zero studio rail
+  // 10. Verify Desktop renders pure centered 9:16 stage with static darkroom atmosphere
   await page.setViewportSize({ width: 1320, height: 900 })
   await page.goto(base + '?scene=0&beat=1' + hash)
   assert.equal(await page.locator('#rail').count(), 0)
+  assert.equal(await page.locator('#signalField').count(), 0)
   await page.locator('#s1TitleBlock.show').waitFor()
-  const field = page.locator('#signalField')
-  await field.waitFor()
   const stage = page.locator('#stage')
+  const atmosphere = page.locator('#stageAtmosphere')
   const frame = await stage.boundingBox()
   assert.ok(frame && frame.width <= 390 && frame.height <= 844)
   assert.ok(Math.abs(frame.x + frame.width / 2 - 660) < 1)
-  assert.deepEqual(await field.boundingBox(), frame)
+  assert.deepEqual(await atmosphere.boundingBox(), frame)
+  assert.equal(await stage.getAttribute('data-cover'), 'true')
   assert.notEqual(await stage.evaluate(el => getComputedStyle(el).boxShadow), 'none')
   const tint = () => page.locator('#appShell').evaluate(el => el.style.getPropertyValue('--prism'))
   const coverTint = await tint()
   assert.ok(coverTint)
-  const pixels = () => field.evaluate((el) => {
-    const c = el as HTMLCanvasElement
-    const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data
-    let sum = 0
-    for (let i = 3; i < data.length; i += 4) sum += data[i]
-    return sum
-  })
-  await page.waitForFunction(() => {
-    const c = document.querySelector<HTMLCanvasElement>('#signalField')!
-    return c.width === Math.round(c.clientWidth * Math.min(devicePixelRatio, 2))
-  })
-  const before = await pixels()
-  assert.ok(before > 0)
-  await page.mouse.move(frame.x + frame.width * .76, frame.y + frame.height * .28)
-  await page.waitForTimeout(260)
-  assert.notEqual(await pixels(), before)
-  await page.mouse.move(30, 40)
   await page.waitForTimeout(800)
   await page.screenshot({ path: 'test-results/desktop-pure-stage.png' })
   await page.keyboard.press('ArrowRight')
   await page.locator('#s-ch-1.active').waitFor()
+  assert.equal(await stage.getAttribute('data-cover'), 'false')
   assert.notEqual(await tint(), coverTint)
   await page.locator('#s-ch-1 .chrome-idx-btn').click()
   await page.locator('#dirDrawer.open').waitFor()
@@ -243,8 +228,8 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.locator('#s1TitleBlock.show').waitFor()
   await page.waitForTimeout(900)
-  assert.deepEqual(await field.boundingBox(), await stage.boundingBox())
-  assert.ok(await pixels() > 0)
+  assert.deepEqual(await atmosphere.boundingBox(), await stage.boundingBox())
+  assert.equal(await stage.getAttribute('data-cover'), 'true')
   await page.screenshot({ path: 'test-results/signal-mobile.png' })
 
   assert.deepEqual(errors, [])
