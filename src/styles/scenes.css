@@ -540,6 +540,55 @@
   opacity:.72;
 }
 
+/* No personal link yet. Keep the cover, with file and sample entry points. */
+.entry-guide .composer-scrim{display:none}
+.entry-guide .s1-hero-stage{
+  position:relative;
+  flex:1;
+  padding:0;
+  justify-content:safe center;
+}
+.entry-guide .hero-cap-anchor{flex:none}
+.entry-guide .s1-title-block{visibility:hidden}
+.entry-guide .s1-title-block.show{visibility:visible;pointer-events:auto}
+.entry-description{
+  color:var(--fg-mid);
+  font:14px/1.8 var(--sans);
+  text-wrap:balance;
+}
+.entry-description code{font:500 14px var(--brand);color:var(--fg-hi)}
+.entry-actions{display:flex;gap:12px;margin-top:10px}
+.entry-actions .pill-btn{
+  width:116px;
+  min-height:44px;
+  font-size:14px;
+  text-decoration:none;
+}
+.entry-help{
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  color:var(--fg-mid);
+  font-size:13px;
+  text-decoration:underline;
+  text-underline-offset:4px;
+  text-decoration-color:var(--line-mid);
+}
+.entry-help:hover{color:var(--fg-pure)}
+.entry-guide :is(button,a):focus-visible{outline:2px solid var(--fg-hi);outline-offset:3px}
+@media (max-height:680px){
+  .entry-guide .hero-cap-anchor{width:222px;height:160px}
+  .entry-guide .hero-cap-canvas,.entry-guide .hero-trace-svg{width:100%;height:100%}
+  .entry-guide .cap-invite-ring{width:79%;height:51%}
+  .entry-guide .entry-actions{margin-top:6px}
+}
+@media (max-height:500px) and (min-width:561px) and (max-width:960px){
+  .entry-guide .s1-hero-stage{flex-direction:row;gap:16px}
+  .entry-guide .s1-title-block{margin-top:0}
+  .entry-guide .chrome-foot{display:none}
+}
+.scene.entry-guide{overflow-y:auto}
+
 /* ==========================================================================
    P02 · RHYTHM (Same-Size User Pill -> Thought -> Lead -> Stats -> Vials -> Continuation)
    ========================================================================== */

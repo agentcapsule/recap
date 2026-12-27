@@ -33,6 +33,55 @@ try {
     if (req.url().startsWith('http')) errors.push('external request: ' + req.url())
   })
 
+  // Opening the bare URL must not silently start a fictional or personal report.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(base)
+  const guide = page.locator('.entry-guide.active')
+  await guide.locator('#s1TitleBlock.show').waitFor()
+  assert.equal(await page.locator('.scene').count(), 1)
+  assert.equal(await page.locator('.prog-seg').count(), 0)
+  assert.match(await guide.innerText(), /#v2:/)
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('m')
+  assert.ok(await guide.isVisible())
+  assert.equal(await page.locator('#dirDrawer.open').count(), 0)
+  await page.screenshot({ path: 'test-results/entry-mobile.png' })
+  for (const [width, height] of [[320, 568], [375, 553], [667, 375], [1320, 900]]) {
+    await page.setViewportSize({ width, height })
+    const layout = await guide.evaluate(el => {
+      const canvas = el.querySelector<HTMLCanvasElement>('.hero-cap-canvas')!
+      const box = canvas.getBoundingClientRect()
+      const title = el.querySelector('#s1TitleBlock')!.getBoundingClientRect()
+      const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+      return {
+        fits: el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1,
+        separate: box.bottom <= title.top || box.right <= title.left,
+        drawn: pixels.data.some((v, i) => i % 4 === 3 && v > 128),
+      }
+    })
+    assert.deepEqual(layout, { fits: true, separate: true, drawn: true }, `guide at ${width}×${height}`)
+    await page.screenshot({ path: `test-results/entry-${width}.png` })
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await guide.getByRole('link', { name: '查看示例' }).click()
+  await page.locator('#s-ch-1').waitFor({ state: 'attached' })
+  assert.equal(new URL(page.url()).hash, '#sample')
+  await page.goBack()
+  await guide.waitFor()
+  const retry = page.waitForEvent('filechooser')
+  await guide.locator('#heroCapAnchor').press('Enter')
+  await (await retry).setFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
+  await page.locator('#stageToast.show').waitFor()
+  assert.ok(await guide.isVisible())
+  assert.equal(new URL(page.url()).hash, '')
+  const chooser = page.waitForEvent('filechooser')
+  await guide.getByRole('button', { name: '导入 JSON' }).click()
+  await (await chooser).setFiles(inputPath)
+  await page.locator('#s-opening.active:not(.entry-guide)').waitFor()
+  assert.equal(new URL(page.url()).hash, hash)
+  assert.equal(await page.locator('.prog-seg').count(), totalScreens)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+
   // 1. Load via #v2: URL hash -> Opening orbit -> clickable Hero Capsule (no top-left directory button)
   await page.goto(base + '?scene=0&beat=1' + hash)
   await page.locator('#heroCapAnchor.clickable').waitFor()
@@ -164,10 +213,11 @@ try {
   await page.locator('#s-ch-2.active').waitFor()
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 
-  // 7. Verify damaged hash recovery falls back safely to public sample with toast
+  // 7. A damaged link offers recovery without substituting sample data.
   await page.goto(base + '#v2:invalid!')
-  await page.locator('#stageToast.show').waitFor()
-  await page.locator('#s-opening.active').waitFor()
+  await guide.locator('#s1TitleBlock.show').waitFor()
+  assert.match(await guide.innerText(), /链接不完整或已损坏/)
+  assert.equal(await page.locator('#s-ch-1').count(), 0)
 
   // 8. Verify short mobile viewport (iPhone SE Safari bars 375x553) has zero clipping on clock
   await page.emulateMedia({ reducedMotion: 'reduce' })

@@ -71,7 +71,6 @@ export function createCapsuleApp(): CapsuleApp {
 
   const stageToast = document.getElementById('stageToast') as HTMLElement
   const stageToastText = document.getElementById('stageToastText') as HTMLElement
-  const stageToastSample = document.getElementById('stageToastSample') as HTMLButtonElement
   const stageToastClose = document.getElementById('stageToastClose') as HTMLButtonElement
   const swipeCue = document.getElementById('swipeCue') as HTMLElement
   const jsonFileInput = document.getElementById('jsonFileInput') as HTMLInputElement
@@ -101,6 +100,7 @@ export function createCapsuleApp(): CapsuleApp {
   let cur = 0
   let activeBeat = 0
   let autoDemo = false
+  let showingGuide = false
   let hasManuallyNavigated = false
   let toastTimer: number | null = null
 
@@ -137,13 +137,9 @@ export function createCapsuleApp(): CapsuleApp {
   }
 
   /* ================= TOAST & MODALS ================= */
-  function showToast(
-    message: string,
-    opts?: { showSampleFallback?: boolean; sticky?: boolean },
-  ): void {
+  function showToast(message: string, opts?: { sticky?: boolean }): void {
     if (toastTimer) window.clearTimeout(toastTimer)
     stageToastText.textContent = message
-    stageToastSample.hidden = !opts?.showSampleFallback
     stageToast.classList.add('show')
     if (!opts?.sticky) {
       toastTimer = window.setTimeout(() => stageToast.classList.remove('show'), 3600)
@@ -156,11 +152,6 @@ export function createCapsuleApp(): CapsuleApp {
   }
 
   stageToastClose.onclick = hideToast
-  stageToastSample.onclick = () => {
-    hideToast()
-    if (location.hash) history.replaceState(null, '', location.pathname + location.search)
-    mountCapsule(model.parse(defaultSample), 0, 0)
-  }
 
   function setDirectoryOpen(open: boolean): void {
     dirDrawer.classList.toggle('open', open)
@@ -216,8 +207,8 @@ export function createCapsuleApp(): CapsuleApp {
       setDirectoryOpen(false)
       mountCapsule(parsed, 0, 1)
       showToast(`已载入 ${parsed.year} 年度胶囊（共 ${parsed.chapters.length + 3} 页）`)
-    } catch (err) {
-      showToast(`无法读取该 JSON：${err instanceof Error ? err.message : '格式不合规'}`)
+    } catch {
+      showToast('无法打开文件。请选择 256 KiB 以内的 Capsule v2 回顾 JSON。')
     }
   }
 
@@ -233,6 +224,7 @@ export function createCapsuleApp(): CapsuleApp {
   }
 
   function startAuto(): void {
+    if (showingGuide) mountCapsule(currentCapsule)
     autoDemo = true
     showScene(cur === controllers.length - 1 ? 0 : cur, 0)
   }
@@ -289,11 +281,19 @@ export function createCapsuleApp(): CapsuleApp {
     emit()
   }
 
-  function mountCapsule(capsule: Capsule, initScene = 0, initBeat = 0): void {
+  function mountCapsule(
+    capsule: Capsule,
+    initScene = 0,
+    initBeat = 0,
+    guide?: 'home' | 'invalid',
+  ): void {
     sched.clear()
+    hideToast()
+    setDirectoryOpen(false)
     autoDemo = false
+    showingGuide = !!guide
     currentCapsule = capsule
-    document.title = `Capsule ${capsule.year} · 年度胶囊`
+    document.title = guide ? 'Capsule · 年度胶囊' : `Capsule ${capsule.year} · 年度胶囊`
     const recipient = getRecipientName(capsule)
     dirTitle.textContent = OPENING_PRESET.title(capsule.year)
     dirSub.textContent = `写给 ${recipient} · 共 ${capsule.chapters.length + 3} 页`
@@ -301,6 +301,8 @@ export function createCapsuleApp(): CapsuleApp {
     scenesRoot.innerHTML = ''
     progressBar.innerHTML = ''
     dirList.innerHTML = ''
+    progFills = []
+    dirBtns = []
 
     const total = capsule.chapters.length + 3
     const ctx: SceneContext = {
@@ -321,6 +323,15 @@ export function createCapsuleApp(): CapsuleApp {
         setDirectoryOpen(true)
       },
       onToast: (message) => showToast(message),
+    }
+
+    if (guide) {
+      const opening = new OpeningScene(ctx, { invalid: guide === 'invalid', triggerImport })
+      controllers = [opening]
+      scenesRoot.appendChild(opening.el)
+      transitions.setScenes([opening.el])
+      showScene(0)
+      return
     }
 
     controllers = [
@@ -407,7 +418,7 @@ export function createCapsuleApp(): CapsuleApp {
   stage.addEventListener(
     'touchend',
     (e) => {
-      if (isModalOpen()) return
+      if (showingGuide || isModalOpen()) return
       if (e.changedTouches.length !== 1) return
       const dx = e.changedTouches[0].clientX - touchStartX
       const dy = e.changedTouches[0].clientY - touchStartY
@@ -435,7 +446,7 @@ export function createCapsuleApp(): CapsuleApp {
   stage.addEventListener(
     'wheel',
     (e) => {
-      if (isModalOpen()) return
+      if (showingGuide || isModalOpen()) return
       if (Math.abs(e.deltaY) < 28) return
       if (canScrollElement(e.target as HTMLElement | null, e.deltaY)) return
       const now = performance.now()
@@ -449,6 +460,7 @@ export function createCapsuleApp(): CapsuleApp {
   )
 
   document.addEventListener('keydown', (e) => {
+    if (showingGuide) return
     if ((e.target as HTMLElement)?.tagName === 'INPUT') return
     if (e.key === 'Escape') {
       if (dirDrawer.classList.contains('open')) setDirectoryOpen(false)
@@ -502,38 +514,36 @@ export function createCapsuleApp(): CapsuleApp {
   const initScene = Math.max(0, Number(params.get('scene') || 0))
   const initBeat = Math.max(0, Math.min(5, Number(params.get('beat') || 0)))
 
-  function loadFromHashOrSample(isInitial: boolean): void {
-    if (location.hash && location.hash.length > 1) {
-      try {
-        const decoded = decode(location.hash)
-        hideToast()
-        mountCapsule(decoded, isInitial ? initScene : 0, isInitial ? initBeat : 0)
-        return
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : '链接数据已损坏'
-        if (isInitial) {
-          mountCapsule(model.parse(defaultSample), initScene, initBeat)
-          showToast(`无法打开该链接（${msg}），已为你展示公开示例。`, {
-            showSampleFallback: true,
-            sticky: true,
-          })
-        } else {
-          showToast(`无法切换至该链接（${msg}），已保留当前内容。`, { sticky: true })
-        }
-        return
-      }
+  function loadFromLocation(isInitial: boolean): void {
+    const hash = location.hash
+    const preview = params.has('scene') || params.has('beat') || params.get('auto') === '1'
+    if (!hash && !preview) {
+      mountCapsule(model.parse(defaultSample), 0, 0, 'home')
+      return
     }
-    mountCapsule(model.parse(defaultSample), isInitial ? initScene : 0, isInitial ? initBeat : 0)
+    let capsule: Capsule
+    try {
+      capsule = hash && hash !== '#sample' ? decode(hash) : model.parse(defaultSample)
+    } catch {
+      if (isInitial || showingGuide) {
+        mountCapsule(model.parse(defaultSample), 0, 0, 'invalid')
+      } else {
+        showToast('链接不完整或已损坏，已保留当前内容。', { sticky: true })
+      }
+      return
+    }
+    mountCapsule(capsule, isInitial ? initScene : 0, isInitial ? initBeat : 0)
   }
 
-  window.addEventListener('hashchange', () => loadFromHashOrSample(false))
-  loadFromHashOrSample(true)
-  if (params.get('auto') === '1') startAuto()
+  window.addEventListener('hashchange', () => loadFromLocation(false))
+  loadFromLocation(true)
+  if (!showingGuide && params.get('auto') === '1') startAuto()
 
   return {
     shell,
     stage,
     goTo(index: number, beat = 0) {
+      if (showingGuide) return mountCapsule(currentCapsule, index, beat)
       stopAuto()
       showScene(index, beat)
     },

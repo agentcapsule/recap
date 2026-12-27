@@ -54,7 +54,10 @@ export class OpeningScene implements SceneController {
   private levitating = false
   private waitingForCapClick = false
 
-  constructor(private readonly ctx: SceneContext) {
+  constructor(
+    private readonly ctx: SceneContext,
+    guide?: { invalid: boolean; triggerImport(): void },
+  ) {
     const { capsule } = ctx
     this.yearText = String(capsule.year)
     this.activeDays = getActiveDays(capsule)
@@ -62,6 +65,7 @@ export class OpeningScene implements SceneController {
 
     const sec = document.createElement('section')
     sec.className = 'scene surface-obs scene-opening'
+    sec.classList.toggle('entry-guide', !!guide)
     sec.dataset.atmo = 'obs'
     sec.id = this.id
 
@@ -164,6 +168,23 @@ export class OpeningScene implements SceneController {
     this.s1Foot = sec.querySelector('.chrome-foot') as HTMLElement
     this.traceLen = this.tracePath.getTotalLength()
 
+    if (guide) {
+      this.heroAnchor.setAttribute('aria-label', '导入年度胶囊 JSON 文件')
+      this.titleBlock.innerHTML = `
+        <h1 class="s1-main-title">打开你的年度胶囊</h1>
+        <p class="entry-description">${guide.invalid
+          ? '这条链接不完整或已损坏。<br>完整链接包含 <code>#v2:</code> 和后面的全部内容。'
+          : '个人回顾需要完整的专属链接<br>（含 <code>#v2:</code> 后的内容）或本地 JSON 文件。'
+        }</p>
+        <div class="entry-actions">
+          <button class="pill-btn pill-primary" type="button">导入 JSON</button>
+          <a class="pill-btn pill-ghost" href="#sample">查看示例</a>
+        </div>
+        <a class="entry-help" href="https://github.com/agentcapsule/recap#从聊天生成内容" target="_blank" rel="noopener noreferrer">如何生成自己的年度胶囊？</a>
+      `
+      this.titleBlock.querySelector('button')!.onclick = guide.triggerImport
+    }
+
     this.chat = new ChatEngine(
       {
         topbar: sec.querySelector('.chat-topbar') as HTMLElement,
@@ -184,7 +205,8 @@ export class OpeningScene implements SceneController {
     })
     const activate = () => {
       if (!this.waitingForCapClick) return
-      this.beginUnsealTransition()
+      if (guide) guide.triggerImport()
+      else this.beginUnsealTransition()
     }
     this.heroAnchor.addEventListener('click', activate)
     this.heroAnchor.addEventListener('keydown', (e) => {

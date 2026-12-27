@@ -327,6 +327,7 @@ html,body{
 
 /* ================= IN-STAGE MODALS (DIRECTORY & POSTER) ================= */
 .stage-modal{
+  visibility:hidden;
   position:absolute;
   inset:0;
   z-index:86;
@@ -338,6 +339,7 @@ html,body{
   transition:opacity .28s var(--ease);
 }
 .stage-modal.open{
+  visibility:visible;
   opacity:1;
   pointer-events:auto;
 }
@@ -434,6 +436,7 @@ html,body{
 
 /* Error / Info Toast inside Stage */
 .stage-toast{
+  visibility:hidden;
   position:absolute;
   left:calc(16px + var(--stage-sal));
   right:calc(16px + var(--stage-sar));
@@ -455,9 +458,8 @@ html,body{
   pointer-events:none;
   transition:opacity .25s ease,transform .25s var(--ease);
 }
-.stage-toast.show{opacity:1;transform:none;pointer-events:auto}
+.stage-toast.show{visibility:visible;opacity:1;transform:none;pointer-events:auto}
 .stage-toast span{flex:1}
-.toast-action,
 .toast-close{
   appearance:none;
   border:1px solid rgba(255,255,255,.15);
