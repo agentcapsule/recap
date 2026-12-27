@@ -2,6 +2,16 @@ import type { CapsuleStyle } from '../config/theme'
 import { getPeakHours, getPeakMonths, type Capsule } from '../model'
 import { setupHiDpiCanvas } from './capsule-hero'
 
+// Read the same six-digit colors as the animated scene, once per chart render.
+function chartColors(canvas: HTMLCanvasElement, style: CapsuleStyle): [string, string] {
+  if (style !== 'signal') return ['#f2f6ff', '#9bacbd']
+  const colors = getComputedStyle(canvas)
+  return [
+    colors.getPropertyValue('--prism').trim() || '#f2f6ff',
+    colors.getPropertyValue('--glint').trim() || '#9bacbd',
+  ]
+}
+
 /**
  * P02 · Dynamic 12-Month Optical Capsule Vials
  * Distinguishes unobserved months (null -> faint dashed capsule outline),
@@ -20,6 +30,7 @@ export function animateMonthlyVials(
   const start = performance.now()
   const baseY = H - 24
   const isSig = style === 'signal'
+  const [primary, secondary] = chartColors(canvas, style)
   const peaks = new Set(getPeakMonths(monthDays))
   const maxV = Math.max(1, ...monthDays.map((v) => v ?? 0))
 
@@ -35,7 +46,7 @@ export function animateMonthlyVials(
     peaks.forEach((m) => {
       const peakX = padX + (m - 1) * step + step / 2
       const halo = g.createRadialGradient(peakX, baseY - 82, 6, peakX, baseY - 82, 92)
-      halo.addColorStop(0, isSig ? 'rgba(140,240,213,0.18)' : 'rgba(255,255,255,0.13)')
+      halo.addColorStop(0, isSig ? primary + '2e' : 'rgba(255,255,255,0.13)')
       halo.addColorStop(1, 'rgba(255,255,255,0)')
       g.fillStyle = halo
       g.fillRect(0, 0, W, H)
@@ -102,7 +113,7 @@ export function animateMonthlyVials(
         0,
         isPeak
           ? isSig
-            ? 'rgba(140,240,213,0.24)'
+            ? primary + '3d'
             : 'rgba(255,255,255,0.22)'
           : 'rgba(255,255,255,0.08)',
       )
@@ -119,8 +130,8 @@ export function animateMonthlyVials(
       const gr = g.createLinearGradient(x, y, x, y + h)
       if (isPeak) {
         if (isSig) {
-          gr.addColorStop(0, '#A5F7DF')
-          gr.addColorStop(1, '#2D9E88')
+          gr.addColorStop(0, primary)
+          gr.addColorStop(1, secondary + 'a8')
         } else {
           gr.addColorStop(0, '#FFFFFF')
           gr.addColorStop(0.55, 'rgba(235,240,248,0.84)')
@@ -149,14 +160,14 @@ export function animateMonthlyVials(
       g.beginPath()
       g.roundRect(x, y, colW, h, colW / 2)
       g.lineWidth = isPeak ? 1.1 : 0.8
-      g.strokeStyle = isPeak ? (isSig ? '#B8FBE8' : '#FFFFFF') : 'rgba(255,255,255,0.34)'
+      g.strokeStyle = isPeak ? (isSig ? primary : '#FFFFFF') : 'rgba(255,255,255,0.34)'
       g.stroke()
 
       // Peak day count label
       if (isPeak && ease > 0.7) {
         g.save()
         g.globalAlpha = (ease - 0.7) / 0.3
-        g.fillStyle = isSig ? '#8CF0D5' : '#FFFFFF'
+        g.fillStyle = isSig ? primary : '#FFFFFF'
         g.font = '500 10px "Hiragino Sans GB","PingFang SC",sans-serif'
         g.textAlign = 'center'
         g.fillText(`${val}天`, x + colW / 2, y - 8)
@@ -169,134 +180,177 @@ export function animateMonthlyVials(
   onRaf(requestAnimationFrame(frame))
 }
 
-/**
- * P04 · 24-Hour Optical Radial Clock Dial
- * 00:00 at top, clockwise to 23:00; highlights peak hour(s) and 00:00–05:00 midnight arc.
- */
-export function animateClockDial(
-  canvas: HTMLCanvasElement,
-  hours: readonly number[],
-  nightDays: number,
-  style: CapsuleStyle,
-  reduced: boolean,
-  onRaf: (id: number) => void,
-): void {
-  const S = Math.max(148, Math.round(canvas.clientWidth || 256))
-  const k = S / 256
-  const W = S
-  const H = S
-  const g = setupHiDpiCanvas(canvas, W, H)
-  const cx = W / 2
-  const cy = H / 2
-  const innerR = 54 * k
-  const maxBar = 46 * k
-  const isSig = style === 'signal'
-  const peaks = new Set(getPeakHours(hours))
-  const maxV = Math.max(1, ...hours)
-  const start = performance.now()
+const turn = 2 * Math.PI
+const hourAngle = turn / 24
 
-  function frame(now: number): void {
-    const elapsed = reduced ? 2000 : now - start
-    const progress = Math.min(1, elapsed / 1150)
-    const ease = 1 - Math.pow(1 - progress, 3)
-    g.clearRect(0, 0, W, H)
+export function clockHourAt(x: number, y: number): number | null {
+  const distance = Math.hypot(x, y)
+  if (distance < .35 || distance > 1.04) return null
+  return (Math.round(Math.atan2(x, -y) / hourAngle) + 24) % 24
+}
 
-    // Subtle midnight glow (00:00 -> 05:00 arc) when night activity exists
-    if (nightDays > 0) {
-      const a0 = -Math.PI / 2 - (Math.PI / 24)
-      const a1 = -Math.PI / 2 + (5 / 24) * Math.PI * 2 - (Math.PI / 24)
-      g.save()
-      g.beginPath()
-      g.arc(cx, cy, innerR + 18 * k, a0, a1)
-      g.strokeStyle = `rgba(228,118,90,${0.22 * ease})`
-      g.lineWidth = 22 * k
-      g.lineCap = 'round'
-      g.stroke()
-      g.restore()
-    }
+/** The face uses 300 design units regardless of the device pixel ratio. */
+export function drawClockFace(
+  g: CanvasRenderingContext2D, size: number, hours: readonly number[], nightDays: number,
+  colors: readonly [string, string], selected: number, progress: number,
+) {
+  const [ice, violet] = colors
+  const max = Math.max(1, ...hours)
+  const ease = 1 - Math.pow(1 - progress, 3)
+  g.clearRect(0, 0, size, size)
+  g.save()
+  g.translate(size / 2, size / 2)
+  g.scale(size / 300, size / 300)
 
-    // Concentric optical guide rings
-    for (const [r, alpha] of [
-      [innerR - 4 * k, 0.24],
-      [innerR + maxBar * 0.52, 0.08],
-      [innerR + maxBar + 4 * k, 0.12],
-    ] as const) {
-      g.beginPath()
-      g.arc(cx, cy, r, 0, Math.PI * 2)
-      g.lineWidth = r === innerR - 4 * k ? 1 : 0.65
-      g.strokeStyle = `rgba(255,255,255,${alpha})`
-      g.stroke()
-    }
-
-    // 24 radial capsule bars
-    hours.forEach((val, h) => {
-      const angle = -Math.PI / 2 + (h / 24) * Math.PI * 2
-      const delay = h * 24
-      const tRaw = Math.max(0, Math.min(1, (elapsed - delay) / 720))
-      const e = 1 - Math.pow(1 - tRaw, 3)
-      const isPeak = peaks.has(h)
-      const isNight = h < 5
-      const len = val === 0 ? 4 * k : Math.max(8 * k, (val / maxV) * maxBar) * e
-
-      const x0 = cx + Math.cos(angle) * innerR
-      const y0 = cy + Math.sin(angle) * innerR
-      const x1 = cx + Math.cos(angle) * (innerR + len)
-      const y1 = cy + Math.sin(angle) * (innerR + len)
-
-      g.beginPath()
-      g.moveTo(x0, y0)
-      g.lineTo(x1, y1)
-      g.lineCap = 'round'
-      g.lineWidth = (isPeak ? 6 : val === 0 ? 1.5 : 4.2) * Math.max(0.76, k)
-      if (isPeak) {
-        g.strokeStyle = isSig ? '#8CF0D5' : '#FFFFFF'
-      } else if (isNight && val > 0) {
-        g.strokeStyle = 'rgba(236,154,124,0.72)'
-      } else if (val === 0) {
-        g.strokeStyle = 'rgba(255,255,255,0.14)'
-      } else {
-        g.strokeStyle = 'rgba(255,255,255,0.34)'
-      }
-      g.stroke()
-    })
-
-    // Cardinal hour marks (00 / 06 / 12 / 18)
-    g.save()
-    g.font = `500 ${Math.max(8.5, 10 * k).toFixed(1)}px "JetBrains Mono","SF Mono",monospace`
-    g.fillStyle = 'rgba(255,255,255,0.48)'
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    const labelR = innerR + maxBar + 16 * k
-    ;[
-      [0, '00'],
-      [6, '06'],
-      [12, '12'],
-      [18, '18'],
-    ].forEach(([h, txt]) => {
-      const a = -Math.PI / 2 + ((h as number) / 24) * Math.PI * 2
-      g.fillText(txt as string, cx + Math.cos(a) * labelR, cy + Math.sin(a) * labelR)
-    })
-    g.restore()
-
-    // Center summary readout
-    const primaryPeak = [...peaks][0]
-    g.save()
-    g.globalAlpha = ease
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.fillStyle = isSig ? '#A5F7DF' : '#FFFFFF'
-    g.font = `300 ${Math.max(15, 22 * k).toFixed(1)}px "Avenir Next","Helvetica Neue",sans-serif`
-    const peakText = primaryPeak !== undefined ? `${String(primaryPeak).padStart(2, '0')}:00` : '--:--'
-    g.fillText(peakText, cx, cy - 6 * k)
-    g.fillStyle = 'rgba(159,170,184,0.88)'
-    g.font = `400 ${Math.max(9, 10.5 * k).toFixed(1)}px "Hiragino Sans GB","PingFang SC",sans-serif`
-    g.fillText(nightDays > 0 ? `${nightDays} 个深夜` : '夜深常静', cx, cy + 15 * k)
-    g.restore()
-
-    if (progress < 1) onRaf(requestAnimationFrame(frame))
+  function arc(radius: number, color: string | CanvasGradient, width: number, from = 0, to = turn) {
+    g.beginPath()
+    g.arc(0, 0, radius, from, to)
+    g.strokeStyle = color
+    g.lineWidth = width
+    g.stroke()
   }
 
-  onRaf(requestAnimationFrame(frame))
+  const rim = g.createLinearGradient(-110, -110, 110, 110)
+  rim.addColorStop(0, ice + 'bb')
+  rim.addColorStop(.36, violet + '38')
+  rim.addColorStop(.72, ice + '33')
+  rim.addColorStop(1, violet + 'dd')
+  const lens = g.createRadialGradient(0, 0, 34, 0, 0, 132)
+  lens.addColorStop(0, '#090c16')
+  lens.addColorStop(.32, violet + '23')
+  lens.addColorStop(.78, ice + '07')
+  lens.addColorStop(1, '#080d1700')
+  g.fillStyle = lens
+  g.fillRect(-132, -132, 264, 264)
+  arc(128, rim, 1)
+  arc(94, ice + '1e', .85)
+  arc(61, rim, 1.5)
+  arc(55, ice + '33', .8)
+
+  // Quarter-hour graduations and the independently marked midnight sector.
+  for (let i = 0; i < 96; i++) {
+    g.save()
+    g.rotate(i * turn / 96)
+    g.fillStyle = ice + (i % 4 === 0 ? 'b0' : '45')
+    g.fillRect(-.65, -124, 1.3, i % 4 === 0 ? 6 : 2.5)
+    g.restore()
+  }
+  g.lineCap = 'round'
+  if (nightDays) {
+    const start = -Math.PI / 2 - hourAngle / 2
+    arc(115, violet + '42', 6, start, start + hourAngle * 5 * ease)
+    arc(115, violet, 1.65, start, start + hourAngle * 5 * ease)
+  }
+
+  hours.forEach((value, hour) => {
+    const peak = value === max
+    const active = selected === hour
+    const amount = value / max
+    const t = Math.min(1, Math.max(0, (progress * 1.65 - hour * .028) / .98))
+    const length = (value ? 9 + 36 * amount : 3) * (1 - (1 - t) ** 3)
+    g.save()
+    g.rotate(hour * hourAngle)
+    const ink = g.createLinearGradient(0, -68, 0, -68 - length)
+    ink.addColorStop(0, violet)
+    ink.addColorStop(.82, ice)
+    ink.addColorStop(1, active || peak ? '#ffffff' : ice)
+    g.beginPath()
+    g.moveTo(0, -68)
+    g.lineTo(0, -68 - length)
+    g.globalAlpha = active || peak ? 1 : value ? .45 + amount * .48 : .2
+    g.lineWidth = active ? 9 : peak ? 8 : value ? 5.5 : 2.5
+    g.strokeStyle = value || active ? ink : ice
+    if (active || peak) {
+      g.shadowBlur = size * .045
+      g.shadowColor = ice
+    }
+    if (t > 0) g.stroke()
+    g.restore()
+  })
+
+  // A single scan on entry; the active sector stays still while reading.
+  if (progress > 0 && progress < 1) {
+    const sweep = -Math.PI / 2 + turn * progress
+    g.globalAlpha = Math.sin(progress * Math.PI)
+    arc(128, ice, 2.3, sweep - .72, sweep)
+    for (let i = 0; i < 16; i++) {
+      arc(90, ice + '0a', 47, sweep - .046 * i, sweep)
+    }
+  }
+  g.globalAlpha = ease
+  const a = -Math.PI / 2 + selected * hourAngle
+  arc(128, ice, 3, a - .085, a + .085)
+  arc(61, ice, 2.5, a - .13, a + .13)
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.font = '500 12px "Space Grotesk",monospace'
+  for (let i = 0; i < 24; i += 3) {
+    g.fillStyle = i % 6 === 0 ? '#eff5ff' : ice + 'c0'
+    g.fillText(String(i).padStart(2, '0'), Math.sin(i * hourAngle) * 140, -Math.cos(i * hourAngle) * 140)
+  }
+  g.fillStyle = '#f4f7ff'
+  g.font = '600 27px "Space Grotesk",monospace'
+  g.fillText(String(selected).padStart(2, '0') + ':00', 0, -8, 92)
+  g.font = '500 13px "PingFang SC",sans-serif'
+  g.fillStyle = ice
+  g.fillText(hours[selected].toLocaleString('zh-CN') + ' 条消息', 0, 16, 84)
+  g.restore()
+}
+
+export function createClockDial(
+  canvas: HTMLCanvasElement, hours: readonly number[], nightDays: number, onRaf: (id: number) => void,
+) {
+  const peak = getPeakHours(hours)[0] ?? 0
+  let selected = peak
+  let redraw: (() => void) | undefined
+  canvas.tabIndex = 0
+  canvas.setAttribute('role', 'slider')
+  canvas.setAttribute('aria-label', '每小时消息数')
+  canvas.setAttribute('aria-valuemin', '0')
+  canvas.setAttribute('aria-valuemax', '23')
+
+  function select(hour: number) {
+    selected = hour
+    canvas.setAttribute('aria-valuenow', String(hour))
+    canvas.setAttribute('aria-valuetext', hour + ' 点至 ' + (hour + 1) + ' 点，' + hours[hour] + ' 条消息')
+    redraw?.()
+  }
+  function pick(event: MouseEvent) {
+    const r = canvas.getBoundingClientRect()
+    const hour = clockHourAt(2 * (event.clientX - r.left) / r.width - 1, 2 * (event.clientY - r.top) / r.height - 1)
+    if (hour !== null && hour !== selected) select(hour)
+  }
+  canvas.onpointermove = e => { if (e.pointerType === 'mouse') pick(e) }
+  canvas.onclick = pick
+  canvas.onpointerleave = e => { if (e.pointerType === 'mouse') select(peak) }
+  canvas.onblur = () => select(peak)
+  canvas.onkeydown = e => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') select(Math.max(0, selected - 1))
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') select(Math.min(23, selected + 1))
+    else if (e.key === 'Home') select(0)
+    else if (e.key === 'End') select(23)
+    else return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  return (style: CapsuleStyle, reduced: boolean) => {
+    const size = Math.max(148, Math.round(canvas.clientWidth || 244))
+    const g = setupHiDpiCanvas(canvas, size, size)
+    const colors = chartColors(canvas, style)
+    const start = performance.now()
+    let progress = reduced ? 1 : 0
+    const draw = () => drawClockFace(g, size, hours, nightDays, colors, selected, progress)
+    redraw = draw
+    select(peak)
+    function next(now: number) {
+      if (redraw !== draw) return
+      progress = Math.min(1, Math.max(0, (now - start) / 1350))
+      draw()
+      if (progress < 1) onRaf(requestAnimationFrame(next))
+    }
+    if (!reduced) onRaf(requestAnimationFrame(next))
+  }
 }
 
 /**
@@ -316,27 +370,19 @@ export function animateSeasonsSpectrum(
   const H = topPad + series.length * rowH + 22
   const g = setupHiDpiCanvas(canvas, W, H)
   const start = performance.now()
-  const isSig = style === 'signal'
-
   const padL = 8
   const padR = 8
   const colW = (W - padL - padR) / 12
   const firstM = observed ? Number(observed.first.slice(5, 7)) : 1
   const lastM = observed ? Number(observed.last.slice(5, 7)) : 12
 
-  const palette = isSig
-    ? [
-        { fill: 'rgba(140,240,213,0.82)', rim: '#B8FBE8', glow: 'rgba(140,240,213,0.16)' },
-        { fill: 'rgba(255,255,255,0.72)', rim: '#FFFFFF', glow: 'rgba(255,255,255,0.12)' },
-        { fill: 'rgba(228,142,114,0.78)', rim: '#F7B49E', glow: 'rgba(228,142,114,0.14)' },
-        { fill: 'rgba(176,196,228,0.68)', rim: '#D7E5FC', glow: 'rgba(176,196,228,0.12)' },
-      ]
-    : [
-        { fill: 'rgba(255,255,255,0.84)', rim: '#FFFFFF', glow: 'rgba(255,255,255,0.14)' },
-        { fill: 'rgba(198,212,232,0.62)', rim: 'rgba(232,240,252,0.88)', glow: 'rgba(200,216,238,0.10)' },
-        { fill: 'rgba(228,142,114,0.76)', rim: '#F7B49E', glow: 'rgba(228,142,114,0.14)' },
-        { fill: 'rgba(148,162,186,0.52)', rim: 'rgba(200,210,226,0.76)', glow: 'rgba(148,162,186,0.08)' },
-      ]
+  const [primary, secondary] = chartColors(canvas, style)
+  const palette = [
+    { fill: primary + 'd4', rim: primary, glow: primary + '2a' },
+    { fill: secondary + 'cc', rim: secondary, glow: secondary + '22' },
+    { fill: primary + '7a', rim: primary, glow: primary + '14' },
+    { fill: secondary + '76', rim: secondary, glow: secondary + '12' },
+  ]
 
   function frame(now: number): void {
     const elapsed = reduced ? 2000 : now - start
@@ -480,7 +526,8 @@ export function renderAmbientCapsule(
   const cx = W / 2
   const cy = H / 2
   const isSig = style === 'signal'
-  const accent = isSig ? 'rgba(140,240,213,0.62)' : 'rgba(255,255,255,0.52)'
+  const [primary] = chartColors(canvas, style)
+  const accent = isSig ? primary + '9e' : 'rgba(255,255,255,0.52)'
   const soft = 'rgba(255,255,255,0.16)'
 
   g.save()
@@ -551,7 +598,7 @@ export function renderAmbientCapsule(
     g.roundRect(10, -r, 34, r * 2, [3, r, r, 3])
     g.stroke()
     const glow = g.createRadialGradient(0, 0, 1, 0, 0, 20)
-    glow.addColorStop(0, isSig ? 'rgba(140,240,213,0.45)' : 'rgba(248,226,192,0.42)')
+    glow.addColorStop(0, isSig ? primary + '73' : 'rgba(248,226,192,0.42)')
     glow.addColorStop(1, 'rgba(248,226,192,0)')
     g.fillStyle = glow
     g.beginPath()
@@ -562,14 +609,15 @@ export function renderAmbientCapsule(
   g.restore()
 }
 
-export function renderEndCapRings(canvas: HTMLCanvasElement): void {
+export function renderEndCapRings(canvas: HTMLCanvasElement, style: CapsuleStyle): void {
   const g = setupHiDpiCanvas(canvas, 136, 136)
+  const rim = style === 'signal' ? chartColors(canvas, style)[0] : '#ffeed6'
   g.clearRect(0, 0, 136, 136)
   for (let i = 0; i < 6; i++) {
     g.beginPath()
     g.arc(68, 68, 44 - i * 6.4, 0, Math.PI * 2)
     g.lineWidth = i === 0 ? 1.25 : 0.65
-    g.strokeStyle = `rgba(255,238,214,${i === 0 ? 0.42 : 0.15})`
+    g.strokeStyle = rim + (i === 0 ? '6b' : '26')
     g.stroke()
   }
 }

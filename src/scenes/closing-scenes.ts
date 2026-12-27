@@ -373,8 +373,6 @@ export function createSealScene(
 
     posterImg.src = url
     posterImg.alt = `${capsule.year} 年度胶囊 · ${slide.label}`
-    posterFrame.classList.toggle('is-light-card', slide.light)
-    sec.classList.toggle('seal-light-card', slide.light)
     dotEls.forEach((d, i) => d.classList.toggle('on', i === idx))
   }
 
@@ -574,7 +572,7 @@ export function createSealScene(
       thought.reset()
       quoteEl.innerHTML = ''
       ceremony.classList.remove('dismissed')
-      sec.classList.remove('seal-gallery-open', 'seal-light-card')
+      sec.classList.remove('seal-gallery-open')
       capAnchor.classList.remove('revealed', 'clickable', 'pressing')
       tapHint.classList.remove('show')
       gallery.classList.remove('open')

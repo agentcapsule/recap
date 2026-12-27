@@ -68,7 +68,20 @@ try {
     )
     assert.equal(overflow, false, `horizontal overflow on scene ${idx}`)
     const chapter = capsule.chapters[idx - 1]
-    if (chapter?.type === 'portrait') {
+    if (chapter?.type === 'clock') {
+      const dial = page.locator('.scene.active .clock-dial-wrap.show canvas')
+      await dial.waitFor()
+      const peak = chapter.hours.indexOf(Math.max(...chapter.hours))
+      assert.equal(await dial.getAttribute('aria-valuenow'), String(peak))
+      const bounds = await dial.boundingBox()
+      assert.ok(bounds)
+      await dial.click({ position: { x: bounds.width * .8, y: bounds.height * .5 } })
+      assert.equal(await dial.getAttribute('aria-valuenow'), '6')
+      await dial.press('Home')
+      assert.equal(await dial.getAttribute('aria-valuenow'), '0')
+      await dial.press('ArrowRight')
+      assert.equal(await dial.getAttribute('aria-valuenow'), '1')
+    } else if (chapter?.type === 'portrait') {
       const scene = page.locator('.scene.active')
       const buttons = scene.locator('.portrait-tag')
       const evidence = scene.locator('.portrait-evidence')
@@ -109,11 +122,24 @@ try {
   assert.equal(await page.locator('.seal-slide-label').count(), 0, 'top slide label should be removed')
   const firstSrc = await page.locator('#sealPosterImg').getAttribute('src')
   assert.ok(firstSrc?.startsWith('data:image/png;base64,'), 'first poster slide should render PNG')
-  await page.locator('.poster-nav-btn.next').click()
-  await page.waitForTimeout(260)
-  const secondSrc = await page.locator('#sealPosterImg').getAttribute('src')
-  assert.ok(secondSrc?.startsWith('data:image/png;base64,'), 'second poster slide should render PNG')
-  assert.notEqual(firstSrc, secondSrc, 'switching poster slide should update rendered image')
+
+  // Check the rendered paper, including the first overview and the excerpts.
+  for (let i = 0; i < 2 + (capsule.posters?.length ?? 0); i++) {
+    const [min, max, alpha] = await page.locator('#sealPosterImg').evaluate(async el => {
+      const img = el as HTMLImageElement
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 1
+      const g = canvas.getContext('2d')!
+      g.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1)
+      const [r, gValue, b, a] = g.getImageData(0, 0, 1, 1).data
+      return [Math.min(r, gValue, b), Math.max(r, gValue, b), a]
+    })
+    assert.equal(alpha, 255)
+    assert.ok(i % 2 === 0 ? max < 80 : min > 180, 'wrong paper for poster ' + i)
+    await page.locator('.poster-nav-btn.next').click()
+    await page.waitForTimeout(400)
+  }
 
   // Verify clicking Save on Desktop invokes direct PNG download immediately
   const downloadPromise = page.waitForEvent('download')
@@ -167,7 +193,50 @@ try {
   await page.setViewportSize({ width: 1320, height: 900 })
   await page.goto(base + '?scene=0&beat=1' + hash)
   assert.equal(await page.locator('#rail').count(), 0)
+  await page.locator('#s1TitleBlock.show').waitFor()
+  const field = page.locator('#signalField')
+  await field.waitFor()
+  const stage = page.locator('#stage')
+  const frame = await stage.boundingBox()
+  assert.ok(frame && frame.width <= 390 && frame.height <= 844)
+  assert.ok(Math.abs(frame.x + frame.width / 2 - 660) < 1)
+  assert.deepEqual(await field.boundingBox(), frame)
+  assert.notEqual(await stage.evaluate(el => getComputedStyle(el).boxShadow), 'none')
+  const tint = () => page.locator('#appShell').evaluate(el => el.style.getPropertyValue('--prism'))
+  const coverTint = await tint()
+  assert.ok(coverTint)
+  const pixels = () => field.evaluate((el) => {
+    const c = el as HTMLCanvasElement
+    const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data
+    let sum = 0
+    for (let i = 3; i < data.length; i += 4) sum += data[i]
+    return sum
+  })
+  await page.waitForFunction(() => {
+    const c = document.querySelector<HTMLCanvasElement>('#signalField')!
+    return c.width === Math.round(c.clientWidth * Math.min(devicePixelRatio, 2))
+  })
+  const before = await pixels()
+  assert.ok(before > 0)
+  await page.mouse.move(frame.x + frame.width * .76, frame.y + frame.height * .28)
+  await page.waitForTimeout(260)
+  assert.notEqual(await pixels(), before)
+  await page.mouse.move(30, 40)
+  await page.waitForTimeout(800)
   await page.screenshot({ path: 'test-results/desktop-pure-stage.png' })
+  await page.keyboard.press('ArrowRight')
+  await page.locator('#s-ch-1.active').waitFor()
+  assert.notEqual(await tint(), coverTint)
+  await page.locator('#s-ch-1 .chrome-idx-btn').click()
+  await page.locator('#dirDrawer.open').waitFor()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('ArrowLeft')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('#s1TitleBlock.show').waitFor()
+  await page.waitForTimeout(900)
+  assert.deepEqual(await field.boundingBox(), await stage.boundingBox())
+  assert.ok(await pixels() > 0)
+  await page.screenshot({ path: 'test-results/signal-mobile.png' })
 
   assert.deepEqual(errors, [])
   console.log(

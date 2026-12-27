@@ -2,6 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { gunzipSync } from 'node:zlib'
 import sample from '../examples/sample.json'
+import { portraitPalette } from '../src/visuals/signal-field'
+import { clockHourAt } from '../src/visuals/capsule-charts'
+import { buildPosterSlides } from '../src/visuals/poster'
 import {
   model,
   parseJson,
@@ -52,6 +55,36 @@ test('derived helpers compute peak months, peak hours, active days and defaults'
   assert.equal(getActiveDays(anon), null)
   assert.equal(getRecipientName(anon), '你')
   assert.equal(getLetterSalutation(anon), '你，')
+})
+
+test('portrait palettes follow the four personality groups with a neutral fallback', () => {
+  const groups = [
+    ['#d7b3ff', 'INTJ INTP ENTJ ENTP'],
+    ['#92f3bc', 'INFJ INFP ENFJ ENFP'],
+    ['#9dd8ff', 'ISTJ ISFJ ESTJ ESFJ'],
+    ['#ffe187', 'ISTP ISFP ESTP ESFP'],
+  ]
+  for (const [color, guesses] of groups) {
+    for (const guess of guesses.split(' ')) assert.equal(portraitPalette(guess)[0], color)
+  }
+  assert.equal(portraitPalette()[0], '#ffcd93')
+})
+
+test('dial reads midnight at the top and progresses clockwise through all 24 hours', () => {
+  for (let hour = 0; hour < 24; hour++) {
+    const a = hour * Math.PI / 12
+    assert.equal(clockHourAt(.7 * Math.sin(a), -.7 * Math.cos(a)), hour)
+  }
+  assert.equal(clockHourAt(0, 0), null)
+  assert.equal(clockHourAt(1, 1), null)
+})
+
+test('the gallery alternates dark and light editions with one slide per excerpt', () => {
+  const slides = buildPosterSlides(model.parse(sample))
+  assert.deepEqual(slides.slice(0, 2).map(s => s.filenameSlug), ['overview-dark', 'overview-light'])
+  assert.deepEqual(slides.slice(2).map(s => s.text), sample.posters)
+  slides.forEach((slide, i) => assert.equal(slide.edition, i % 2 === 0 ? 'dark' : 'light'))
+  assert.equal(new Set(slides.map(s => s.filenameSlug)).size, slides.length)
 })
 
 test('portrait has distinct adjectives and a separate, optional MBTI guess', () => {

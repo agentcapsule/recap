@@ -2,6 +2,7 @@ import './styles/tokens.css'
 import './styles/layout.css'
 import './styles/chat.css'
 import './styles/scenes.css'
+import './styles/signal.css'
 
 import { createCapsuleApp } from './app'
 

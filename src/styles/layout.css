@@ -223,8 +223,8 @@ html,body{
 .surface-letter .foot-brand-en{color:#E4DDD1}
 .surface-letter .foot-brand-cn{color:#7F786D}
 
-.stage.cap-signal .foot-brand-en{color:#D4F7EC}
-.stage.cap-signal .foot-brand-cn{color:#759690}
+.stage.cap-signal .foot-brand-en{color:color-mix(in srgb,var(--accent-signal) 35%,white)}
+.stage.cap-signal .foot-brand-cn{color:color-mix(in srgb,var(--accent-signal) 40%,#758292)}
 
 /* One-Time Whisper Swipe-Up Cue (Tucked cleanly in lower darkroom shelf below footer) */
 .swipe-cue{

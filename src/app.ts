@@ -15,6 +15,7 @@ import {
 import { createChapterScene } from './scenes/chapter-scenes'
 import { createLetterScene, createSealScene } from './scenes/closing-scenes'
 import { OpeningScene } from './scenes/opening-scene'
+import { createSignalField } from './visuals/signal-field'
 import type { SceneContext, SceneController } from './scenes/types'
 
 export interface AppSceneSummary {
@@ -91,6 +92,7 @@ export function createCapsuleApp(): CapsuleApp {
   )
 
   themeStore.attach(stage)
+  const signal = createSignalField(document.getElementById('signalField') as HTMLCanvasElement, stage, shell)
 
   let currentCapsule: Capsule = model.parse(defaultSample)
   let controllers: SceneController[] = []
@@ -271,6 +273,9 @@ export function createCapsuleApp(): CapsuleApp {
     cur = Math.max(0, Math.min(controllers.length - 1, idx))
     if (cur === 0) activeBeat = s1Beat
     transitions.activateScene(cur, keepChatBackdrop)
+    const chapter = currentCapsule.chapters[cur - 1]
+    const guess = chapter?.type === 'portrait' ? chapter.mbti?.guess : undefined
+    signal.setScene(controllers[cur].kind, cur === 0 && s1Beat < 2, guess)
     dirBtns.forEach((b, i) => b.classList.toggle('on', i === cur))
     controllers[cur].play(s1Beat)
     runProgress(cur)
@@ -307,6 +312,7 @@ export function createCapsuleApp(): CapsuleApp {
       isAutoDemo: () => autoDemo,
       onBeatChange: (b) => {
         activeBeat = b
+        if (cur === 0) signal.setScene('opening', b < 2)
         emit()
       },
       onRequestScene: (idx, opts) => showScene(idx, 0, opts?.keepChatBackdrop ?? false),
@@ -355,6 +361,7 @@ export function createCapsuleApp(): CapsuleApp {
   }
 
   themeStore.subscribe(() => {
+    signal.refresh()
     controllers[cur]?.refreshTheme?.()
   })
 

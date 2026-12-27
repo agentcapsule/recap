@@ -175,12 +175,12 @@
   0%{
     opacity:0;
     color:#D7FFF3;
-    text-shadow:0 0 12px rgba(140,240,213,.42);
+    text-shadow:0 0 12px color-mix(in srgb,var(--accent-signal) 42%,transparent);
   }
   44%{
     opacity:.94;
     color:#F2FFFB;
-    text-shadow:0 0 5px rgba(140,240,213,.16);
+    text-shadow:0 0 5px color-mix(in srgb,var(--accent-signal) 16%,transparent);
   }
   100%{
     opacity:1;
@@ -226,7 +226,7 @@
 }
 .stage.cap-signal .stream-cursor{
   background:var(--accent-signal);
-  box-shadow:0 0 9px rgba(140,240,213,.52);
+  box-shadow:0 0 9px color-mix(in srgb,var(--accent-signal) 52%,transparent);
 }
 .stream-cursor.done{
   opacity:0;

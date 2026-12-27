@@ -246,7 +246,7 @@ export class OpeningScene implements SceneController {
         phase: this.capPhase,
         hoverBoost: this.hoverVal,
       })
-      this.ctx.sched.trackRaf(requestAnimationFrame(render))
+      requestAnimationFrame(render)
     }
     this.ctx.sched.trackRaf(requestAnimationFrame(render))
   }
@@ -526,7 +526,7 @@ export class OpeningScene implements SceneController {
     if (startBeat === 0) {
       this.ctx.onBeatChange(0)
       this.ctx.sched.later(() => {
-        this.animateLineOrbit(1750, () => {
+        this.animateLineOrbit(themeStore.get().capsuleStyle === 'signal' ? 850 : 1750, () => {
           this.heroCanvas.classList.add('revealed')
           this.startCapsuleLevitation()
           this.ctx.sched.later(() => this.traceSvg.classList.add('fade'), 360)

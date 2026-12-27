@@ -14,13 +14,41 @@ import {
 import { drawHeroCapsule } from './capsule-hero'
 
 export interface PosterSlide {
-  kind: 'overview-dark' | 'overview-light' | 'quote'
-  light: boolean
+  kind: 'overview' | 'quote'
+  edition: 'dark' | 'light'
   text: string
   label: string
   indexNum?: number
   totalQuotes?: number
   filenameSlug: string
+}
+
+// The two editions share the same geometry, typography and glass capsule.
+function posterColors(edition: PosterSlide['edition'], style: CapsuleStyle) {
+  const signal = style === 'signal'
+  return edition === 'light' ? {
+    paper: ['#FBFEFD', '#EDF4F3', '#E1EBED'],
+    inkHi: '#12232B', inkMid: '#374F58', inkSoft: '#506871', line: '#162F39',
+    accent: signal ? '#076E62' : '#2B4857',
+  } : {
+    paper: ['#11151F', '#0A0C12', '#06070B'],
+    inkHi: '#F8FAFF', inkMid: '#AAB4C6', inkSoft: '#8996A9', line: '#FFFFFF',
+    accent: signal ? '#8CF0D5' : '#F8FAFF',
+  }
+}
+
+type PosterColors = ReturnType<typeof posterColors>
+
+function drawPosterCapsule(
+  g: CanvasRenderingContext2D, cx: number, cy: number, scale: number,
+  year: number, style: CapsuleStyle, edition: PosterSlide['edition'],
+) {
+  drawHeroCapsule(g, {
+    cx, cy, scale, style, angleDeg: -24, gap: 0, phase: 0.2,
+    showYear: true, yearText: String(year),
+    lightSurface: edition === 'light',
+    shadowAlpha: edition === 'light' ? .46 : 1,
+  })
 }
 
 const FONT_DISPLAY = '"Space Grotesk","Avenir Next","Helvetica Neue",sans-serif'
@@ -32,24 +60,24 @@ export function buildPosterSlides(capsule: Capsule): PosterSlide[] {
   const quotes = capsule.posters ?? []
   const slides: PosterSlide[] = [
     {
-      kind: 'overview-dark',
-      light: false,
+      kind: 'overview',
+      edition: 'dark',
       text: title,
       label: '年度全景 · 暗室',
       filenameSlug: 'overview-dark',
     },
     {
-      kind: 'overview-light',
-      light: true,
+      kind: 'overview',
+      edition: 'light',
       text: title,
-      label: '年度全景 · 纸白',
+      label: '年度全景 · 晨光',
       filenameSlug: 'overview-light',
     },
   ]
   quotes.forEach((quote, idx) => {
     slides.push({
       kind: 'quote',
-      light: idx % 2 === 1,
+      edition: idx % 2 === 1 ? 'light' : 'dark',
       text: quote,
       label: `年度摘录 ${idx + 1}`,
       indexNum: idx + 1,
@@ -177,81 +205,49 @@ function drawTruncatedText(
 
 /**
  * Draws a precision Swiss-optical canvas substrate:
- * velvety darkroom obsidian or archival warm cotton paper, ambient lighting,
+ * a glass surface, ambient lighting,
  * subtle tilted orbital arcs, and crisp L-shaped print registration corners.
  */
 function drawPosterSubstrate(
   g: CanvasRenderingContext2D,
   W: number,
   H: number,
-  light: boolean,
-  isSig: boolean,
+  { paper, line, accent }: PosterColors,
   variant: 'overview' | 'quote',
 ): void {
-  if (light) {
-    const bg = g.createLinearGradient(0, 0, W * 0.25, H)
-    bg.addColorStop(0, '#F7F3EA')
-    bg.addColorStop(0.55, '#F1ECE0')
-    bg.addColorStop(1, '#E7E0D0')
-    g.fillStyle = bg
-    g.fillRect(0, 0, W, H)
+  const bg = g.createLinearGradient(0, 0, W * 0.22, H)
+  bg.addColorStop(0, paper[0])
+  bg.addColorStop(0.52, paper[1])
+  bg.addColorStop(1, paper[2])
+  g.fillStyle = bg
+  g.fillRect(0, 0, W, H)
 
-    const glow = g.createRadialGradient(
-      variant === 'overview' ? W * 0.78 : W * 0.5,
-      variant === 'overview' ? H * 0.19 : H * 0.29,
-      20,
-      variant === 'overview' ? W * 0.78 : W * 0.5,
-      variant === 'overview' ? H * 0.22 : H * 0.31,
-      620,
-    )
-    glow.addColorStop(0, 'rgba(255,253,248,0.84)')
-    glow.addColorStop(0.55, 'rgba(255,250,242,0.22)')
-    glow.addColorStop(1, 'rgba(255,250,242,0)')
-    g.fillStyle = glow
-    g.fillRect(0, 0, W, H)
+  const glow = g.createRadialGradient(
+    variant === 'overview' ? W * 0.78 : W * 0.5,
+    variant === 'overview' ? H * 0.19 : H * 0.28,
+    20,
+    variant === 'overview' ? W * 0.78 : W * 0.5,
+    variant === 'overview' ? H * 0.22 : H * 0.32,
+    620,
+  )
+  glow.addColorStop(0, accent + '20')
+  glow.addColorStop(0.6, accent + '08')
+  glow.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = glow
+  g.fillRect(0, 0, W, H)
 
-    // Delicate paper fiber dots
-    g.fillStyle = 'rgba(28,24,18,0.032)'
-    for (let py = 72; py < H - 72; py += 32) {
-      for (let px = 72; px < W - 72; px += 32) {
-        g.fillRect(px, py, 2, 2)
-      }
-    }
-  } else {
-    const bg = g.createLinearGradient(0, 0, W * 0.22, H)
-    bg.addColorStop(0, '#11151F')
-    bg.addColorStop(0.52, '#0A0C12')
-    bg.addColorStop(1, '#06070B')
-    g.fillStyle = bg
-    g.fillRect(0, 0, W, H)
-
-    const glow = g.createRadialGradient(
-      variant === 'overview' ? W * 0.78 : W * 0.5,
-      variant === 'overview' ? H * 0.19 : H * 0.28,
-      20,
-      variant === 'overview' ? W * 0.78 : W * 0.5,
-      variant === 'overview' ? H * 0.22 : H * 0.32,
-      620,
-    )
-    glow.addColorStop(0, isSig ? 'rgba(140,240,213,0.13)' : 'rgba(230,238,255,0.095)')
-    glow.addColorStop(0.6, isSig ? 'rgba(140,240,213,0.03)' : 'rgba(210,224,250,0.025)')
-    glow.addColorStop(1, 'rgba(255,255,255,0)')
-    g.fillStyle = glow
-    g.fillRect(0, 0, W, H)
-
-    // Subtle darkroom optical dotgrid
-    g.fillStyle = 'rgba(255,255,255,0.028)'
-    for (let py = 72; py < H - 72; py += 32) {
-      for (let px = 72; px < W - 72; px += 32) {
-        g.fillRect(px, py, 2, 2)
-      }
+  // Subtle darkroom optical dotgrid
+  g.fillStyle = line + '07'
+  for (let py = 72; py < H - 72; py += 32) {
+    for (let px = 72; px < W - 72; px += 32) {
+      g.fillRect(px, py, 2, 2)
     }
   }
 
   // Sweeping background architectural orbital arcs (subtle, poetic depth)
   g.save()
-  const arcCol = light ? 'rgba(28,24,18,0.065)' : 'rgba(255,255,255,0.06)'
-  const arcSoft = light ? 'rgba(28,24,18,0.045)' : 'rgba(255,255,255,0.04)'
+  const arcCol = line + '0f'
+  const arcSoft = line + '0a'
   if (variant === 'overview') {
     g.translate(W * 0.78, H * 0.22)
     g.rotate((-24 * Math.PI) / 180)
@@ -290,11 +286,11 @@ function drawPosterSubstrate(
   // Precision outer hairline + corner registration L-ticks
   const m = 42
   const tick = 22
-  g.strokeStyle = light ? 'rgba(24,22,18,0.08)' : 'rgba(255,255,255,0.075)'
+  g.strokeStyle = line + '13'
   g.lineWidth = 1.5
   g.strokeRect(m, m, W - m * 2, H - m * 2)
 
-  g.strokeStyle = light ? 'rgba(24,22,18,0.34)' : 'rgba(255,255,255,0.32)'
+  g.strokeStyle = line + '52'
   g.lineWidth = 2.2
   const corners: Array<[number, number, number, number]> = [
     [m, m, 1, 1],
@@ -319,8 +315,7 @@ function drawCapsuleSealRing(
   cx: number,
   cy: number,
   radius: number,
-  light: boolean,
-  isSig: boolean,
+  { line, accent }: PosterColors,
 ): void {
   g.save()
   g.translate(cx, cy)
@@ -329,7 +324,7 @@ function drawCapsuleSealRing(
   g.beginPath()
   g.arc(0, 0, radius, 0, Math.PI * 2)
   g.lineWidth = 1.3
-  g.strokeStyle = light ? 'rgba(24,22,18,0.14)' : 'rgba(255,255,255,0.13)'
+  g.strokeStyle = line + '21'
   g.stroke()
 
   // Inner dashed calibration ring
@@ -338,16 +333,12 @@ function drawCapsuleSealRing(
   g.beginPath()
   g.arc(0, 0, radius - 14, 0, Math.PI * 2)
   g.lineWidth = 1.1
-  g.strokeStyle = light
-    ? 'rgba(154,108,68,0.36)'
-    : isSig
-      ? 'rgba(140,240,213,0.28)'
-      : 'rgba(255,255,255,0.18)'
+  g.strokeStyle = accent + '47'
   g.stroke()
   g.restore()
 
   // 4 cardinal optical ticks
-  g.strokeStyle = light ? 'rgba(24,22,18,0.38)' : 'rgba(255,255,255,0.34)'
+  g.strokeStyle = line + '57'
   g.lineWidth = 1.5
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2
@@ -356,131 +347,6 @@ function drawCapsuleSealRing(
     g.lineTo(Math.cos(a) * (radius + 7), Math.sin(a) * (radius + 7))
     g.stroke()
   }
-
-  g.restore()
-}
-
-/**
- * Architectural Fine-Ink Capsule Renderer for the Warm Ivory Cotton Paper Edition
- */
-function drawPaperInkCapsule(
-  g: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  scale: number,
-  angleDeg: number,
-  yearText: string,
-): void {
-  const r = 64
-  const body = 72
-
-  const traceHalf = (dir: -1 | 1, inset = 0) => {
-    const rr = Math.max(2, r - inset)
-    const bb = Math.max(0, body - inset * 0.12)
-    g.beginPath()
-    g.moveTo(dir * inset * 0.35, -rr)
-    g.lineTo(dir * bb, -rr)
-    g.arc(dir * bb, 0, rr, -Math.PI / 2, Math.PI / 2, dir < 0)
-    g.lineTo(dir * inset * 0.35, rr)
-    g.closePath()
-  }
-
-  // Soft warm paper contact shadow
-  g.save()
-  g.translate(cx - 4 * scale, cy + 92 * scale)
-  g.scale(1.36, 0.2)
-  const sh = g.createRadialGradient(0, 0, 8, 0, 0, 114 * scale)
-  sh.addColorStop(0, 'rgba(30,24,18,0.18)')
-  sh.addColorStop(0.58, 'rgba(30,24,18,0.06)')
-  sh.addColorStop(1, 'rgba(30,24,18,0)')
-  g.fillStyle = sh
-  g.beginPath()
-  g.arc(0, 0, 114 * scale, 0, Math.PI * 2)
-  g.fill()
-  g.restore()
-
-  g.save()
-  g.translate(cx, cy)
-  g.scale(scale, scale)
-  g.rotate((angleDeg * Math.PI) / 180)
-
-  // Left half: deep obsidian-ink anodized shell
-  g.save()
-  traceHalf(-1)
-  const lGr = g.createLinearGradient(0, -r, 0, r)
-  lGr.addColorStop(0, '#2B2F38')
-  lGr.addColorStop(0.44, '#181B22')
-  lGr.addColorStop(1, '#101218')
-  g.fillStyle = lGr
-  g.fill()
-  g.clip()
-
-  for (let k = 0; k < 11; k++) {
-    g.beginPath()
-    g.ellipse(-6, 0, 126 - k * 9.2, 61 - k * 4.1, 0, 0, Math.PI * 2)
-    g.lineWidth = k % 4 === 0 ? 0.72 : 0.45
-    g.strokeStyle = k % 4 === 0 ? 'rgba(255,248,238,0.18)' : 'rgba(255,248,238,0.07)'
-    g.stroke()
-  }
-  g.font = `500 28px ${FONT_DISPLAY}`
-  g.fillStyle = '#F6F1E7'
-  g.textBaseline = 'middle'
-  drawTrackedText(g, yearText, -66, 2, 3.6, 'center')
-
-  g.beginPath()
-  g.ellipse(-62, -44, 54, 6.5, 0, 0, Math.PI * 2)
-  g.fillStyle = 'rgba(255,255,255,0.14)'
-  g.fill()
-  g.restore()
-
-  traceHalf(-1)
-  g.lineWidth = 1.6
-  g.strokeStyle = 'rgba(18,20,26,0.92)'
-  g.stroke()
-
-  // Right half: frosted crystal over ivory cotton stock
-  g.save()
-  traceHalf(1)
-  const rGr = g.createLinearGradient(0, -r, 0, r)
-  rGr.addColorStop(0, 'rgba(255,255,255,0.86)')
-  rGr.addColorStop(0.54, 'rgba(235,228,216,0.52)')
-  rGr.addColorStop(1, 'rgba(212,202,188,0.58)')
-  g.fillStyle = rGr
-  g.fill()
-  g.clip()
-
-  for (let k = 0; k < 14; k++) {
-    const rx = 11 + k * 8.4
-    const ry = Math.max(10, 60 - 0.0042 * Math.pow(rx - 34, 2))
-    const key = k % 4 === 0
-    g.beginPath()
-    g.ellipse(rx, 0, 14.5, ry, -0.1, Math.PI / 2, (Math.PI * 3) / 2)
-    g.lineWidth = key ? 1.2 : 0.68
-    g.strokeStyle = key ? 'rgba(24,27,34,0.62)' : 'rgba(24,27,34,0.24)'
-    g.stroke()
-  }
-  g.beginPath()
-  g.ellipse(62, -45, 44, 2.8, 0, 0, Math.PI * 2)
-  g.fillStyle = 'rgba(255,255,255,0.9)'
-  g.fill()
-  g.restore()
-
-  traceHalf(1)
-  g.lineWidth = 1.6
-  g.strokeStyle = 'rgba(24,27,34,0.68)'
-  g.stroke()
-
-  // Center collar & calibration ticks
-  g.fillStyle = 'rgba(24,27,34,0.78)'
-  g.fillRect(-1.1, -r, 2.2, r * 2)
-  g.beginPath()
-  g.moveTo(0, -r - 8)
-  g.lineTo(0, -r - 2)
-  g.moveTo(0, r + 2)
-  g.lineTo(0, r + 8)
-  g.lineWidth = 1.2
-  g.strokeStyle = 'rgba(24,27,34,0.44)'
-  g.stroke()
 
   g.restore()
 }
@@ -517,11 +383,9 @@ function drawEditorialHeader(
   W: number,
   padX: number,
   rightText: string,
-  light: boolean,
+  { line, inkHi, inkSoft }: PosterColors,
 ): void {
-  const inkHi = light ? '#16181F' : '#F4F7FC'
-  const inkSoft = light ? '#777167' : '#7D889B'
-  const ruleCol = light ? 'rgba(24,22,18,0.14)' : 'rgba(255,255,255,0.13)'
+  const ruleCol = line + '21'
 
   g.textBaseline = 'top'
   g.font = `600 28px ${FONT_DISPLAY}`
@@ -551,11 +415,9 @@ function drawEditorialFooter(
   H: number,
   padX: number,
   year: number,
-  light: boolean,
+  { line, inkMid, inkSoft }: PosterColors,
 ): void {
-  const inkSoft = light ? '#726C62' : '#7C879A'
-  const inkHi = light ? '#262930' : '#BCC6D8'
-  const ruleCol = light ? 'rgba(24,22,18,0.14)' : 'rgba(255,255,255,0.13)'
+  const ruleCol = line + '21'
 
   g.beginPath()
   g.moveTo(padX, H - 118)
@@ -567,9 +429,9 @@ function drawEditorialFooter(
   g.textBaseline = 'middle'
   const footY = H - 80
 
-  drawTinyCapsuleMark(g, padX + 12, footY, inkHi)
+  drawTinyCapsuleMark(g, padX + 12, footY, inkMid)
   g.font = `600 25px ${FONT_DISPLAY}`
-  g.fillStyle = inkHi
+  g.fillStyle = inkMid
   drawTrackedText(g, `${year} · ${AUTHOR_NAME.toUpperCase()}`, padX + 36, footY + 1, 3.2, 'left')
 
   g.font = `400 25px ${FONT_SERIF}`
@@ -585,8 +447,7 @@ function drawMiniMonthVials(
   y: number,
   w: number,
   h: number,
-  light: boolean,
-  isSig: boolean,
+  { line, accent, inkSoft }: PosterColors,
 ): void {
   const peaks = new Set(getPeakMonths(monthDays))
   const maxV = Math.max(1, ...monthDays.map((v) => v ?? 0))
@@ -594,7 +455,6 @@ function drawMiniMonthVials(
   const barW = Math.min(28, step * 0.44)
   const baseY = y + h - 38
   const maxBarH = h - 78
-  const accent = light ? '#9A6842' : isSig ? '#8CF0D5' : '#FFFFFF'
 
   // Subtle horizontal reference gridline at 50%
   g.save()
@@ -603,7 +463,7 @@ function drawMiniMonthVials(
   g.moveTo(x, baseY - maxBarH * 0.55)
   g.lineTo(x + w, baseY - maxBarH * 0.55)
   g.lineWidth = 1
-  g.strokeStyle = light ? 'rgba(24,22,18,0.08)' : 'rgba(255,255,255,0.08)'
+  g.strokeStyle = line + '14'
   g.stroke()
   g.restore()
 
@@ -612,7 +472,7 @@ function drawMiniMonthVials(
   g.moveTo(x, baseY)
   g.lineTo(x + w, baseY)
   g.lineWidth = 1.6
-  g.strokeStyle = light ? 'rgba(24,22,18,0.18)' : 'rgba(255,255,255,0.18)'
+  g.strokeStyle = line + '2e'
   g.stroke()
 
   let peakAnnotated = false
@@ -628,13 +488,13 @@ function drawMiniMonthVials(
       g.beginPath()
       g.roundRect(bx, baseY - 28, barW, 28, barW / 2)
       g.lineWidth = 1.2
-      g.strokeStyle = light ? 'rgba(24,22,18,0.16)' : 'rgba(255,255,255,0.18)'
+      g.strokeStyle = line + '2e'
       g.stroke()
       g.restore()
     } else if (val === 0) {
       g.beginPath()
       g.arc(cx, baseY - 7, 3.6, 0, Math.PI * 2)
-      g.fillStyle = light ? 'rgba(24,22,18,0.22)' : 'rgba(255,255,255,0.26)'
+      g.fillStyle = line + '42'
       g.fill()
     } else {
       const bh = Math.max(22, (val / maxV) * maxBarH)
@@ -642,15 +502,15 @@ function drawMiniMonthVials(
       g.beginPath()
       g.roundRect(bx, by, barW, bh, barW / 2)
       if (isPeak) {
-        g.fillStyle = light ? '#16181F' : accent
+        g.fillStyle = accent
       } else {
-        g.fillStyle = light ? 'rgba(24,22,18,0.15)' : 'rgba(255,255,255,0.16)'
+        g.fillStyle = line + '29'
       }
       g.fill()
 
       if (isPeak) {
         g.lineWidth = 1.6
-        g.strokeStyle = light ? '#16181F' : isSig ? '#C4FCEE' : '#FFFFFF'
+        g.strokeStyle = accent
         g.stroke()
 
         // Crisp peak day callout above the first peak bar
@@ -658,7 +518,7 @@ function drawMiniMonthVials(
           peakAnnotated = true
           const label = `${idx + 1}月 · ${val}天`
           g.font = `500 22px ${FONT_SANS}`
-          g.fillStyle = light ? '#9A6842' : accent
+          g.fillStyle = accent
           g.textAlign = cx > x + w - 96 ? 'right' : cx < x + 96 ? 'left' : 'center'
           g.textBaseline = 'bottom'
           g.fillText(label, cx, by - 10)
@@ -668,13 +528,7 @@ function drawMiniMonthVials(
 
     // Crisp Space Grotesk month index
     g.font = `${isPeak ? '700' : '400'} 23px ${FONT_DISPLAY}`
-    g.fillStyle = isPeak
-      ? light
-        ? '#14171F'
-        : accent
-      : light
-        ? 'rgba(24,22,18,0.44)'
-        : 'rgba(176,188,208,0.52)'
+    g.fillStyle = isPeak ? accent : inkSoft
     g.textAlign = 'center'
     g.textBaseline = 'top'
     g.fillText(String(idx + 1).padStart(2, '0'), cx, baseY + 12)
@@ -684,14 +538,15 @@ function drawMiniMonthVials(
 function renderOverviewPoster(
   g: CanvasRenderingContext2D,
   capsule: Capsule,
-  light: boolean,
+  edition: PosterSlide['edition'],
   style: CapsuleStyle,
 ): void {
   const W = 1080
   const H = 1440
   const padX = 82
   const innerW = W - padX * 2
-  const isSig = style === 'signal'
+  const colors = posterColors(edition, style)
+  const { inkHi, inkMid, inkSoft, accent, line } = colors
   const recipient = getRecipientName(capsule)
 
   const rhythm = capsule.chapters.find((c): c is Extract<Chapter, { type: 'rhythm' }> => c.type === 'rhythm')
@@ -700,35 +555,16 @@ function renderOverviewPoster(
   const clock = capsule.chapters.find((c): c is Extract<Chapter, { type: 'clock' }> => c.type === 'clock')
   const deepest = capsule.chapters.find((c): c is Extract<Chapter, { type: 'deepest' }> => c.type === 'deepest')
 
-  drawPosterSubstrate(g, W, H, light, isSig, 'overview')
-  drawEditorialHeader(g, W, padX, `ARCHIVE ${capsule.year}`, light)
+  drawPosterSubstrate(g, W, H, colors, 'overview')
+  drawEditorialHeader(g, W, padX, `ARCHIVE ${capsule.year}`, colors)
 
-  const inkHi = light ? '#14171F' : '#F8FAFF'
-  const inkMid = light ? '#555149' : '#AAB4C6'
-  const inkSoft = light ? '#827B70' : '#7A8598'
-  const accent = light ? '#9A6842' : isSig ? '#8CF0D5' : '#FFFFFF'
-  const ruleCol = light ? 'rgba(24,22,18,0.13)' : 'rgba(255,255,255,0.12)'
+  const ruleCol = line + '1f'
 
   /* ---- ZONE 1: ASYMMETRIC EDITORIAL MASTHEAD + CALIBRATED CAPSULE SEAL ---- */
   const sealCx = W - padX - 144
   const sealCy = 264
-  drawCapsuleSealRing(g, sealCx, sealCy, 136, light, isSig)
-  if (light) {
-    drawPaperInkCapsule(g, sealCx, sealCy + 4, 1.05, -24, String(capsule.year))
-  } else {
-    drawHeroCapsule(g, {
-      cx: sealCx,
-      cy: sealCy + 4,
-      scale: 1.05,
-      angleDeg: -24,
-      gap: 0,
-      showYear: true,
-      yearText: String(capsule.year),
-      withShadow: true,
-      style,
-      phase: 0.2,
-    })
-  }
+  drawCapsuleSealRing(g, sealCx, sealCy, 136, colors)
+  drawPosterCapsule(g, sealCx, sealCy + 4, 1.05, capsule.year, style, edition)
 
   const mastMaxW = innerW - 314
   g.textAlign = 'left'
@@ -783,7 +619,7 @@ function renderOverviewPoster(
     g.fillText('这一年相伴', padX, statTop)
 
     g.font = `500 134px ${FONT_DISPLAY}`
-    g.fillStyle = light ? '#14171F' : accent
+    g.fillStyle = accent
     const numStr = String(rhythm.activeDays)
     g.fillText(numStr, padX - 6, statTop + 30)
     const numW = g.measureText(numStr).width
@@ -848,7 +684,7 @@ function renderOverviewPoster(
 
     // 12-Month Optical Rhythm Vials
     const vialsTop = statTop + 186
-    drawMiniMonthVials(g, rhythm.monthDays, padX, vialsTop, innerW, 188, light, isSig)
+    drawMiniMonthVials(g, rhythm.monthDays, padX, vialsTop, innerW, 188, colors)
     curY = vialsTop + 206
   } else {
     curY += 32
@@ -907,10 +743,10 @@ function renderOverviewPoster(
       // Airy architectural card tile
       g.beginPath()
       g.roundRect(cx, cy, cellW, cellH, 14)
-      g.fillStyle = light ? 'rgba(24,22,18,0.036)' : 'rgba(255,255,255,0.036)'
+      g.fillStyle = line + '09'
       g.fill()
       g.lineWidth = 1.3
-      g.strokeStyle = light ? 'rgba(24,22,18,0.11)' : 'rgba(255,255,255,0.10)'
+      g.strokeStyle = line + '1a'
       g.stroke()
 
       // Small accent index number (01..04)
@@ -1008,7 +844,7 @@ function renderOverviewPoster(
     })
   }
 
-  drawEditorialFooter(g, W, H, padX, capsule.year, light)
+  drawEditorialFooter(g, W, H, padX, capsule.year, colors)
 }
 
 function renderQuotePoster(
@@ -1020,50 +856,32 @@ function renderQuotePoster(
   const W = 1080
   const H = 1440
   const padX = 88
-  const light = slide.light
-  const isSig = style === 'signal'
+  const { edition } = slide
+  const colors = posterColors(edition, style)
+  const { inkHi, inkMid, inkSoft, accent } = colors
   const recipient = getRecipientName(capsule)
   const rhythm = capsule.chapters.find((c): c is Extract<Chapter, { type: 'rhythm' }> => c.type === 'rhythm')
 
-  drawPosterSubstrate(g, W, H, light, isSig, 'quote')
+  drawPosterSubstrate(g, W, H, colors, 'quote')
 
   const numBadge =
     slide.indexNum && slide.totalQuotes
       ? `EXCERPT ${String(slide.indexNum).padStart(2, '0')} / ${String(slide.totalQuotes).padStart(2, '0')}`
       : `ARCHIVE ${capsule.year}`
-  drawEditorialHeader(g, W, padX, numBadge, light)
+  drawEditorialHeader(g, W, padX, numBadge, colors)
 
-  const inkHi = light ? '#14171F' : '#FFFFFF'
-  const inkMid = light ? '#5D574E' : '#A6B1C4'
-  const inkSoft = light ? '#878074' : '#737E92'
-  const accent = light ? '#9A6842' : isSig ? '#8CF0D5' : 'rgba(255,255,255,0.58)'
 
   /* ---- UPPER OPTICAL SCULPTURE FOCAL ZONE ---- */
   const capCx = W / 2
   const capCy = 412
-  drawCapsuleSealRing(g, capCx, capCy, 196, light, isSig)
+  drawCapsuleSealRing(g, capCx, capCy, 196, colors)
 
-  if (light) {
-    drawPaperInkCapsule(g, capCx, capCy + 6, 1.44, -24, String(capsule.year))
-  } else {
-    drawHeroCapsule(g, {
-      cx: capCx,
-      cy: capCy + 6,
-      scale: 1.44,
-      angleDeg: -24,
-      gap: 0,
-      showYear: true,
-      yearText: String(capsule.year),
-      withShadow: true,
-      style,
-      phase: 0.2,
-    })
-  }
+  drawPosterCapsule(g, capCx, capCy + 6, 1.44, capsule.year, style, edition)
 
   /* ---- EDITORIAL PULL-QUOTE ZONE ---- */
   // Restrained typographic opening quotation mark above the prose
   g.font = `400 104px ${FONT_SERIF}`
-  g.fillStyle = light ? 'rgba(154,104,66,0.28)' : isSig ? 'rgba(140,240,213,0.28)' : 'rgba(255,255,255,0.22)'
+  g.fillStyle = accent + '47'
   g.textAlign = 'center'
   g.textBaseline = 'top'
   g.fillText('“', W / 2, 668)
@@ -1110,11 +928,11 @@ function renderQuotePoster(
     )
   }
 
-  drawEditorialFooter(g, W, H, padX, capsule.year, light)
+  drawEditorialFooter(g, W, H, padX, capsule.year, colors)
 }
 
 /**
- * Renders a crisp 1080 × 1440 (3:4) PNG poster (Darkroom Overview, Ivory Cotton Paper Overview, or Literary Quote Print).
+ * Renders a crisp 1080 × 1440 (3:4) PNG poster.
  */
 export function renderPosterCanvas(
   canvas: HTMLCanvasElement,
@@ -1128,10 +946,8 @@ export function renderPosterCanvas(
   canvas.height = H
   const g = canvas.getContext('2d')!
 
-  if (slide.kind === 'overview-dark') {
-    renderOverviewPoster(g, capsule, false, style)
-  } else if (slide.kind === 'overview-light') {
-    renderOverviewPoster(g, capsule, true, style)
+  if (slide.kind === 'overview') {
+    renderOverviewPoster(g, capsule, slide.edition, style)
   } else {
     renderQuotePoster(g, capsule, slide, style)
   }

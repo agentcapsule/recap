@@ -10,7 +10,7 @@ type Listener = (state: ThemeState) => void
 
 class ThemeStore {
   private state: ThemeState = {
-    capsuleStyle: 'wireframe',
+    capsuleStyle: 'signal',
     fontPreset: 'swiss',
   }
   private listeners = new Set<Listener>()

@@ -10,6 +10,7 @@ export interface HeroCapsuleOptions {
   yearText?: string
   withShadow?: boolean
   shadowAlpha?: number
+  lightSurface?: boolean
   /** 1 = full optical capsule details (coils, lathe lines, seam, 2026), 0 = pure translucent empty shell */
   interiorAlpha?: number
   /** 0..1 luminous breath released from the center seam while unsealing */
@@ -256,6 +257,11 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
   g.save()
   g.translate(-gap, 0)
   traceHalfCapsule(g, -1, body, r)
+  // Back the translucent shell on pale paper so its highlights remain visible.
+  if (opts.lightSurface) {
+    g.fillStyle = '#102d3aa8'
+    g.fill()
+  }
 
   const leftGrad = g.createLinearGradient(0, -r, 0, r)
   const ia = interiorAlpha
@@ -346,6 +352,10 @@ export function drawHeroCapsule(g: CanvasRenderingContext2D, opts: HeroCapsuleOp
   g.save()
   g.translate(gap, 0)
   traceHalfCapsule(g, 1, body, r)
+  if (opts.lightSurface) {
+    g.fillStyle = '#102d3a90'
+    g.fill()
+  }
 
   const rightGrad = g.createLinearGradient(0, -r, 0, r)
   if (isSmoked) {

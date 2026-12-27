@@ -11,7 +11,7 @@ import type { Scheduler } from '../engine/scheduler'
 import type { AtmosphereMode } from '../engine/transitions'
 import { getPeakHours, getPeakMonths, type Chapter } from '../model'
 import {
-  animateClockDial,
+  createClockDial,
   animateMonthlyVials,
   animateSeasonsSpectrum,
   renderAmbientCapsule,
@@ -427,6 +427,7 @@ function createClockScene(
   dialWrap.className = 'clock-dial-wrap'
   const canvas = document.createElement('canvas')
   dialWrap.appendChild(canvas)
+  const playDial = createClockDial(canvas, ch.hours, ch.night.days, id => ctx.sched.trackRaf(id))
 
   const nightBlock = document.createElement('div')
   nightBlock.className = 'clock-night-note'
@@ -491,14 +492,7 @@ function createClockScene(
             onDone: () => {
               ctx.sched.later(() => {
                 dialWrap.classList.add('show')
-                animateClockDial(
-                  canvas,
-                  ch.hours,
-                  ch.night.days,
-                  themeStore.get().capsuleStyle,
-                  ctx.sched.reduced,
-                  (id) => ctx.sched.trackRaf(id),
-                )
+                playDial(themeStore.get().capsuleStyle, ctx.sched.reduced)
                 ctx.sched.later(() => {
                   nightBlock.classList.add('show')
                   if (ch.busiestDay) {
@@ -512,9 +506,7 @@ function createClockScene(
       }, 140)
     },
     refreshTheme() {
-      animateClockDial(canvas, ch.hours, ch.night.days, themeStore.get().capsuleStyle, true, (id) =>
-        ctx.sched.trackRaf(id),
-      )
+      playDial(themeStore.get().capsuleStyle, true)
     },
   }
 }
@@ -933,7 +925,7 @@ function createNarrativeChapterScene(
 
   const drawAccent = () => {
     if (isWish) {
-      renderEndCapRings(ambientCanvas)
+      renderEndCapRings(ambientCanvas, themeStore.get().capsuleStyle)
     } else {
       renderAmbientCapsule(ambientCanvas, AMBIENT_MAP[ch.type], themeStore.get().capsuleStyle)
     }
