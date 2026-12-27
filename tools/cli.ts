@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { model, parseJson, encode, decode } from '../src/model'
 import assert from 'node:assert/strict'
 
-const [task, input, base = 'https://agent-capsule.ai/2026/'] = process.argv.slice(2)
+const [task, input, base = 'https://recap.agent-capsule.ai/'] = process.argv.slice(2)
 if (task === 'schema') {
   await mkdir('schema', { recursive: true })
   await writeFile(
@@ -36,4 +36,4 @@ if (task === 'schema') {
         ' screens',
     )
   }
-} else throw Error('pnpm demo -- <file.json> [base URL]')
+} else throw Error('pnpm <demo|encode> <file.json> [base URL]')
