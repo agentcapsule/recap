@@ -1,134 +1,105 @@
-# Capsule 2026
+# 2026 年度胶囊
 
-手机优先的静态年度回顾 H5（暗黑光学胶囊 + 对话流式体验），内容来自一份 **Capsule v2 JSON**。没有外部字体、在线模型、账户或统计脚本。
+*A year of your AI chats, sealed in an annual capsule.*
 
-## 打开年度胶囊
+从你和 AI 的对话出发，听听这一年来发生在你身上的故事。
 
-- **收到个人链接**时，直接打开完整网址，保留 `#v2:` 及其后面的所有字符。
-- **已有回顾文件**时，在[首页](https://recap.agent-capsule.ai/)选择「导入 JSON」，打开本地生成的 `report.json`。
-- **想先体验**时，选择「[查看示例](https://recap.agent-capsule.ai/#sample)」。示例使用虚构数据。
+[查看公开示例](https://recap.agent-capsule.ai/#sample) · [导入已有 JSON](https://recap.agent-capsule.ai/)
 
-**个人链接包含整份回顾，压缩后未加密。** 复制链接后请仅发给信任的人，公开分享建议使用检查过内容的海报。详见[发布与隐私](#发布与隐私)。
+---
 
-## 快速安装
+## 胶囊里会有什么
 
-推荐使用 Node.js 24 LTS。在终端运行下面的命令，按提示选择常用的 Agent 即可全局安装 `capsule-recap`。无需手动克隆仓库或安装前端依赖。
+**年度胶囊**能把你和 AI 一整年的聊天记录，整理成一份年度回顾、一封写给你的长信，以及值得收藏与分享的海报。
 
-```sh
-npx skills add agentcapsule/recap --skill capsule-recap -g
+打开年度胶囊，你会重温这一年的时间与节律，回想起半年前做过、但可能早已遗忘的事；你会重新发现自己的变化与锋芒，在跨越时间的对话里看见自己的成长；你会收到一封年末长信，里面装着 AI 对你的回望与问候。
+
+这个项目是我们在 Personal AI 上的初步尝试，探索在一个人的 Context 里，能发现怎样的新可能。
+
+如果你觉得年度胶囊给了你一点点继续前行的力量，欢迎把它分享给你的朋友！
+
+也欢迎进一步了解年度胶囊背后的支持项目 **[Agent Capsule](https://github.com/agentcapsule/agent-capsule)**——我们会持续打磨，探索更多可能。
+
+<a id="快速安装"></a>
+## 如何安装
+
+需准备支持 Skill 的 AI Agent（如 Claude Code、Codex、Antigravity 等）。
+
+### 方式一：通过提示词交由 Agent 安装
+
+在你的 AI Agent 中打开新会话，并发送以下指令：
+
+```text
+请帮我安装 GitHub 仓库 agentcapsule/recap 中的 capsule-recap 技能（可执行 npx skills add agentcapsule/recap --skill capsule-recap -g；如本机未安装 Node.js 22.13 或更高版本，请先引导我安装）。安装完成后，按技能说明引导我生成 2026 年度胶囊。
 ```
 
-在仓库外新建一个私有工作目录，用 Agent 打开。Claude Code 输入 `/capsule-recap`，Codex 输入 `$capsule-recap`。
+- **首次生成**：Agent 会检查 Agent Capsule CLI（`cap`）与配套 Skill；如有缺少，会在说明安装内容并征得同意后安装，随后按你确认的范围采集一次（可选仅本机、本机加指定 SSH 设备，或本机加全部已配置的具体 SSH 设备）。未经授权不会连接任何远程设备。
+- **重新唤起**：部分客户端在首次安装技能后需要新建会话方可生效；如当前会话未自动继续，可新建对话输入 `/capsule-recap`（Claude Code）或 `$capsule-recap`（Codex）启动生成。
 
-- **首次生成**时，Agent 会检查 Agent Capsule CLI 和配套 Skill。缺少时会说明安装内容，经同意后安装。再按你确认的范围采集一次，可选仅本机、本机加指定 SSH 设备或全部已配置的具体 SSH 设备。没有授权时不会连接远程设备。
-- **已有快照**时，在命令后加上「用 `/path/to/export` 中的聊天记录生成我的 2026 年度回顾」。指定包含 `manifest.json` 的目录或其上一级导出目录即可，跳过 Capsule 安装和采集。
+### 方式二：通过命令行手动安装
 
-采集会在本机保存明文聊天记录，可能跨多个年份。Agent 读取的片段会进入所用模型的上下文。网页登录的 ChatGPT、Gemini 历史不会自动采集。详见[来源与采集](skills/capsule-recap/references/collection.md)。
+1. 在终端全局安装 Skill（无需克隆本仓库或安装前端依赖）：
 
-生成后，Agent 默认在对话中给出三个入口：
+   ```sh
+   npx skills add agentcapsule/recap --skill capsule-recap -g
+   ```
 
-1. **点击打开我的 2026 年度胶囊**
-2. **查看完整网址（TXT）**：打开 `link.txt`，复制整行网址到手机浏览器。
-3. **获取可导入的报告（JSON）**：保留 `report.json`，可随时在[首页](https://recap.agent-capsule.ai/)选择「导入 JSON」。
+2. 用 Agent 打开一个新会话。使用 `/capsule-recap` 这个skill 即可开始。
 
-链接由本地脚本生成，不会上传报告。链接含完整回顾，请勿公开转发。只想保留文件时可要求「只交付 JSON，不生成链接」。
+### 进阶选项
 
-## 从聊天生成内容
+- **使用已有快照**：在指令后指定包含 `manifest.json` 的目录或其上一级导出目录，可跳过 Agent Capsule 安装与采集，例如：
 
-如果已克隆本仓库，也可以跳过全局安装，直接让 Agent 在仓库根目录阅读 [capsule-recap/SKILL.md](skills/capsule-recap/SKILL.md)。脚本需要 Node.js 22.13+。
+  > 用 `/path/to/export` 中的聊天记录生成我的 2026 年度回顾
 
-> 请用 `/path/to/export` 中的聊天记录生成我的 2026 年度回顾，按技能说明将成品保存到 `local/2026/report.json`。
+- **局部重写与自定义交付**：生成后可随时要求单页重写（例如「只重写『我眼里的你』，保持其他页不变」）；若仅需本地留档，可要求「只交付 JSON，不生成链接」。
+- **网页端对话历史**：网页登录的 ChatGPT、Gemini 聊天记录不会自动采集；如需纳入，可自行导出后交由 Capsule 导入，详见 [来源与采集说明](skills/capsule-recap/references/collection.md)。
 
-也可以要求 Agent「只重写 phrases，保持其他页不变」。脚本只做本地取证、统计和组装校验，不自动调用模型。操作和 JSON 片段见[输入输出约定](skills/capsule-recap/references/contract.md)。
+### 打开与收藏
 
-| 板块 | 网页内容 / 独立 Prompt | 主要依据 |
-| --- | --- | --- |
-| 一、时间与相处坐标 | [相处刻度与十二个月](skills/capsule-recap/prompts/rhythm.md) | 活跃日、会话、连续与空档、12 个月柱值 |
-| | [生物钟与深夜时刻](skills/capsule-recap/prompts/clock.md) | 24 小时分布、深夜、最密集的一天 |
-| 二、协作默契与思维版图 | [注意力光谱](skills/capsule-recap/prompts/seasons.md) | 3–4 个主题按月交叠与四季简短叙述 |
-| | [你最常跟我说的话](skills/capsule-recap/prompts/phrases.md) | 模型提炼 2–3 句高频表达与叙述展开 |
-| | [反复推敲的话题](skills/capsule-recap/prompts/deepest.md) | 同一会话、同一目标的实际跟进次数和分歧 |
-| 三、人的变化与锋芒 | [今年最大的变化](skills/capsule-recap/prompts/change.md) | 跨时间、跨话题观察思考方式、感受或与人相处的变化 |
-| | [我眼里的你](skills/capsule-recap/prompts/portrait.md) | 跨会话看兴趣和提问方式，点开形容词看依据，再用一个称呼凝练画像 |
-| | [最想提醒你的话](skills/capsule-recap/prompts/pushback.md) | 从不同处境里反复出现的取舍，写一句给本人的关心 |
-| 四、给你的一封信 | [信件](skills/capsule-recap/prompts/letter.md) | 从原始证据独立写信 |
+生成完成后，Agent 默认在对话中提供三个入口：
 
-展示顺序由 [order.json](skills/capsule-recap/order.json) 指定，模块 ID 与位置无关。各页只消费同一份快照和元信息，互不读取成稿。审校用 `refs` 与 `data` 只留在私有片段中，组装时剥离。用 `node --test tests/recap.mjs` 可在没有前端依赖时单独测试内容工具。
+1. **点击打开我的 2026 年度胶囊** — 直接在浏览器查看专属回顾。
+2. **查看完整网址（TXT）** — 打开 `link.txt`，复制整行网址即可在手机浏览器中打开。
+3. **获取可导入的报告（JSON）** — 妥善保留 `report.json`，随时可在 [首页](https://recap.agent-capsule.ai/) 选择「导入 JSON」重新打开。
 
-默认 8 个内容章节，加上开场、信件与封存共 11 屏。[年度核心话题](skills/capsule-recap/prompts/topics.md) 暂停生成；以后把 `topics` 加回顺序文件的目标位置即可。旧版 v2 的 `moments`、`trait`、`wish` 和 `unfinished` 仍可读取。
+阅读过程中，可在信件页保存**信件长图**，或在封存页保存 **摘录海报**。
 
-写作前用 `history.mjs <快照目录> --prepare <私有工作目录>` 一次生成年度统计和会话行号清单。Agent 通过 `cap history` 搜索授权来源的索引，或直接查清单内的 JSONL，按原始行号核对证据。组装时再独立读取快照校验。画像每个判断须能在至少两场独立对话中找到依据。MBTI 只是可选猜测，不上分享海报。
+> 收到他人分享的个人链接时，直接打开完整网址即可（保留 `#v2:` 及之后的全部字符）；已有 `report.json` 时，在 [首页](https://recap.agent-capsule.ai/) 选择「导入 JSON」即可浏览。
 
-整篇生成时，写信前先列一份私有的避重清单，标出前文讲过的故事、引语、判断和引用，包括标签展开后的内容。信件从原始对话另起笔，写相处中的感受，清单只用来检查重复。单独重写信件时可以提供这份清单，也可以直接从快照写。
+## 隐私与安全
 
-## 开发与构建
+我们**不会以任何形式**收集、上传或接触你的对话内容和个人数据。
 
-使用 Node.js 22.13+ 或更新的 LTS 版本。
+你打开的 [recap.agent-capsule.ai](https://recap.agent-capsule.ai/) 是纯静态部署的网页，无论是导入 JSON 还是打开链接，内容都只在你的浏览器本地解码渲染；网址中 `#v2:` 后的片段不会随网络请求发往任何服务器。
 
-```sh
-pnpm install
-pnpm dev
-pnpm build
-pnpm test
-pnpm test:browser
+Skill 中的统计、校验和链接生成全部在本地运行，不会上传报告。我们也在写作规则里做了约束，避免生成内容暴露密钥、本机路径、真实姓名或敏感私事。
+
+但是，通过 Agent Capsule 采集时，本机会保存明文聊天记录，请妥善保管私有目录，避免同步到公开位置。
+
+所有写作由你本机使用的 AI Agent 完成，被读取的聊天片段会发送给你所选用的模型服务商（进入当前模型上下文）。
+
+**个人链接本身并没有被加密**。`#v2:` 开头的个人链接完整包含了这份回顾的全部文字，打开后会留在浏览器地址栏和历史记录中，复制后也会停留在剪贴板里，任何拿到完整链接的人都能阅读其中的内容。**公开分享时，请优先分享海报或信件长图，不要公开发布个人链接、含完整地址栏的截图或终端输出。**
+
+## 项目构成
+
+这个仓库由「写作技能」和「静态网页」两部分组成，平时只需安装 Skill 就能完整使用：
+
+```text
+recap/
+├── skills/capsule-recap/   # 写作与本地工具：Agent Skill、分章节 Prompt、统计校验与链接脚本
+├── src/ & index.html       # 静态网页播放器：手机优先的暗房光学胶囊 H5（含长图与海报导出）
+├── examples/ & schema/     # 示例与协议：公开虚构示例「小满的 2026」与 Capsule v2 数据规范
+└── tools/                  # 本地打包工具：将报告打包为离线单文件 HTML 或编码链接
 ```
 
-开发时可在仓库根目录用网页解析器校验本地报告，以下命令不会生成个人链接。
+如果你想克隆仓库本地开发或了解具体的代码细节，请参阅 [开发与部署指南](docs/DEVELOPMENT.md)。
 
-```sh
-node --import tsx --input-type=module -e 'import {readFileSync} from "node:fs"; import {parseJson} from "./src/model.ts"; parseJson(readFileSync(process.argv[1], "utf8"))' local/2026/report.json
-```
+## 致谢
 
-已有完整报告时，无需安装前端依赖或构建，直接使用 Skill 自带的脚本。`--reply` 生成三条 Markdown 链接和报告旁的 `link.txt`。换成 `--save` 则输出原始网址并新建 TXT；省略选项只输出网址。
-
-```sh
-node skills/capsule-recap/scripts/link.mjs local/2026/report.json --reply
-```
-
-构建后，`pnpm demo` 会生成离线版 `local/demo.html` 和个人链接 `local/link.txt`。`pnpm encode` 只在终端输出链接。两条命令默认使用 `https://recap.agent-capsule.ai/`，可在文件名后指定其他站点地址。
-
-```sh
-pnpm demo local/2026/report.json
-pnpm encode examples/sample.json
-```
-
-## 数据接口（Capsule v2）
-
-以 [examples/sample.json](examples/sample.json) 为起点，语言为简体中文。`pnpm build` 从 [src/model.ts](src/model.ts) 生成 [schema/capsule-v2.schema.json](schema/capsule-v2.schema.json)，同时更新 [Skill 自带的 Schema](skills/capsule-recap/references/capsule-v2.schema.json)。
-
-`pnpm test` 会逐字节比对两份 Schema，并校验其内容是否与网页模型一致。修改模型后运行 `pnpm build`，将两份生成文件一起提交。
-
-**预设与生成解耦**：开场动画文案、每页引导语、署名（固定 `Capsule`）、视觉主题、峰值月与峰值时段推导均由前端预设，不写入 JSON。
-
-| 字段 | 内容 |
-| --- | --- |
-| `version`, `year` | 协议版本 `2` 和四位年份 |
-| `recipient` | 可选，收件人称呼（缺省显示「你」） |
-| `observed` | 可选，`{ first, last }` 记录可见日期边界，供前端自动提示覆盖范围 |
-| `chapters` | 1 至 11 个有序语义章节（类型不可重复，按证据自动增减与排序） |
-| `letter` | 必填：`date`、可选 `salutation`、`paragraphs`（支持 `***`、`> `、`**加粗**`） |
-| `posters` | 可选，最多 6 句，每句最多 88 字，用于封存页摘录海报 |
-
-| `chapters[].type` | 核心字段 |
-| --- | --- |
-| `rhythm` | `activeDays`、`sessions`、可选 `turns`、`streak`、`gap`、`monthDays[12]`、可选 `note` |
-| `clock` | `hours[24]`、`night: { days, latest }`、`busiestDay` |
-| `seasons` | `series`（1–4 项 `{ name, months }`）、`milestones`（1–6 项 `{ label, text }`）、可选 `note` |
-| `phrases` | `phrases`（1–4 句）、`note` |
-| `deepest` | `topic`、可选 `date`、`rounds`、`paragraphs` |
-| `portrait` | `tags`（2–4 项 `{ label, evidence }`）、可选 `mbti: { guess, evidence }`、名词短语 `title` |
-| `change` / `pushback` | `paragraphs`（1–4 段） |
-
-## 发布与隐私
-
-网页在本机浏览器中读取回顾。导入 JSON 或打开个人链接时，整份回顾会出现在地址栏的 `#v2:` 片段里，浏览器可能将其保存在历史记录中。普通 HTTP 请求不会把这个片段发送给站点服务器。
-
-**复制链接会把整份回顾放入剪贴板。** 任何拿到完整链接的人都能阅读其中的引语、画像和信件。请勿公开发布个人链接、含完整地址栏的截图或终端输出。
-
-URL 结构为 `#v2:<Base64URL(Gzip(UTF-8(JSON)))>`，不带填充等号。限制解压后 256 KiB，解码时校验 Gzip CRC 和数据结构。
-
-部署时只将 `dist/index.html` 放在站点根路径。构建会内嵌 [examples/sample.json](examples/sample.json)，请保留虚构示例。不要发布项目根目录、`local/`、`test-results/` 或个人版预览。
+- **[Agent Capsule](https://github.com/agentcapsule/agent-capsule)**：提供跨客户端的本地聊天归档与历史检索能力，让分散在不同工具里的一年对话得以汇集到一处。
+- **体验与反馈**：感谢所有参与早期内测、提出改进建议以及为本项目贡献代码的伙伴。
 
 ## 许可
 
-项目代码采用 [MIT 许可](LICENSE)。随附的 [Space Grotesk 字体](src/assets/fonts/OFL-SpaceGrotesk.txt) 独立采用 [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/)。
+项目代码采用 [MIT 许可](LICENSE)。

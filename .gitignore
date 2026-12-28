@@ -8,4 +8,5 @@ test-results/
 
 /refs/
 
-/docs/
+/docs/*
+!/docs/DEVELOPMENT.md
