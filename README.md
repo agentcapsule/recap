@@ -25,7 +25,13 @@ npx skills add agentcapsule/recap --skill capsule-recap -g
 
 采集会在本机保存明文聊天记录，可能跨多个年份。Agent 读取的片段会进入所用模型的上下文。网页登录的 ChatGPT、Gemini 历史不会自动采集。详见[来源与采集](skills/capsule-recap/references/collection.md)。
 
-生成后在[首页](https://recap.agent-capsule.ai/)选择「导入 JSON」，打开 Agent 交付的 `report.json`。请妥善保管原始聊天和私有工作目录。
+生成后，Agent 默认在对话中给出三个入口：
+
+1. **点击打开我的 2026 年度胶囊**
+2. **查看完整网址（TXT）**：打开 `link.txt`，复制整行网址到手机浏览器。
+3. **获取可导入的报告（JSON）**：保留 `report.json`，可随时在[首页](https://recap.agent-capsule.ai/)选择「导入 JSON」。
+
+链接由本地脚本生成，不会上传报告。链接含完整回顾，请勿公开转发。只想保留文件时可要求「只交付 JSON，不生成链接」。
 
 ## 从聊天生成内容
 
@@ -71,6 +77,12 @@ pnpm test:browser
 
 ```sh
 node --import tsx --input-type=module -e 'import {readFileSync} from "node:fs"; import {parseJson} from "./src/model.ts"; parseJson(readFileSync(process.argv[1], "utf8"))' local/2026/report.json
+```
+
+已有完整报告时，无需安装前端依赖或构建，直接使用 Skill 自带的脚本。`--reply` 生成三条 Markdown 链接和报告旁的 `link.txt`。换成 `--save` 则输出原始网址并新建 TXT；省略选项只输出网址。
+
+```sh
+node skills/capsule-recap/scripts/link.mjs local/2026/report.json --reply
 ```
 
 构建后，`pnpm demo` 会生成离线版 `local/demo.html` 和个人链接 `local/link.txt`。`pnpm encode` 只在终端输出链接。两条命令默认使用 `https://recap.agent-capsule.ai/`，可在文件名后指定其他站点地址。

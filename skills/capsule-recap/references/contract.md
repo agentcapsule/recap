@@ -102,4 +102,18 @@ node "$S/scripts/assemble.mjs" "$RUN" "$SRC"
 
 第三个可选参数是自定义顺序文件。输出为新建的 `$RUN/report.json`，重组前将旧成品另存。脚本自动根据 `facts.first/last` 写入 `observed`，复核引用存在性、`body.type === id`，并对 `rhythm` 与 `clock` 的统计数值与 `history.mjs` 原值交叉校验，最后剥离 `refs`、`data`、`zone` 与跳过原因。
 
-组装脚本只校验部分约束。交付前对照随附的 [Capsule v2 Schema](capsule-v2.schema.json) 检查字段和长度，并复核成稿语义。只交付 `report.json`，保留私有片段供本地审校。
+组装脚本只校验部分约束。交付前对照随附的 [Capsule v2 Schema](capsule-v2.schema.json) 检查字段和长度，并复核成稿语义。保留私有片段供本地审校，不交付原始证据。
+
+### 个人链接
+
+整篇定稿后执行：
+
+```sh
+node "$S/scripts/link.mjs" "$RUN/report.json" --reply
+```
+
+`--reply` 在报告旁新建 `link.txt`，并输出可直接用于对话的三条 Markdown 链接：报告标题、TXT 文件、JSON 文件。第一项使用引用式链接，只显示「点击打开我的 2026 年度胶囊」（年份随报告变化）。原样保留列表后的空行和引用定义，网址与 TXT 逐字一致，不要在标题后附上网址。重复交付同一份报告会复用完全相同的 TXT；同名文件内容不同则停止，另存旧成品后再试。
+
+仅需原始网址时省略参数；`--save` 也输出原始网址，并新建 TXT。整个过程在本地执行，不把网址或文件交给第三方工具。
+
+脚本失败时不使用旧链接。先按报错检查成稿；报告超过 256 KiB 时需要精简，不能截掉网址。聊天客户端限制长链接时可从 `link.txt` 复制整行到手机浏览器，或在官网首页导入 `report.json`。

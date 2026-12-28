@@ -4,8 +4,10 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { history, query } from '../skills/capsule-recap/scripts/history.mjs'
 import { assemble } from '../skills/capsule-recap/scripts/assemble.mjs'
+import { reportLink, reportReply } from '../skills/capsule-recap/scripts/link.mjs'
 
 function tempDir(t) {
   const root = mkdtempSync(join(tmpdir(), 'recap-'))
@@ -220,8 +222,46 @@ const fragments = {
 }
 const order = modules => ({ sections: [{ modules }], letter: 'letter' })
 
+function unpackLink(link) {
+  assert.match(link, /^https:\/\/recap\.agent-capsule\.ai\/#v2:[\w-]+$/)
+  return JSON.parse(gunzipSync(Buffer.from(new URL(link).hash.slice(4), 'base64url')).toString('utf8'))
+}
+
+test('skill links contain the complete report and reject private drafts and oversized input', () => {
+  const sample = JSON.parse(readFileSync(new URL('../examples/sample.json', import.meta.url), 'utf8'))
+  sample.letter.paragraphs.push('换行\n# % ? + /')
+  const json = JSON.stringify(sample)
+  assert.deepEqual(unpackLink(reportLink(json)), sample)
+  assert.throws(() => reportLink(json.slice(0, -1)), /JSON/)
+  assert.throws(() => reportLink(JSON.stringify(fragments.letter)), /Capsule v2/)
+  assert.throws(() => reportLink(JSON.stringify({ ...sample, refs: ['s1:1'] })), /Capsule v2/)
+  assert.throws(() => reportLink(json + '大'.repeat(90000)), /256 KiB/)
+})
+
+test('chat reply links to one report as a titled URL, plain text and importable JSON', t => {
+  const dir = tempDir(t)
+  const file = join(dir, '年度报告 (2026).json')
+  const txt = join(dir, 'link.txt')
+  const report = JSON.parse(readFileSync(new URL('../examples/sample.json', import.meta.url), 'utf8'))
+  writeFileSync(file, JSON.stringify(report))
+  const reply = reportReply(file)
+  const link = readFileSync(txt, 'utf8').trim()
+  assert.deepEqual(unpackLink(link), report)
+  assert.deepEqual(reply.split('\n'), [
+    `1. [点击打开我的 ${report.year} 年度胶囊]`,
+    `2. [查看完整网址（TXT）](<${txt.replaceAll('\\', '/')}>)`,
+    `3. [获取可导入的报告（JSON）](<${file.replaceAll('\\', '/')}>)`,
+    '',
+    `[点击打开我的 ${report.year} 年度胶囊]: ${link}`,
+  ])
+  assert.equal(reportReply(file), reply)
+  writeFileSync(file, JSON.stringify({ ...report, recipient: '另一位读者' }))
+  assert.throws(() => reportReply(file), { code: 'EEXIST' })
+  assert.equal(readFileSync(txt, 'utf8').trim(), link)
+})
+
 for (const mode of ['copy', 'symlink']) {
-  test(`standalone skill runs both CLIs outside the repository (${mode})`, t => {
+  test(`standalone skill runs all CLIs outside the repository (${mode})`, t => {
     const root = tempDir(t)
     const copy = join(root, 'installed skills', 'capsule-recap')
     cpSync(new URL('../skills/capsule-recap/', import.meta.url), copy, { recursive: true })
@@ -251,6 +291,11 @@ for (const mode of ['copy', 'symlink']) {
     assert.deepEqual(report.chapters, [fragments.phrases.body])
     assert.deepEqual(report.letter, fragments.letter.body)
     assert.deepEqual(report.observed, { first: '2026-06-03', last: '2026-06-03' })
+    const link = run('link.mjs', 'report.json').trim()
+    assert.deepEqual(unpackLink(link), report)
+    assert.equal(run('link.mjs', 'report.json', '--save').trim(), link)
+    assert.ok(run('link.mjs', 'report.json', '--reply').trim().endsWith(`[点击打开我的 ${report.year} 年度胶囊]: ${link}`))
+    assert.equal(readFileSync(join(cwd, 'link.txt'), 'utf8').trim(), link)
   })
 }
 

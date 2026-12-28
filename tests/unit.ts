@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { z } from 'zod'
 import sample from '../examples/sample.json'
@@ -43,6 +45,13 @@ test('the skill ships a byte-for-byte copy of the published schema', () => {
 test('the published schema matches the web model', () => {
   const schema = JSON.parse(readFileSync(schemaFile, 'utf8'))
   assert.deepEqual(schema, z.toJSONSchema(model), 'Run pnpm build to refresh the schemas')
+})
+
+test('the web decoder opens the standalone skill URL', () => {
+  const script = fileURLToPath(new URL('../skills/capsule-recap/scripts/link.mjs', import.meta.url))
+  const file = fileURLToPath(new URL('../examples/sample.json', import.meta.url))
+  const link = execFileSync(process.execPath, [script, file], { encoding: 'utf8' }).trim()
+  assert.deepEqual(decode(new URL(link).hash), model.parse(sample))
 })
 
 test('portable gzip UTF-8 v2 fragment, including symbols and newlines', () => {
