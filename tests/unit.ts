@@ -89,11 +89,18 @@ test('portrait palettes follow the four personality groups with a neutral fallba
   assert.equal(portraitPalette()[0], '#ffcd93')
 })
 
-test('emphasis survives v2 encoding and does not alter the source paragraphs', () => {
+test('public sample highlights resolve to its own prose and survive v2 encoding', () => {
   const data = model.parse(sample)
-  const chapter = data.chapters.find(c => c.type === 'change')!
-  chapter.emphasis = [chapter.paragraphs[0], '可我听着不一样']
-  data.letter.emphasis = ['幸好那时你拦了我一下。']
+  function check(texts: string[], emphasis?: string[]) {
+    assert.ok(emphasis?.length)
+    assert.equal(locateEmphasis(texts, emphasis).size, emphasis.length)
+  }
+  for (const chapter of data.chapters) {
+    if (chapter.type === 'phrases') check([chapter.note], chapter.emphasis)
+    if (chapter.type === 'deepest' || chapter.type === 'change' || chapter.type === 'pushback')
+      check(chapter.paragraphs, chapter.emphasis)
+  }
+  check(data.letter.paragraphs, data.letter.emphasis)
   assert.deepEqual(decode(encode(data)), data)
   assert.throws(() => model.parse({ ...data, letter: { ...data.letter, emphasis: ['x'.repeat(37)] } }))
 })
