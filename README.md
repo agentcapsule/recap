@@ -18,12 +18,14 @@
 npx skills add agentcapsule/recap --skill capsule-recap -g
 ```
 
-准备好 Agent Capsule 导出的聊天记录，在仓库外新建一个私有工作目录，用 Agent 打开这个目录。把 `/path/to/export` 换成实际导出路径，在对应的对话框里输入以下指令。
+在仓库外新建一个私有工作目录，用 Agent 打开。Claude Code 输入 `/capsule-recap`，Codex 输入 `$capsule-recap`。
 
-- **Claude Code**　`/capsule-recap 用 /path/to/export 中的聊天记录生成我的 2026 年度回顾`
-- **Codex**　`$capsule-recap 用 /path/to/export 中的聊天记录生成我的 2026 年度回顾`
+- **首次生成**时，Agent 会检查 Agent Capsule CLI 和配套 Skill。缺少时会说明安装内容，经同意后安装。再按你确认的范围采集一次，可选仅本机、本机加指定 SSH 设备或全部已配置的具体 SSH 设备。没有授权时不会连接远程设备。
+- **已有快照**时，在命令后加上「用 `/path/to/export` 中的聊天记录生成我的 2026 年度回顾」。指定包含 `manifest.json` 的目录或其上一级导出目录即可，跳过 Capsule 安装和采集。
 
-生成后在[首页](https://recap.agent-capsule.ai/)选择「导入 JSON」，打开 Agent 交付的 `report.json`。原始聊天和审校片段请留在本地。
+采集会在本机保存明文聊天记录，可能跨多个年份。Agent 读取的片段会进入所用模型的上下文。网页登录的 ChatGPT、Gemini 历史不会自动采集。详见[来源与采集](skills/capsule-recap/references/collection.md)。
+
+生成后在[首页](https://recap.agent-capsule.ai/)选择「导入 JSON」，打开 Agent 交付的 `report.json`。请妥善保管原始聊天和私有工作目录。
 
 ## 从聊天生成内容
 
@@ -49,7 +51,7 @@ npx skills add agentcapsule/recap --skill capsule-recap -g
 
 默认 8 个内容章节，加上开场、信件与封存共 11 屏。[年度核心话题](skills/capsule-recap/prompts/topics.md) 暂停生成；以后把 `topics` 加回顺序文件的目标位置即可。旧版 v2 的 `moments`、`trait`、`wish` 和 `unfinished` 仍可读取。
 
-写作前用 `history.mjs <导出目录> --sample` 跨月浏览，再回到完整会话复核。抽样不影响统计。画像每个判断须能在至少两场独立对话中找到依据；标签即使脱离解释也应准确、友善。MBTI 只是可选猜测，不上分享海报。
+写作前用 `history.mjs <快照目录> --prepare <私有工作目录>` 一次生成年度统计和会话行号清单。Agent 通过 `cap history` 搜索授权来源的索引，或直接查清单内的 JSONL，按原始行号核对证据。组装时再独立读取快照校验。画像每个判断须能在至少两场独立对话中找到依据。MBTI 只是可选猜测，不上分享海报。
 
 整篇生成时，写信前先列一份私有的避重清单，标出前文讲过的故事、引语、判断和引用，包括标签展开后的内容。信件从原始对话另起笔，写相处中的感受，清单只用来检查重复。单独重写信件时可以提供这份清单，也可以直接从快照写。
 

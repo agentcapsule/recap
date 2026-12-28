@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
-import { join, resolve, sep } from 'node:path'
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { join, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
 import { isMain } from './is-main.mjs'
 
@@ -10,7 +10,8 @@ function timestamp(time) {
 }
 
 function userText(row) {
-  if (row.role !== 'user' || typeof row.text !== 'string') return ''
+  if (row.role !== 'user' || row.sidechain || row.internal || row.subagent || typeof row.text !== 'string')
+    return ''
   const text = row.text.trim()
   if (/^<(heartbeat|environment_context|turn_aborted|subagent_notification)\b/i.test(text))
     return ''
@@ -80,34 +81,41 @@ function summarize(turns) {
   }
 }
 
-export function history(input, year = 2026, zone = 'Asia/Shanghai') {
+export function history(input, year = 2026, zone = 'Asia/Shanghai', prepared) {
   if (!Number.isInteger(year) || year < 1900 || year > 2200) throw Error('年份无效')
   const root = realpathSync(existsSync(join(input, 'history')) ? join(input, 'history') : input)
-  function read(path) {
+  function checkedPath(path) {
     const file = realpathSync(resolve(root, path))
     if (!file.startsWith(root + sep)) throw Error('文件超出导出目录')
-    return readFileSync(file, 'utf8')
+    return file
   }
-  const manifest = JSON.parse(read('manifest.json'))
+  const manifest = JSON.parse(readFileSync(checkedPath('manifest.json'), 'utf8'))
   if (manifest.version !== 1 || !Array.isArray(manifest.sessions))
     throw Error('需要 Capsule history v1 manifest')
+  if (prepared && (prepared.year !== year || prepared.zone !== zone ||
+      prepared.coverage?.started !== manifest.started))
+    throw Error('采集批次、年份或时区已变化，请在新工作目录中重新准备并核对引用')
   const local = new Intl.DateTimeFormat('sv-SE', {
     timeZone: zone, dateStyle: 'short', timeStyle: 'medium', hourCycle: 'h23',
   })
   const coverage = {
     status: manifest.status,
+    started: manifest.started,
     failures: manifest.failures?.length ?? 0,
     gaps: 0, internal: 0, invalidTime: 0, duplicates: 0,
   }
   const groups = []
+  const files = new Map()
   for (const [i, session] of manifest.sessions.entries()) {
-    if (session.subagent || session.sidechain || session.internal || session.archived) {
+    if (session.subagent || session.sidechain || session.internal || session.archived || session.retained) {
       coverage.internal++
       continue
     }
     if (session.gaps?.length) coverage.gaps++
+    const id = 's' + (i + 1)
+    const file = checkedPath(session.path)
     const group = []
-    for (const [j, line] of read(session.path).split('\n').entries()) {
+    for (const [j, line] of readFileSync(file, 'utf8').split('\n').entries()) {
       if (!line.trim()) continue
       const row = JSON.parse(line)
       const text = userText(row)
@@ -119,10 +127,15 @@ export function history(input, year = 2026, zone = 'Asia/Shanghai') {
       }
       const at = local.format(time)
       if (!at.startsWith(year + '-')) continue
-      const id = 's' + (i + 1)
       group.push({ ref: id + ':' + (j + 1), session: id, at, time, text })
     }
-    if (group.length) groups.push(group)
+    if (group.length) {
+      files.set(id, {
+        path: relative(root, file).split(sep).join('/'),
+        source: session.source, harness: session.harness,
+      })
+      groups.push(group)
+    }
   }
 
   // Forks can contain a shared transcript. Attribute identical events to the longest
@@ -141,7 +154,30 @@ export function history(input, year = 2026, zone = 'Asia/Shanghai') {
     }
   }
   turns.sort((a, b) => a.time - b.time)
-  return { facts: { year, zone, coverage, ...summarize(turns) }, turns }
+  return { facts: { year, zone, coverage, ...summarize(turns) }, turns, files, root }
+}
+
+// Keep the original manifest positions and JSONL line numbers after filtering and deduplication.
+function prepare(dir, { facts, turns, files, root }) {
+  const out = realpathSync(dir)
+  if (out === root || out.startsWith(root + sep)) throw Error('私有工作目录必须在快照目录之外')
+  if (existsSync(join(out, 'facts.json')) || existsSync(join(out, 'sessions.jsonl')))
+    throw Error('已有取证文件，请使用新的私有工作目录')
+  const days = new Map()
+  for (const { session, at, ref } of turns) {
+    if (!days.has(session)) days.set(session, {})
+    const date = at.slice(0, 10)
+    const lines = days.get(session)[date] ??= []
+    lines.push(Number(ref.split(':')[1]))
+  }
+  const rows = []
+  for (const [session, dates] of days)
+    rows.push(JSON.stringify({ session, ...files.get(session), days: dates }) + '\n')
+  const options = { mode: 0o600, flag: 'wx' }
+  writeFileSync(join(out, 'sessions.jsonl'), rows.join(''), options)
+  writeFileSync(join(out, 'facts.json'), JSON.stringify(facts) + '\n', options)
+  const { year, zone, first, last, sessions, coverage } = facts
+  console.log(JSON.stringify({ root, year, zone, first, last, sessions, coverage }))
 }
 
 // Take a few starting points per month, even when one long thread dominates it.
@@ -177,13 +213,16 @@ export function query(turns, { month, day, session, ref, find, sample, offset = 
 }
 
 if (isMain(import.meta)) {
-  const keys = ['year', 'zone', 'month', 'day', 'session', 'ref', 'find', 'offset', 'limit', 'width']
+  const keys = ['year', 'zone', 'prepare', 'month', 'day', 'session', 'ref', 'find', 'offset', 'limit', 'width']
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: { ...Object.fromEntries(keys.map(k => [k, { type: 'string' }])), sample: { type: 'boolean' } },
   })
-  if (positionals.length !== 1) throw Error('history.mjs <导出目录> [--year 2026] [--zone Asia/Shanghai]')
-  const { year, zone, ...filters } = values
-  const { facts, turns } = history(positionals[0], Number(year ?? 2026), zone)
-  console.log(JSON.stringify(Object.keys(filters).length ? query(turns, filters) : facts))
+  if (positionals.length !== 1) throw Error('history.mjs <导出目录> [--prepare 工作目录] [--year 2026] [--zone Asia/Shanghai]')
+  const { year, zone, prepare: dir, ...filters } = values
+  const filtered = Object.keys(filters).length > 0
+  if (dir !== undefined && (!dir || filtered)) throw Error('--prepare 需要工作目录且不能与筛选参数混用')
+  const snapshot = history(positionals[0], Number(year ?? 2026), zone)
+  if (dir) prepare(dir, snapshot)
+  else console.log(JSON.stringify(filtered ? query(snapshot.turns, filters) : snapshot.facts))
 }

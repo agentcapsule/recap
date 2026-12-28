@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { history, query } from '../skills/capsule-recap/scripts/history.mjs'
@@ -97,6 +97,58 @@ test('unobserved year has no invented extremes', t => {
   assert.equal(facts.busiestDay, null)
 })
 
+test('prepare maps indexed hits to eligible original lines without copying messages', t => {
+  const row = user('2025-12-31T16:00:00Z', '私有聊天')
+  const root = snapshot(t, [
+    { rows: [row], archived: true },
+    { rows: [row] },
+    { rows: [row], retained: true },
+    { source: 'local', harness: 'codex', rows: [
+      { ...row, role: 'assistant' },
+      { ...row, sidechain: true, text: '旁支消息' },
+      user('2025-12-31T15:59:59Z'),
+      row,
+      user('2026-01-03T12:00:00Z'),
+    ] },
+  ])
+  const dir = tempDir(t)
+  const script = new URL('../skills/capsule-recap/scripts/history.mjs', import.meta.url)
+  const args = [realpathSync(script), root, '--prepare', dir, '--year', '2026', '--zone', 'Asia/Shanghai']
+  const summary = execFileSync(process.execPath, args, { encoding: 'utf8', cwd: dir })
+  const stats = readFileSync(join(dir, 'facts.json'), 'utf8')
+  const map = readFileSync(join(dir, 'sessions.jsonl'), 'utf8')
+  assert.equal(JSON.parse(summary).root, realpathSync(root))
+  assert.equal(JSON.parse(stats).turns, 2)
+  assert.doesNotMatch(summary + stats + map, /私有聊天|旁支消息|再听一次/)
+  assert.deepEqual(JSON.parse(map), {
+    session: 's4', path: '3.jsonl', source: 'local', harness: 'codex',
+    days: { '2026-01-01': [4], '2026-01-03': [5] },
+  })
+  const refs = history(root).turns.map(turn => turn.ref)
+  assert.deepEqual(refs, ['s4:4', 's4:5'])
+  assert.throws(() => execFileSync(process.execPath, args, { stdio: 'pipe' }), /已有取证文件/)
+  assert.throws(() => execFileSync(process.execPath, [args[0], root, '--prepare', root], {
+    stdio: 'pipe',
+  }), /快照目录之外/)
+})
+
+test('assembly rejects a later Capsule collection before opening its session files', t => {
+  const source = snapshot(t, [{ rows: [user('2026-06-03T08:00:00Z')] }])
+  const dir = tempDir(t)
+  const scripts = new URL('../skills/capsule-recap/scripts/', import.meta.url)
+  const run = (name, ...args) => execFileSync(process.execPath, [
+    realpathSync(new URL(name, scripts)), ...args,
+  ], { cwd: dir, stdio: 'pipe' })
+  run('history.mjs', source, '--prepare', dir)
+  writeFileSync(join(dir, 'meta.json'), JSON.stringify({ year: 2026, zone: 'UTC' }))
+  assert.throws(() => run('assemble.mjs', dir, source), /时区已变化/)
+  writeFileSync(join(dir, 'meta.json'), JSON.stringify({ year: 2026, zone: 'Asia/Shanghai' }))
+  writeFileSync(join(source, 'manifest.json'), JSON.stringify({
+    version: 1, started: '2026-12-30T00:00:00Z', sessions: [{ path: 'another.jsonl' }],
+  }))
+  assert.throws(() => run('assemble.mjs', dir, source), /采集批次/)
+})
+
 const hours = Array(24).fill(0)
 hours[1] = 1
 hours[22] = 2
@@ -181,9 +233,11 @@ for (const mode of ['copy', 'symlink']) {
     const run = (script, ...args) => execFileSync(process.execPath, [
       join(skill, 'scripts', script), ...args,
     ], { cwd, encoding: 'utf8' })
-    const facts = run('history.mjs', source)
-    assert.ok(facts.trim(), 'history.mjs returned no statistics')
-    assert.equal(JSON.parse(facts).turns, 1)
+    const summary = run('history.mjs', source, '--prepare', cwd)
+    assert.equal(JSON.parse(summary).sessions, 1)
+    assert.equal(JSON.parse(readFileSync(join(cwd, 'facts.json'), 'utf8')).turns, 1)
+    assert.equal(JSON.parse(readFileSync(join(cwd, 'sessions.jsonl'), 'utf8')).session, 's1')
+    assert.ok(readFileSync(join(skill, 'references', 'collection.md'), 'utf8').includes('cap recall --local --json'))
 
     const config = JSON.parse(readFileSync(join(skill, 'order.json'), 'utf8'))
     const write = (id, value) => writeFileSync(join(cwd, id + '.json'), JSON.stringify(value))

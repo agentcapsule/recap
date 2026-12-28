@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { history } from './history.mjs'
 import { isMain } from './is-main.mjs'
@@ -165,7 +165,9 @@ if (isMain(import.meta)) {
   const [dir, source, order] = process.argv.slice(2)
   if (!dir || !source) throw Error('assemble.mjs <工作目录> <导出目录> [顺序文件]')
   const meta = json(join(dir, 'meta.json'))
-  const evidence = history(source, meta.year, meta.zone)
+  const factsFile = join(dir, 'facts.json')
+  const prepared = existsSync(factsFile) ? json(factsFile) : undefined
+  const evidence = history(source, meta.year, meta.zone, prepared)
   const report = assemble(meta, json(order ?? defaultOrder), id => json(join(dir, id + '.json')), evidence)
   const output = join(dir, 'report.json')
   writeFileSync(output, JSON.stringify(report, null, 2) + '\n', { mode: 0o600, flag: 'wx' })

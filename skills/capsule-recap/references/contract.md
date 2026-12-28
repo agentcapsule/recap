@@ -3,26 +3,44 @@
 脚本可以从任意工作目录运行，只需 Node.js 22.13+，不调用模型。文案由执行 Prompt 的 Agent 写。先按本次任务设置以下三个绝对路径。
 
 - `$S` 指向本次加载的 [SKILL.md](../SKILL.md) 所在目录，即本文件所在的 `references` 目录的上一级。
-- `$SRC` 指向用户指定的导出目录或其 `history` 子目录。只读源文件。
+- `$SRC` 指向[来源与采集](collection.md)确定的快照目录。只读源文件。
 - `$RUN` 指向为本次生成新建的私有工作目录，放在导出目录和 Skill 目录之外。不要把原始证据和审校片段写入公开目录或构建产物。
 
-## 取证
+## 准备一次
+
+在新建的 `$RUN` 中准备全年统计和文件定位信息，替换为实际年份、时区。整篇和各个模块共用这一份。不要在同一批次中换快照。
 
 ```sh
-node "$S/scripts/history.mjs" "$SRC"
-node "$S/scripts/history.mjs" "$SRC" --sample --width 60
-node "$S/scripts/history.mjs" "$SRC" --month 8 --offset 0 --limit 12
-node "$S/scripts/history.mjs" "$SRC" --day 2026-08-14
-node "$S/scripts/history.mjs" "$SRC" --session s4 --width 60
-node "$S/scripts/history.mjs" "$SRC" --find '请先'
-node "$S/scripts/history.mjs" "$SRC" --ref s4:13 --width 240
+node "$S/scripts/history.mjs" "$SRC" --prepare "$RUN" --year 2026 --zone Asia/Shanghai
 ```
 
-- 每条命令可加 `--year 2026 --zone Asia/Shanghai`，整批使用同一口径。无筛选时返回 `facts`，不含正文。其余筛选可以组合，`matches` 为分页前的命中消息数，`sessions` 是不同会话数。`--find` 为区分大小写的字面子串，每条消息最多计一次。默认只展示前 20 条、每条 90 个字符；用 offset 翻页。省略号不属于原文，引用前查单条。`s4:13` 指当前 manifest.sessions 第 4 项、JSONL 第 13 行，均从 1 开始；换快照后重新取证。
-- `--sample` 在筛选后按月等距选最多三个会话，取其当月首尾发言，默认最多 72 条。只用来找到要回看的会话，不据此计频、选冠军或下人格结论。matches、sessions 仍是抽样前的统计。
+命令返回摘要，`root` 是解析后的快照根目录。两份新建的私有文件不含聊天正文。
+
+- `facts.json` 保存年度统计。没有可用发言就停止，说明缺口。
+- `sessions.jsonl` 每行对应一个有有效发言的会话，含 `session`、相对 `root` 的 `path`、可用时的 `source` 和 `harness`。`days` 按本地日期列出过滤、去重后的原文件行号。例如 `{"session":"s4","path":"4.jsonl","days":{"2026-08-14":[13,22]}}` 中的 `s4:13` 指原清单第 4 个会话的第 13 行，均从 1 开始。清单排序及 Capsule 索引 ID 不决定代号。
+
+## Agent 自主检索
+
+先按 `days` 跨月选取长短不同的会话，再自己选择关键词、同义词和反例。命中只提供线索，逐条回到 JSONL 核对。优先小范围读取，避免把整份历史送进上下文。
+
+**本次通过 Capsule 采集**时，可以直接查 Capsule 本地索引。以下示例仅查本机。其他已授权来源逐个替换为回执中的 `source`（例如 `ssh:work`），不要省略来源。
+
+```sh
+cap history "请先" --source local --role user -n 20 --json
+cap history --source local --session "<命中的 id>" -n 20 --json
+```
+
+按需用 `nextOffset` 翻页（`--offset`）。核对 `directory` 的真实路径等于 `root`，且 `indexedAt` 与本次 `coverage.started` 一致。排除 `retained`、内部会话、`sidechain` 和非本次来源。用 `items[].path` 精确匹配会话清单中的 `path`，用 `line` 核对 `days`，由此得到引用。索引摘要可能截断，日期筛选是 UTC，不能直接用它们引用原文或计算本地年度统计。若索引不可用、范围不符或用户只授权指定目录，改用下面的文件方式。
+
+**已有离线快照**直接用 Agent 的文件读取和搜索工具，在 `root` 下按清单选择 JSONL 文件。可按行读取，或用 `rg -n -F -- "关键词" "$FILE"` 在选定文件中找原始行号。只读清单内且真实路径位于 `root` 内的文件，不能递归搜整个历史目录或查询默认 Capsule 索引。JSONL 须按 JSON 解码，不能把转义后的文本直接当原话。
+
+只有 `days` 中列出的用户发言可以作证据。剥离客户端附带的文件和上下文前缀，必要时回看相邻的可见回复，不能把回复计作用户证据。换快照、年份或时区时重新准备和取证。
+
+## 统计口径
+
 - 只统计本地年内、有效时间、非空的用户发言。过滤已标记的内部会话、自动心跳等，剥离已知的附件前缀。分叉中同时间戳且同文本的消息只记一次，优先归到用户发言较多的路径；`sessions` 是仍有独立发言的路径数，非原始文件数。长会话与分叉都须复核语义。工具无法识别所有粘贴文本和代发消息。
 - `coverage` 表示导出质量，`first/last` 是可见用户发言边界，不保证中间完整。`months` 是 1 至 12 月的活跃日数和发言数；`hours` 是 0 至 23 时的发言数。`bySession` 的每项为 `[会话代号, 发言数]`，降序排列。无夜间发言、无整天空档等情况下对应事件是 `null`。不要用 UTC 日期直接分组。
-- 需要批量筛选时，脚本导出 `history(source, year, zone) → {facts, turns}` 和 `query(turns, filters)`。优先在本地做计数、按月分组和抽样，不把整库提示词塞入上下文。只在会话上下文确有必要时回看同一 JSONL 邻近的可见回复，不能把回复计作用户证据。
+- 旧版 `--find`、`--ref`、`--sample` 等仍可单次使用，每次都会重读快照。整篇写作期间无需重复运行。最后组装时会独立读取快照，再核对统计和引用。
 
 ## 片段（v2）
 
