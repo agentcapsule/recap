@@ -180,7 +180,7 @@ export class OpeningScene implements SceneController {
           <button class="pill-btn pill-primary" type="button">导入 JSON</button>
           <a class="pill-btn pill-ghost" href="#sample">查看示例</a>
         </div>
-        <a class="entry-help" href="https://github.com/agentcapsule/recap#从聊天生成内容" target="_blank" rel="noopener noreferrer">如何生成自己的年度胶囊？</a>
+        <a class="entry-help" href="https://github.com/agentcapsule/recap#快速安装" target="_blank" rel="noopener noreferrer">如何生成自己的年度胶囊？</a>
       `
       this.titleBlock.querySelector('button')!.onclick = guide.triggerImport
     }
