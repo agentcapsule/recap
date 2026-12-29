@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { history } from './history.mjs'
 import { isMain } from './is-main.mjs'
+import { checkSize, validateReport } from './validate-report.mjs'
 
 const json = path => JSON.parse(readFileSync(path, 'utf8'))
 const defaultOrder = new URL('../order.json', import.meta.url)
@@ -158,10 +159,10 @@ export function assemble(meta, order, load, evidence) {
   if (Array.isArray(meta.posters) && meta.posters.length) {
     report.posters = meta.posters.map(p => (typeof p === 'string' ? p : p.text))
   }
-  return report
+  return validateReport(report)
 }
 
-if (isMain(import.meta)) {
+function main() {
   const [dir, source, order] = process.argv.slice(2)
   if (!dir || !source) throw Error('assemble.mjs <工作目录> <导出目录> [顺序文件]')
   const meta = json(join(dir, 'meta.json'))
@@ -170,6 +171,17 @@ if (isMain(import.meta)) {
   const evidence = history(source, meta.year, meta.zone, prepared)
   const report = assemble(meta, json(order ?? defaultOrder), id => json(join(dir, id + '.json')), evidence)
   const output = join(dir, 'report.json')
-  writeFileSync(output, JSON.stringify(report, null, 2) + '\n', { mode: 0o600, flag: 'wx' })
+  const contents = JSON.stringify(report, null, 2) + '\n'
+  checkSize(contents)
+  writeFileSync(output, contents, { mode: 0o600, flag: 'wx' })
   console.log(output + ' · ' + report.chapters.length + ' 个章节 + 信件')
+}
+
+if (isMain(import.meta)) {
+  try {
+    main()
+  } catch (error) {
+    console.error(error.message)
+    process.exitCode = 1
+  }
 }

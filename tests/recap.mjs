@@ -406,6 +406,32 @@ test('each adjective and optional guess needs its own cross-session support', ()
   assert.deepEqual(buildChapter(guessed, { tagRefs: [...tagRefs, ['s1:2', 's3:1']] }).chapters, [guessed])
 })
 
+test('invalid portrait is blocked before assembly or delivery, then succeeds after correction', t => {
+  const tags = ['敏锐', '有主见', ' 敏锐 '].map(label => ({ label, evidence: '两段对话' }))
+  const body = { type: 'portrait', tags, title: '给日常留声的收藏家' }
+  const tagRefs = tags.map(() => ['s1:1', 's2:1'])
+  const duplicate = /portrait.*chapters\[0\]\.tags\[2\]\.label.*tags\[0\]\.label.*重复/
+  assert.throws(() => buildChapter(body, { tagRefs }), duplicate)
+  const dir = tempDir(t)
+  const file = join(dir, 'report.json')
+  const invalid = { version: 2, year: meta.year, chapters: [body], letter: fragments.letter.body }
+  writeFileSync(file, JSON.stringify(invalid))
+  assert.throws(() => reportReply(file), duplicate)
+  assert.throws(() => readFileSync(join(dir, 'link.txt')), { code: 'ENOENT' })
+
+  tags.pop()
+  tagRefs.pop()
+  const report = buildChapter(body, { tagRefs })
+  writeFileSync(file, JSON.stringify(report))
+  assert.ok(reportReply(file).includes(reportLink(JSON.stringify(report))))
+})
+
+test('assembly checks the web schema even when private evidence checks pass', () => {
+  const body = { ...fragments.phrases.body, note: '字'.repeat(221) }
+  assert.throws(() => buildChapter(body), /chapters\[0\]\.note.*220/)
+  assert.throws(() => buildChapter({ ...body, note: '内容', refs: [] }), /chapters\[0\]\.refs/)
+})
+
 test('deepest counts follow-ups in order, not the initial request or a whole thread', () => {
   const body = { type: 'deepest', topic: '排版', rounds: 2, paragraphs: ['改封面。'] }
   const build = (...followupRefs) => buildChapter(body, { initialRef: 's1:1', followupRefs })

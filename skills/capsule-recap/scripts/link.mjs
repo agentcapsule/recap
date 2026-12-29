@@ -2,53 +2,27 @@ import { lstatSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { isMain } from './is-main.mjs'
-
-const schema = JSON.parse(readFileSync(new URL('../references/capsule-v2.schema.json', import.meta.url), 'utf8'))
-const maxBytes = 256 * 1024
-
-// A standalone Skill has no frontend dependencies. Check the bundled v2 schema
-// before putting any data in a URL, including rejecting private draft fields.
-function matches(rule, value) {
-  if (rule.oneOf) return rule.oneOf.filter(choice => matches(choice, value)).length === 1
-  if (rule.anyOf) return rule.anyOf.some(choice => matches(choice, value))
-  if ('const' in rule) return value === rule.const
-  switch (rule.type) {
-    case 'object':
-      return value !== null && typeof value === 'object' && !Array.isArray(value) &&
-        rule.required.every(key => Object.hasOwn(value, key)) &&
-        Object.keys(value).every(key => Object.hasOwn(rule.properties, key) && matches(rule.properties[key], value[key]))
-    case 'array':
-      return Array.isArray(value) && value.length >= (rule.minItems ?? 0) && value.length <= rule.maxItems &&
-        value.every(item => matches(rule.items, item))
-    case 'string':
-      return typeof value === 'string' && value.trim().length >= (rule.minLength ?? 0) &&
-        value.length <= (rule.maxLength ?? Infinity) && (!rule.pattern || new RegExp(rule.pattern).test(value))
-    case 'integer':
-      return Number.isSafeInteger(value) && value >= rule.minimum && value <= rule.maximum
-    case 'null':
-      return value === null
-    default:
-      return false
-  }
-}
+import { FRAGMENT_PREFIX, MAX_FRAGMENT } from './report-rules.mjs'
+import { checkSize, validateReport } from './validate-report.mjs'
 
 function parseReport(json) {
-  if (Buffer.byteLength(json) > maxBytes) throw Error('报告超过网页的 256 KiB 限制')
+  checkSize(json)
   let report
   try {
     report = JSON.parse(json)
   } catch {
     throw Error('无法解析报告 JSON')
   }
-  if (!matches(schema, report)) throw Error('请选择符合 Capsule v2 格式的完整报告，不要使用快照或审校片段')
-  if (new Set(report.chapters.map(ch => ch.type)).size !== report.chapters.length)
-    throw Error('章节类型重复')
-  return report
+  return validateReport(report)
 }
 
 function encodeLink(report) {
-  const payload = gzipSync(JSON.stringify(report), { level: 9 }).toString('base64url')
-  return 'https://recap.agent-capsule.ai/#v2:' + payload
+  const json = JSON.stringify(report)
+  checkSize(json)
+  const payload = gzipSync(json, { level: 9 }).toString('base64url')
+  const fragment = FRAGMENT_PREFIX + payload
+  if (fragment.length > MAX_FRAGMENT) throw Error('链接超过网页长度限制')
+  return 'https://recap.agent-capsule.ai/' + fragment
 }
 
 export function reportLink(json) {

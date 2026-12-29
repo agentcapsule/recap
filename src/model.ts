@@ -1,5 +1,11 @@
 import { z } from 'zod'
 import { gzipSync, gunzipSync, strToU8 } from 'fflate'
+import {
+  FRAGMENT_PREFIX,
+  MAX_BYTES,
+  MAX_FRAGMENT,
+  reportIssues,
+} from '../skills/capsule-recap/scripts/report-rules.mjs'
 
 const short = (max: number) => z.string().trim().min(1).max(max)
 const isoDate = z.iso.date()
@@ -167,118 +173,35 @@ export const chapterSchema = z.discriminatedUnion('type', [
   unfinishedChapter,
 ])
 
-export const model = z
-  .strictObject({
-    version: z.literal(2),
-    year: z.number().int().min(1900).max(2200),
-    recipient: short(36).optional(),
-    observed: z
-      .strictObject({
-        first: isoDate,
-        last: isoDate,
-      })
-      .optional(),
-    chapters: z.array(chapterSchema).min(1).max(11),
-    letter: z.strictObject({
-      date: isoDate,
-      salutation: short(64).optional(),
-      paragraphs: z.array(short(3000)).min(1).max(200),
-      emphasis,
-    }),
-    posters: z.array(short(88)).max(6).optional(),
-  })
-  .superRefine((doc, ctx) => {
-    if (doc.observed && doc.observed.first > doc.observed.last) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['observed'],
-        message: '可见范围起始日期不能晚于结束日期',
-      })
-    }
+const documentSchema = z.strictObject({
+  version: z.literal(2),
+  year: z.number().int().min(1900).max(2200),
+  recipient: short(36).optional(),
+  observed: z
+    .strictObject({
+      first: isoDate,
+      last: isoDate,
+    })
+    .optional(),
+  chapters: z.array(chapterSchema).min(1).max(11),
+  letter: z.strictObject({
+    date: isoDate,
+    salutation: short(64).optional(),
+    paragraphs: z.array(short(3000)).min(1).max(200),
+    emphasis,
+  }),
+  posters: z.array(short(88)).max(6).optional(),
+})
 
-    const seen = new Set<string>()
-    for (const [idx, ch] of doc.chapters.entries()) {
-      if (seen.has(ch.type)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['chapters', idx, 'type'],
-          message: `章节类型重复：${ch.type}`,
-        })
-      }
-      seen.add(ch.type)
-
-      if (ch.type === 'rhythm') {
-        const sum = ch.monthDays.reduce<number>((acc, v) => acc + (v ?? 0), 0)
-        if (sum !== ch.activeDays) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['chapters', idx, 'monthDays'],
-            message: `各月活跃天数之和（${sum}）与 activeDays（${ch.activeDays}）不一致`,
-          })
-        }
-        if (ch.streak && ch.streak.start > ch.streak.end) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['chapters', idx, 'streak'],
-            message: '连续天数起始日期不能晚于结束日期',
-          })
-        }
-        if (ch.gap && ch.gap.after >= ch.gap.before) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['chapters', idx, 'gap'],
-            message: '间隔起止日期顺序无效',
-          })
-        }
-      } else if (ch.type === 'clock') {
-        const total = ch.hours.reduce((acc, v) => acc + v, 0)
-        if (total < 1) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['chapters', idx, 'hours'],
-            message: '24 小时分布总计至少应有 1 条发言',
-          })
-        }
-        if ((ch.night.days === 0) !== (ch.night.latest === null)) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['chapters', idx, 'night'],
-            message: '深夜活跃天数与最晚时刻状态不一致',
-          })
-        }
-      } else if (ch.type === 'portrait') {
-        const labels = ch.tags.map(t => t.label.trim().toUpperCase())
-        if (new Set(labels).size !== labels.length || labels.some(s => /^[EI][NS][TF][JP]$/.test(s))) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['chapters', idx, 'tags'],
-            message: '形容词不能重复，MBTI 猜测请放在单独的 mbti 字段',
-          })
-        }
-      } else if (ch.type === 'seasons') {
-        for (const [sIdx, s] of ch.series.entries()) {
-          for (let m = 1; m < s.months.length; m++) {
-            if (s.months[m] <= s.months[m - 1]) {
-              ctx.addIssue({
-                code: 'custom',
-                path: ['chapters', idx, 'series', sIdx, 'months'],
-                message: '主题活跃月份须按升序排列且不可重复',
-              })
-              break
-            }
-          }
-        }
-      }
-    }
-  })
-
-export type Capsule = z.infer<typeof model>
+export type Capsule = z.infer<typeof documentSchema>
 export type Chapter = Capsule['chapters'][number]
 export type ChapterType = Chapter['type']
 
-export const MAX_BYTES = 256 * 1024
-export const MAX_FRAGMENT = 384 * 1024
-export const FRAGMENT_PREFIX = '#v2:'
+export const model = documentSchema.superRefine((doc, ctx) => {
+  for (const issue of reportIssues(doc)) ctx.addIssue({ code: 'custom', ...issue })
+})
+
+export { MAX_BYTES, MAX_FRAGMENT, FRAGMENT_PREFIX }
 
 export function getPeakMonths(monthDays: readonly (number | null)[]): number[] {
   let peak = 0

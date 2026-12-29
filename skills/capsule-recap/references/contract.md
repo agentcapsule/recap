@@ -102,7 +102,13 @@ node "$S/scripts/assemble.mjs" "$RUN" "$SRC"
 
 第三个可选参数是自定义顺序文件。输出为新建的 `$RUN/report.json`，重组前将旧成品另存。脚本自动根据 `facts.first/last` 写入 `observed`，复核引用存在性、`body.type === id`，并对 `rhythm` 与 `clock` 的统计数值与 `history.mjs` 原值交叉校验，最后剥离 `refs`、`data`、`zone` 与跳过原因。
 
-组装脚本只校验部分约束。交付前对照随附的 [Capsule v2 Schema](capsule-v2.schema.json) 检查字段和长度，并复核成稿语义。保留私有片段供本地审校，不交付原始证据。
+### 校验与修正
+
+组装和生成链接都会检查 [Capsule v2 Schema](capsule-v2.schema.json) 和网页的跨字段规则。校验失败不交付旧文件或链接。
+
+- 本次生成的报告：按报错路径修正对应的私有片段或元信息，再重新组装、生成链接。`chapters[i]` 从 0 开始，只计未跳过的章节。不要只改成品，也不要重采集。
+- 例如 `portrait` 形容词重复时，保留有依据的不同标签；删除重复项或根据原文重写，保持 `evidence`、`data.tagRefs` 和 `refs` 对应。凑不够两个不同标签就按该页约定跳过，不编造。
+- 自动修正最多两轮。仍失败、缺少必要依据，或用户只要求将已有 JSON 转链接而未授权改写时，停止并说明字段和原因。不得覆盖用户原件。
 
 ### 个人链接
 

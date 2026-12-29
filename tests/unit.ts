@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { z } from 'zod'
 import sample from '../examples/sample.json'
+import { reportLink } from '../skills/capsule-recap/scripts/link.mjs'
 import { portraitPalette } from '../src/visuals/signal-field'
 import { clockHourAt } from '../src/visuals/capsule-charts'
 import { buildPosterSlides } from '../src/visuals/poster'
@@ -52,6 +53,45 @@ test('the web decoder opens the standalone skill URL', () => {
   const file = fileURLToPath(new URL('../examples/sample.json', import.meta.url))
   const link = execFileSync(process.execPath, [script, file], { encoding: 'utf8' }).trim()
   assert.deepEqual(decode(new URL(link).hash), model.parse(sample))
+})
+
+test('web and standalone link validation agree on cross-field rules and trimmed text', () => {
+  const doc = model.parse(sample)
+  const rhythm = doc.chapters.find(ch => ch.type === 'rhythm')!
+  const clock = doc.chapters.find(ch => ch.type === 'clock')!
+  const seasons = doc.chapters.find(ch => ch.type === 'seasons')!
+  const portrait = (labels: string[]) => ({
+    type: 'portrait',
+    tags: labels.map(label => ({ label, evidence: '一次选择' })),
+    title: '收藏家',
+  })
+  const first = '2026-01-01'
+  const last = '2026-12-31'
+  const cases = [
+    { observed: { first: last, last: first } },
+    { chapters: [rhythm, rhythm] },
+    { chapters: [{ ...rhythm, monthDays: Array(12).fill(0) }] },
+    { chapters: [{ ...rhythm, streak: { days: 1, start: last, end: first } }] },
+    { chapters: [{ ...rhythm, gap: { days: 1, after: first, before: first } }] },
+    { chapters: [{ ...clock, hours: Array(24).fill(0) }] },
+    { chapters: [{ ...clock, night: { days: 1, latest: null } }] },
+    { chapters: [{ ...seasons, series: [{ name: '读书', months: [2, 1] }] }] },
+    { chapters: [{ ...seasons, series: [{ name: '读书', months: [2, 2] }] }] },
+    { chapters: [portrait(['敏锐', '有主见', '敏锐'])] },
+    { chapters: [portrait(['Curious', ' curious '])] },
+    { chapters: [portrait(['敏锐', ' intj '])] },
+  ]
+  for (const fields of cases) {
+    const input = { ...doc, ...fields }
+    const result = model.safeParse(input)
+    assert.ok(!result.success)
+    const issue = result.error.issues[0]
+    assert.equal(issue.code, 'custom')
+    assert.throws(() => reportLink(JSON.stringify(input)), (err: Error) => err.message.includes(issue.message))
+  }
+  const valid = { ...doc, chapters: [portrait(['敏锐', '有主见'])], recipient: '  ' + '文'.repeat(36) }
+  const link = reportLink(JSON.stringify(valid))
+  assert.deepEqual(decode(new URL(link).hash), model.parse(valid))
 })
 
 test('portable gzip UTF-8 v2 fragment, including symbols and newlines', () => {

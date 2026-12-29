@@ -65,7 +65,7 @@ pnpm encode examples/sample.json
 
 以 [examples/sample.json](../examples/sample.json) 为起点，语言为简体中文。`pnpm build` 从 [src/model.ts](../src/model.ts) 生成 [schema/capsule-v2.schema.json](../schema/capsule-v2.schema.json)，同时更新 [Skill 自带的 Schema](../skills/capsule-recap/references/capsule-v2.schema.json)。
 
-`pnpm test` 会逐字节比对两份 Schema，并校验其内容是否与网页模型一致。修改模型后运行 `pnpm build`，将两份生成文件一起提交。
+`pnpm test` 会逐字节比对两份 Schema，并校验其内容是否与网页模型一致。修改模型后运行 `pnpm build`，将两份生成文件一起提交。JSON Schema 不包含 Zod 的跨字段校验；这类规则写在 [report-rules.mjs](../skills/capsule-recap/scripts/report-rules.mjs)，由网页、组装及链接生成共用，不能依赖前端包或 Node 专用 API。
 
 **预设与生成解耦**：开场动画文案、每页引导语、署名（固定 `Capsule`）、视觉主题、峰值月与峰值时段推导均由前端预设，不写入 JSON。
 
