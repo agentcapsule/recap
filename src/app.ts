@@ -14,6 +14,7 @@ import {
 } from './model'
 import { createChapterScene } from './scenes/chapter-scenes'
 import { createLetterScene, createSealScene } from './scenes/closing-scenes'
+import { createGenerationGuide } from './scenes/generation-guide'
 import { OpeningScene } from './scenes/opening-scene'
 import { createSignalField } from './visuals/signal-field'
 import type { SceneContext, SceneController } from './scenes/types'
@@ -133,7 +134,7 @@ export function createCapsuleApp(): CapsuleApp {
   }
 
   function isModalOpen(): boolean {
-    return dirDrawer.classList.contains('open')
+    return dirDrawer.classList.contains('open') || generationGuide.isOpen()
   }
 
   /* ================= TOAST & MODALS ================= */
@@ -152,6 +153,7 @@ export function createCapsuleApp(): CapsuleApp {
   }
 
   stageToastClose.onclick = hideToast
+  const generationGuide = createGenerationGuide(stage, scenesRoot, showToast)
 
   function setDirectoryOpen(open: boolean): void {
     dirDrawer.classList.toggle('open', open)
@@ -224,7 +226,7 @@ export function createCapsuleApp(): CapsuleApp {
   }
 
   function startAuto(): void {
-    if (showingGuide) mountCapsule(currentCapsule)
+    if (showingGuide) mountCapsule(currentCapsule, 0, 0, 'sample')
     autoDemo = true
     showScene(cur === controllers.length - 1 ? 0 : cur, 0)
   }
@@ -259,6 +261,7 @@ export function createCapsuleApp(): CapsuleApp {
 
   function showScene(idx: number, s1Beat = 0, keepChatBackdrop = false): void {
     if (!controllers.length) return
+    generationGuide.dismiss()
     sched.clear()
     pointer.hide()
     swipeCue.classList.remove('show')
@@ -285,15 +288,15 @@ export function createCapsuleApp(): CapsuleApp {
     capsule: Capsule,
     initScene = 0,
     initBeat = 0,
-    guide?: 'home' | 'invalid',
+    source: 'home' | 'invalid' | 'sample' | 'report' = 'report',
   ): void {
     sched.clear()
     hideToast()
     setDirectoryOpen(false)
     autoDemo = false
-    showingGuide = !!guide
+    showingGuide = source === 'home' || source === 'invalid'
     currentCapsule = capsule
-    document.title = guide ? 'Capsule · 年度胶囊' : `Capsule ${capsule.year} · 年度胶囊`
+    document.title = showingGuide ? 'Capsule · 年度胶囊' : `Capsule ${capsule.year} · 年度胶囊`
     const recipient = getRecipientName(capsule)
     dirTitle.textContent = OPENING_PRESET.title(capsule.year)
     dirSub.textContent = `写给 ${recipient} · 共 ${capsule.chapters.length + 3} 页`
@@ -325,8 +328,12 @@ export function createCapsuleApp(): CapsuleApp {
       onToast: (message) => showToast(message),
     }
 
-    if (guide) {
-      const opening = new OpeningScene(ctx, { invalid: guide === 'invalid', triggerImport })
+    if (showingGuide) {
+      const opening = new OpeningScene(ctx, {
+        invalid: source === 'invalid',
+        triggerImport,
+        openGuide: generationGuide.open,
+      })
       controllers = [opening]
       scenesRoot.appendChild(opening.el)
       transitions.setScenes([opening.el])
@@ -338,7 +345,12 @@ export function createCapsuleApp(): CapsuleApp {
       new OpeningScene(ctx),
       ...capsule.chapters.map((ch, i) => createChapterScene(ch, i + 1, total, ctx)),
       createLetterScene(capsule.chapters.length + 1, total, ctx),
-      createSealScene(capsule.chapters.length + 2, total, ctx),
+      createSealScene(
+        capsule.chapters.length + 2,
+        total,
+        ctx,
+        source === 'sample' ? generationGuide.open : undefined,
+      ),
     ]
 
     controllers.forEach((sc, i) => {
@@ -521,9 +533,10 @@ export function createCapsuleApp(): CapsuleApp {
       mountCapsule(model.parse(defaultSample), 0, 0, 'home')
       return
     }
+    const isSample = !hash || hash === '#sample'
     let capsule: Capsule
     try {
-      capsule = hash && hash !== '#sample' ? decode(hash) : model.parse(defaultSample)
+      capsule = isSample ? model.parse(defaultSample) : decode(hash)
     } catch {
       if (isInitial || showingGuide) {
         mountCapsule(model.parse(defaultSample), 0, 0, 'invalid')
@@ -532,7 +545,7 @@ export function createCapsuleApp(): CapsuleApp {
       }
       return
     }
-    mountCapsule(capsule, isInitial ? initScene : 0, isInitial ? initBeat : 0)
+    mountCapsule(capsule, isInitial ? initScene : 0, isInitial ? initBeat : 0, isSample ? 'sample' : 'report')
   }
 
   window.addEventListener('hashchange', () => loadFromLocation(false))
@@ -543,7 +556,7 @@ export function createCapsuleApp(): CapsuleApp {
     shell,
     stage,
     goTo(index: number, beat = 0) {
-      if (showingGuide) return mountCapsule(currentCapsule, index, beat)
+      if (showingGuide) return mountCapsule(currentCapsule, index, beat, 'sample')
       stopAuto()
       showScene(index, beat)
     },

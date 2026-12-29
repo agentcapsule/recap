@@ -183,6 +183,7 @@ export function createSealScene(
   index: number,
   total: number,
   ctx: SceneContext,
+  openGuide?: (trigger: HTMLElement) => void,
 ): SceneController {
   const { capsule } = ctx
   const yearText = String(capsule.year)
@@ -360,7 +361,17 @@ export function createSealScene(
   const exportCanvas = document.createElement('canvas')
   exportCanvas.hidden = true
 
-  gallery.append(carouselArea, dotsWrap, saveBtn, saveHint, replayLink, exportCanvas)
+  gallery.append(carouselArea, dotsWrap)
+  if (openGuide) {
+    const generate = document.createElement('button')
+    generate.className = 'pill-btn pill-primary generate-btn'
+    generate.type = 'button'
+    generate.textContent = '我也要生成'
+    generate.setAttribute('aria-haspopup', 'dialog')
+    generate.onclick = () => openGuide(generate)
+    gallery.append(generate)
+  }
+  gallery.append(saveBtn, saveHint, replayLink, exportCanvas)
   content.append(ceremony, gallery)
 
   const multi = slides.length > 1

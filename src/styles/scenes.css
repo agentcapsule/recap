@@ -540,7 +540,7 @@
   opacity:.72;
 }
 
-/* No personal link yet. Keep the cover, with file and sample entry points. */
+/* The guide is the main action; importing an existing report stays optional. */
 .entry-guide .composer-scrim{display:none}
 .entry-guide .s1-hero-stage{
   position:relative;
@@ -549,7 +549,7 @@
   justify-content:safe center;
 }
 .entry-guide .hero-cap-anchor{flex:none}
-.entry-guide .s1-title-block{visibility:hidden}
+.entry-guide .s1-title-block{visibility:hidden;min-width:0;width:min(100%,296px)}
 .entry-guide .s1-title-block.show{visibility:visible;pointer-events:auto}
 .entry-description{
   color:var(--fg-mid);
@@ -557,30 +557,133 @@
   text-wrap:balance;
 }
 .entry-description code{font:500 14px var(--brand);color:var(--fg-hi)}
-.entry-actions{display:flex;gap:12px;margin-top:10px}
-.entry-actions .pill-btn{
-  width:116px;
-  min-height:44px;
-  font-size:14px;
-  text-decoration:none;
+.generate-btn,
+.generate-btn + .seal-save-btn{font-size:16px}
+.generate-btn{
+  flex:none;
+  width:min(100%,264px);
+  min-height:48px;
+  font-weight:600;
+  letter-spacing:0;
+  background:var(--accent-signal);
+  box-shadow:0 6px 22px color-mix(in srgb,var(--glint) 18%,transparent);
 }
-.entry-help{
+.entry-help{margin-top:10px}
+.entry-actions{
   display:flex;
   align-items:center;
-  min-height:44px;
-  color:var(--fg-mid);
-  font-size:13px;
-  text-decoration:underline;
-  text-underline-offset:4px;
-  text-decoration-color:var(--line-mid);
+  margin-top:-6px;
 }
-.entry-help:hover{color:var(--fg-pure)}
-.entry-guide :is(button,a):focus-visible{outline:2px solid var(--fg-hi);outline-offset:3px}
+.entry-actions :is(a,button){
+  display:inline-flex;
+  align-items:center;
+  padding:0 16px;
+  min-height:44px;
+  color:var(--accent-signal);
+  text-decoration:none;
+  font:600 16px var(--sans);
+  background:none;
+  border:0;
+  cursor:pointer;
+}
+.entry-actions button{
+  position:relative;
+}
+.entry-actions button::before{
+  content:"";
+  position:absolute;
+  left:0;
+  height:14px;
+  border-left:1px solid var(--line-mid);
+}
+.entry-actions :is(a,button):hover{color:var(--fg-pure)}
+.entry-modal{
+  align-items:center;
+  padding:calc(22px + var(--stage-sat)) calc(16px + var(--stage-sar)) calc(22px + var(--stage-sab)) calc(16px + var(--stage-sal));
+}
+.entry-modal .stage-modal-backdrop{
+  background:rgba(4,6,10,.48);
+  -webkit-backdrop-filter:blur(5px);
+  backdrop-filter:blur(5px);
+}
+.entry-glass{
+  position:relative;
+  width:min(100%,350px);
+  max-height:100%;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  border-radius:22px;
+  border:1px solid color-mix(in srgb,var(--prism) 22%,transparent);
+  background:linear-gradient(150deg,color-mix(in srgb,var(--glint) 16%,transparent),transparent 62%),rgba(12,15,21,.78);
+  -webkit-backdrop-filter:blur(26px) saturate(1.25);
+  backdrop-filter:blur(26px) saturate(1.25);
+  box-shadow:0 20px 56px #0009,inset 0 1px 0 var(--line-soft);
+}
+.entry-glass-head{
+  display:flex;
+  flex:none;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:16px 14px 14px 20px;
+  border-bottom:1px solid var(--line-soft);
+}
+.entry-glass-head h2{
+  font:600 17px/1.4 var(--sans);
+  color:var(--accent-signal);
+}
+.entry-glass-head .icon-close-btn{
+  width:34px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  color:var(--accent-signal);
+}
+.entry-guide-body{
+  min-height:0;
+  padding:16px 20px 20px;
+}
+.entry-guide-body p{
+  margin:0;
+  text-align:left;
+  color:var(--fg-hi);
+  font:14px/1.65 var(--sans);
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  -webkit-user-select:text;
+  user-select:text;
+}
+.entry-guide-body > p + p{margin-top:10px}
+.entry-guide-body > p:last-child{color:var(--fg-mid);font-size:13px}
+.entry-command{
+  margin:14px 0;
+  padding:3px 0 0 14px;
+  border-left:2px solid color-mix(in srgb,var(--glint) 68%,transparent);
+}
+.entry-copy{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-left:auto;
+  min-height:44px;
+  padding:0 4px;
+  border:0;
+  background:none;
+  color:var(--accent-signal);
+  font:500 14px var(--sans);
+  cursor:pointer;
+}
+.entry-copy:hover{color:var(--fg-pure)}
+.entry-guide :is(button,a):focus-visible,
+.entry-modal button:focus-visible,
+.generate-btn:focus-visible{outline:2px solid var(--fg-hi);outline-offset:3px}
+.entry-guide-body:focus-visible{outline:1px solid var(--line-mid);outline-offset:-3px}
 @media (max-height:680px){
   .entry-guide .hero-cap-anchor{width:222px;height:160px}
   .entry-guide .hero-cap-canvas,.entry-guide .hero-trace-svg{width:100%;height:100%}
   .entry-guide .cap-invite-ring{width:79%;height:51%}
-  .entry-guide .entry-actions{margin-top:6px}
+  .entry-help{margin-top:4px}
 }
 @media (max-height:500px) and (min-width:561px) and (max-width:960px){
   .entry-guide .s1-hero-stage{flex-direction:row;gap:16px}
@@ -1493,6 +1596,35 @@
 }
 .seal-save-btn:hover{background:#FFFFFF}
 .seal-save-btn:active{transform:scale(.97)}
+
+.seal-gallery .generate-btn{width:min(264px,78%)}
+.generate-btn + .seal-save-btn{
+  border:1px solid var(--line-mid);
+  background:var(--line-faint);
+  color:var(--fg-hi);
+  box-shadow:none;
+  letter-spacing:0;
+}
+.generate-btn + .seal-save-btn:hover{background:var(--line-soft)}
+.seal-gallery:has(.generate-btn) .seal-carousel-area{container-type:size}
+.seal-gallery:has(.generate-btn) .seal-poster-frame{max-width:75cqh}
+
+@media (max-height:500px) and (min-width:561px) and (max-width:960px){
+  .seal-gallery:has(.generate-btn){
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:1fr auto;
+    grid-template-areas:"poster generate" "poster save" "poster hint" "dots replay";
+    justify-items:center;
+    align-content:center;
+  }
+  .seal-gallery:has(.generate-btn) .seal-carousel-area{grid-area:poster;height:100%}
+  .seal-gallery:has(.generate-btn) .poster-dots{grid-area:dots}
+  .seal-gallery .generate-btn{grid-area:generate;align-self:end}
+  .generate-btn + .seal-save-btn{grid-area:save}
+  .seal-gallery:has(.generate-btn) .seal-save-hint{grid-area:hint}
+  .seal-gallery:has(.generate-btn) .seal-replay-link{grid-area:replay}
+}
 
 .seal-save-hint{
   position:relative;

@@ -1,3 +1,4 @@
+import { GUIDE_TITLE } from './generation-guide'
 import { AUTHOR_NAME, OPENING_PRESET } from '../config/presets'
 import { themeStore } from '../config/theme'
 import { ChatEngine, streamTokens } from '../engine/chat-engine'
@@ -56,7 +57,7 @@ export class OpeningScene implements SceneController {
 
   constructor(
     private readonly ctx: SceneContext,
-    guide?: { invalid: boolean; triggerImport(): void },
+    guide?: { invalid: boolean; triggerImport(): void; openGuide(trigger: HTMLElement): void },
   ) {
     const { capsule } = ctx
     this.yearText = String(capsule.year)
@@ -169,20 +170,23 @@ export class OpeningScene implements SceneController {
     this.traceLen = this.tracePath.getTotalLength()
 
     if (guide) {
-      this.heroAnchor.setAttribute('aria-label', '导入年度胶囊 JSON 文件')
+      this.heroAnchor.setAttribute('aria-label', guide.invalid ? '导入年度胶囊 JSON 文件' : '查看年度胶囊生成说明')
+      if (!guide.invalid) this.heroAnchor.setAttribute('aria-haspopup', 'dialog')
       this.titleBlock.innerHTML = `
-        <h1 class="s1-main-title">打开你的年度胶囊</h1>
+        <h1 class="s1-main-title">${guide.invalid ? '打开你的年度胶囊' : this.yearText + ' 年度胶囊'}</h1>
         <p class="entry-description">${guide.invalid
           ? '这条链接不完整或已损坏。<br>完整链接包含 <code>#v2:</code> 和后面的全部内容。'
-          : '个人回顾需要完整的专属链接<br>（含 <code>#v2:</code> 后的内容）或本地 JSON 文件。'
+          : '从你和 AI 这一年的对话里，<br>读一份写给你的年度回顾。'
         }</p>
+        <button type="button" class="pill-btn pill-primary generate-btn entry-help" aria-haspopup="dialog">${GUIDE_TITLE}</button>
         <div class="entry-actions">
-          <button class="pill-btn pill-primary" type="button">导入 JSON</button>
-          <a class="pill-btn pill-ghost" href="#sample">查看示例</a>
+          <a href="#sample">查看示例</a>
+          <button type="button">导入 JSON</button>
         </div>
-        <a class="entry-help" href="https://github.com/agentcapsule/recap#快速安装" target="_blank" rel="noopener noreferrer">如何生成自己的年度胶囊？</a>
       `
-      this.titleBlock.querySelector('button')!.onclick = guide.triggerImport
+      this.titleBlock.querySelector<HTMLButtonElement>('.entry-actions button')!.onclick = guide.triggerImport
+      const generate = this.titleBlock.querySelector<HTMLButtonElement>('.entry-help')!
+      generate.onclick = () => guide.openGuide(generate)
     }
 
     this.chat = new ChatEngine(
@@ -205,8 +209,9 @@ export class OpeningScene implements SceneController {
     })
     const activate = () => {
       if (!this.waitingForCapClick) return
-      if (guide) guide.triggerImport()
-      else this.beginUnsealTransition()
+      if (!guide) this.beginUnsealTransition()
+      else if (guide.invalid) guide.triggerImport()
+      else guide.openGuide(this.heroAnchor)
     }
     this.heroAnchor.addEventListener('click', activate)
     this.heroAnchor.addEventListener('keydown', (e) => {
