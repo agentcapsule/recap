@@ -1,0 +1,147 @@
+export interface StageMetrics {
+  /** Logical canvas width is always 390 for pixel-consistent composition across phones. */
+  logicalW: number;
+  /** Fluid logical canvas height: 580..960 on phones, 844 on desktop. */
+  logicalH: number;
+  /** Viewport CSS pixel width of the stack area (excluding dock). */
+  stackW: number;
+  /** Viewport CSS pixel height of the stack area (excluding dock). */
+  stackH: number;
+  /** CSS scale factor from logical 390 coords to rendered CSS pixels. */
+  fit: number;
+  /** Canvas backing pixel ratio (2..2.5). */
+  dpr: number;
+  /** Short-phone compression factor: 0 at >=844, 1 at <=624 (WeChat, iPhone SE, 320×568). */
+  trim: number;
+  /** Tall-phone extra breathing factor: 0 at <=844, 1 at >=984 (412×915, 430×932). */
+  tall: number;
+  /** True on portrait mobile viewports (full-bleed edge-to-edge). */
+  isPortrait: boolean;
+  /** Safe-area insets converted to logical 390 units. */
+  safeTop: number;
+  safeBottom: number;
+  safeLeft: number;
+  safeRight: number;
+  /** Raw CSS pixel safe-area insets. */
+  safeTopPx: number;
+  safeBottomPx: number;
+  /** Dock height in CSS px (includes bottom safe-area inset on portrait phones). */
+  dockH: number;
+  /** Effective top margin inside logical canvas (respects notch/Dynamic Island). */
+  padTop: number;
+  /** Effective bottom margin inside logical canvas. */
+  padBottom: number;
+}
+
+const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+
+function readSafeInsets(): { top: number; bottom: number; left: number; right: number } {
+  const probe = document.getElementById('safe-probe');
+  if (!probe) return { top: 0, bottom: 0, left: 0, right: 0 };
+  const cs = getComputedStyle(probe);
+  return {
+    top: parseFloat(cs.paddingTop) || 0,
+    bottom: parseFloat(cs.paddingBottom) || 0,
+    left: parseFloat(cs.paddingLeft) || 0,
+    right: parseFloat(cs.paddingRight) || 0,
+  };
+}
+
+export function computeMetrics(
+  stageEl: HTMLElement,
+  stackEl: HTMLElement,
+  dockEl: HTMLElement,
+  fxCanvas: HTMLCanvasElement,
+  birdCanvas: HTMLCanvasElement
+): StageMetrics | null {
+  const vw = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0);
+  const vh = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+  if (vw < 80 || vh < 80) return null;
+
+  const insets = readSafeInsets();
+  const isPortrait = vw / vh <= 0.68;
+  const dpr = Math.min(2.5, Math.max(2, window.devicePixelRatio || 2));
+
+  let stackW: number;
+  let stackH: number;
+  let fit: number;
+  let logicalH: number;
+  let dockBaseH: number;
+  let dockH: number;
+
+  if (isPortrait) {
+    dockBaseH = vh <= 620 ? 34 : 40;
+    dockH = dockBaseH + insets.bottom;
+    stackW = vw;
+    stackH = Math.max(300, vh - dockH);
+    fit = Math.max(0.25, stackW / 390);
+    logicalH = clamp(stackH / fit, 580, 960);
+
+    stageEl.style.width = `${vw}px`;
+    stageEl.style.height = `${vh}px`;
+    stageEl.classList.add('is-portrait');
+    stageEl.classList.remove('is-desktop');
+  } else {
+    dockBaseH = 42;
+    dockH = dockBaseH;
+    const availH = Math.max(300, vh - dockH - 20);
+    const availW = Math.max(240, vw - 24);
+    fit = Math.max(0.25, Math.min(availW / 390, availH / 844));
+    stackW = Math.round(390 * fit);
+    stackH = Math.round(844 * fit);
+    logicalH = 844;
+
+    stageEl.style.width = `${stackW}px`;
+    stageEl.style.height = `${stackH + dockH}px`;
+    stageEl.classList.remove('is-portrait');
+    stageEl.classList.add('is-desktop');
+  }
+
+  stackEl.style.width = `${stackW}px`;
+  stackEl.style.height = `${stackH}px`;
+  dockEl.style.height = `${dockH}px`;
+  dockEl.style.paddingBottom = isPortrait ? `${insets.bottom}px` : '0px';
+
+  const resizeCanvas = (cv: HTMLCanvasElement) => {
+    const cw = Math.max(1, Math.round(stackW * dpr));
+    const ch = Math.max(1, Math.round(stackH * dpr));
+    if (cv.width !== cw || cv.height !== ch) {
+      cv.width = cw;
+      cv.height = ch;
+    }
+    const ctx = cv.getContext('2d');
+    if (ctx) {
+      ctx.setTransform(cw / 390, 0, 0, ch / logicalH, 0, 0);
+    }
+  };
+  resizeCanvas(fxCanvas);
+  resizeCanvas(birdCanvas);
+
+  const safeTop = isPortrait ? Math.min(54, insets.top / fit) : 0;
+  const safeBottom = isPortrait ? Math.min(30, insets.bottom / fit) : 0;
+  const safeLeft = isPortrait ? Math.min(20, insets.left / fit) : 0;
+  const safeRight = isPortrait ? Math.min(20, insets.right / fit) : 0;
+  const trim = clamp((844 - logicalH) / 220, 0, 1);
+  const tall = clamp((logicalH - 844) / 140, 0, 1);
+
+  return {
+    logicalW: 390,
+    logicalH,
+    stackW,
+    stackH,
+    fit,
+    dpr,
+    trim,
+    tall,
+    isPortrait,
+    safeTop,
+    safeBottom,
+    safeLeft,
+    safeRight,
+    safeTopPx: insets.top,
+    safeBottomPx: insets.bottom,
+    dockH,
+    padTop: safeTop,
+    padBottom: safeBottom,
+  };
+}
