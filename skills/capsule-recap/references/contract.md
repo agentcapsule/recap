@@ -68,7 +68,7 @@ cap history --source local --session "<命中的 id>" -n 20 --json
   - `seasons`：`series`（1–4 项，`name` ≤24 字、`months` 升序无重 `1..12`）、`milestones`（1–6 项，`label` ≤20 字、`text` ≤100 字）、可选 `note`（≤140 字）。
   - `phrases`：`phrases`（1–4 句，建议 2–3 句，每句 ≤60 字）、`note`（≤220 字）。
   - `deepest`：`topic`（≤36 字）、可选 `date`（≤20 字）、`rounds`（≥2）、`paragraphs`（1–4 段，每段 ≤240 字）。私有 data 必填 initialRef 和 followupRefs，均列入 refs；同一会话按时间排序，首次请求不计入跟进。
-  - `portrait`：`tags` 为 2–4 项 `{label,evidence}`，形容词 ≤8 字、不重复，依据 ≤160 字。可选 `mbti: {guess,evidence}`，guess 只写四个大写字母，界面单独标明「猜测」。`title` ≤18 字，为落在具体名词上的完整称呼。私有 `data.tagRefs` 是与 tags 同序的消息代号二维数组，若有 MBTI，在末尾追加一组。每组至少两个独立会话，所有代号也要列入 refs。不可把编号带进 evidence。
+  - `portrait`：新稿在 `summary` 写一句整体印象（≤90 字，旧报告可缺省）。`tags` 为 2–4 项 `{label,evidence}`，形容词 ≤8 字、不重复，依据 ≤160 字。可选 `mbti: {guess,evidence}`，guess 只写四个大写字母，界面单独标明「猜测」。`title` ≤18 字，为落在具体名词上的完整称呼。私有 `data.tagRefs` 是与 tags 同序的消息代号二维数组，若有 MBTI，在末尾追加一组。每组至少两个独立会话，所有代号也要列入 refs。不可把编号带进 evidence。
   - `change` / `pushback`：`type` 与 `paragraphs`（1–4 段，每段 ≤260 字）。两页各自从不同话题、至少两场独立会话取证，消息代号列入私有 `refs`。`change` 另须在 `data.earlierRefs` 和 `data.laterRefs` 列出前、后两组代号，前组全部早于后组，两组合计覆盖至少两个会话。脚本核对会话和时间，跨话题、反例及判断是否成立由作者复核。
   - `letter`：`date`（`YYYY-MM-DD`）、可选 `salutation`（≤64 字）、`paragraphs`（1–200 段，每段 ≤3000 字）。不加 `type` 或 `signature`（署名固定由网页呈现 `Capsule`）。
 

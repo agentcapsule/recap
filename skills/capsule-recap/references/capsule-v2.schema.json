@@ -514,6 +514,11 @@
                 "type": "string",
                 "const": "portrait"
               },
+              "summary": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 90
+              },
               "tags": {
                 "minItems": 2,
                 "maxItems": 4,

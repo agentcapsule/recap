@@ -193,11 +193,12 @@ export function clockHourAt(x: number, y: number): number | null {
 export function drawClockFace(
   g: CanvasRenderingContext2D, size: number, hours: readonly number[], nightDays: number,
   colors: readonly [string, string], selected: number, progress: number,
+  lightSurface = false,
 ) {
   const [ice, violet] = colors
+  const textColor = lightSurface ? '#12232b' : '#f4f7ff'
   const max = Math.max(1, ...hours)
   const ease = 1 - Math.pow(1 - progress, 3)
-  g.clearRect(0, 0, size, size)
   g.save()
   g.translate(size / 2, size / 2)
   g.scale(size / 300, size / 300)
@@ -216,7 +217,7 @@ export function drawClockFace(
   rim.addColorStop(.72, ice + '33')
   rim.addColorStop(1, violet + 'dd')
   const lens = g.createRadialGradient(0, 0, 34, 0, 0, 132)
-  lens.addColorStop(0, '#090c16')
+  lens.addColorStop(0, lightSurface ? '#f1f8f7' : '#090c16')
   lens.addColorStop(.32, violet + '23')
   lens.addColorStop(.78, ice + '07')
   lens.addColorStop(1, '#080d1700')
@@ -253,7 +254,7 @@ export function drawClockFace(
     const ink = g.createLinearGradient(0, -68, 0, -68 - length)
     ink.addColorStop(0, violet)
     ink.addColorStop(.82, ice)
-    ink.addColorStop(1, active || peak ? '#ffffff' : ice)
+    ink.addColorStop(1, active || peak ? (lightSurface ? '#06332f' : '#ffffff') : ice)
     g.beginPath()
     g.moveTo(0, -68)
     g.lineTo(0, -68 - length)
@@ -285,13 +286,13 @@ export function drawClockFace(
   g.textBaseline = 'middle'
   g.font = '500 12px "Space Grotesk",monospace'
   for (let i = 0; i < 24; i += 3) {
-    g.fillStyle = i % 6 === 0 ? '#eff5ff' : ice + 'c0'
+    g.fillStyle = i % 6 === 0 ? textColor : ice + 'c0'
     g.fillText(String(i).padStart(2, '0'), Math.sin(i * hourAngle) * 140, -Math.cos(i * hourAngle) * 140)
   }
-  g.fillStyle = '#f4f7ff'
+  g.fillStyle = textColor
   g.font = '600 27px "Space Grotesk",monospace'
   g.fillText(String(selected).padStart(2, '0') + ':00', 0, -8, 92)
-  g.font = '500 13px "PingFang SC",sans-serif'
+  g.font = '500 13px "PingFang SC","Noto Sans SC",sans-serif'
   g.fillStyle = ice
   g.fillText(hours[selected].toLocaleString('zh-CN') + ' 条消息', 0, 16, 84)
   g.restore()
@@ -340,7 +341,10 @@ export function createClockDial(
     const colors = chartColors(canvas, style)
     const start = performance.now()
     let progress = reduced ? 1 : 0
-    const draw = () => drawClockFace(g, size, hours, nightDays, colors, selected, progress)
+    const draw = () => {
+      g.clearRect(0, 0, size, size)
+      drawClockFace(g, size, hours, nightDays, colors, selected, progress)
+    }
     redraw = draw
     select(peak)
     function next(now: number) {

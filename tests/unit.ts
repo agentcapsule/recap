@@ -189,12 +189,38 @@ test('dial reads midnight at the top and progresses clockwise through all 24 hou
   assert.equal(clockHourAt(1, 1), null)
 })
 
-test('the gallery alternates dark and light editions with one slide per excerpt', () => {
-  const slides = buildPosterSlides(model.parse(sample))
-  assert.deepEqual(slides.slice(0, 2).map(s => s.filenameSlug), ['overview-dark', 'overview-light'])
-  assert.deepEqual(slides.slice(2).map(s => s.text), sample.posters)
+test('the gallery starts with annual and hourly statistics, then the portrait and excerpts', () => {
+  const doc = model.parse(sample)
+  const slides = buildPosterSlides(doc)
+  const clock = doc.chapters.find(ch => ch.type === 'clock')!
+  const portrait = doc.chapters.find(ch => ch.type === 'portrait')!
+  assert.equal(slides[0].kind, 'overview')
+  assert.deepEqual(slides[1], {
+    kind: 'clock', edition: 'light', text: '聊天生物钟', label: '聊天生物钟',
+    hours: clock.hours, night: clock.night, filenameSlug: 'clock',
+  })
+  assert.deepEqual(slides[2], {
+    kind: 'portrait', edition: 'dark', text: portrait.title, label: '年度画像',
+    labels: portrait.tags.map(tag => tag.label), summary: portrait.summary, filenameSlug: 'portrait',
+  })
+  assert.deepEqual(slides.slice(3).map(s => s.text), sample.posters)
   slides.forEach((slide, i) => assert.equal(slide.edition, i % 2 === 0 ? 'dark' : 'light'))
   assert.equal(new Set(slides.map(s => s.filenameSlug)).size, slides.length)
+})
+
+test('the gallery skips missing statistics and portraits without repeating a slide', () => {
+  const doc = model.parse(sample)
+  const clock = doc.chapters.find(ch => ch.type === 'clock')!
+  doc.chapters = doc.chapters.filter(ch => ch.type !== 'portrait' && ch.type !== 'clock')
+  doc.posters = ['第一句', '第二句']
+  const slides = buildPosterSlides(doc)
+  assert.deepEqual(slides.map(s => [s.kind, s.edition]), [
+    ['overview', 'dark'], ['quote', 'light'], ['quote', 'dark'],
+  ])
+  assert.deepEqual(slides.slice(1).map(s => s.text), doc.posters)
+  assert.equal(buildPosterSlides({ ...doc, posters: [] }).length, 1)
+  const onlyClock = buildPosterSlides({ ...doc, chapters: [clock], posters: [] })
+  assert.deepEqual(onlyClock.map(s => s.kind), ['clock'])
 })
 
 test('portrait has distinct adjectives and a separate, optional MBTI guess', () => {
@@ -202,10 +228,13 @@ test('portrait has distinct adjectives and a separate, optional MBTI guess', () 
   const parse = (fields: object) => model.parse({
     ...sample, chapters: [{ type: 'portrait', tags, title: '给日常留声的收藏家', ...fields }],
   })
-  for (const fields of [{}, { mbti: { guess: 'ISFP', evidence: '一种猜测' } }]) {
+  for (const fields of [{}, { summary: '字'.repeat(90), mbti: { guess: 'ISFP', evidence: '一种猜测' } }]) {
     const data = parse(fields)
     assert.deepEqual(decode(encode(data)), data)
+    assert.deepEqual(decode(new URL(reportLink(JSON.stringify(data))).hash), data)
   }
+  assert.throws(() => parse({ summary: '   ' }))
+  assert.throws(() => parse({ summary: '字'.repeat(91) }))
   assert.throws(() => parse({ tags: tags.slice(0, 1) }))
   assert.throws(() => parse({ tags: [...tags, tags[0]] }))
   assert.throws(() => parse({ tags: [...tags, { label: 'INTJ', evidence: '猜测' }] }))

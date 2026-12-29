@@ -122,6 +122,7 @@ const changeChapter = z.strictObject({
 
 const portraitChapter = z.strictObject({
   type: z.literal('portrait'),
+  summary: short(90).optional(),
   tags: z.array(z.strictObject({ label: short(8), evidence: short(160) })).min(2).max(4),
   mbti: z.strictObject({
     guess: z.string().regex(/^[EI][NS][TF][JP]$/),

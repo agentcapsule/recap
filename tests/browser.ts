@@ -166,6 +166,7 @@ try {
       const entries = [...chapter.tags]
       if (chapter.mbti) entries.push({ label: '猜测 · ' + chapter.mbti.guess, evidence: chapter.mbti.evidence })
       await scene.locator('.portrait-title.show').waitFor()
+      assert.deepEqual(await scene.locator('.portrait-summary').allTextContents(), chapter.summary ? [chapter.summary] : [])
       assert.equal(await scene.locator('.portrait-title').textContent(), chapter.title)
       assert.deepEqual(await buttons.allTextContents(), entries.map(t => t.label))
       assert.ok(await evidence.isHidden())
@@ -207,12 +208,19 @@ try {
   await page.locator('.seal-gallery.open').waitFor({ timeout: 4000 })
   assert.equal(await page.locator('#s-seal .generate-btn').count(), 0)
   await page.waitForTimeout(300)
-  assert.equal(await page.locator('.seal-slide-label').count(), 0, 'top slide label should be removed')
+  assert.equal(await page.locator('.poster-caption').count(), 0)
   const firstSrc = await page.locator('#sealPosterImg').getAttribute('src')
   assert.ok(firstSrc?.startsWith('data:image/png;base64,'), 'first poster slide should render PNG')
 
-  // Check the rendered paper, including the first overview and the excerpts.
-  for (let i = 0; i < 2 + (capsule.posters?.length ?? 0); i++) {
+  const labels: string[] = []
+  const hasClock = capsule.chapters.some(ch => ch.type === 'clock')
+  if (!hasClock || capsule.chapters.some(ch => ch.type === 'rhythm')) labels.push('年度全景')
+  if (hasClock) labels.push('聊天生物钟')
+  if (capsule.chapters.some(ch => ch.type === 'portrait')) labels.push('年度画像')
+  capsule.posters?.forEach((_, i) => labels.push(`年度摘录 ${i + 1}`))
+  assert.equal(await page.locator('.poster-dot').count(), labels.length)
+  for (const [i, label] of labels.entries()) {
+    assert.equal(await page.locator('.poster-dot[aria-current="true"]').getAttribute('aria-label'), label)
     const [min, max, alpha] = await page.locator('#sealPosterImg').evaluate(async el => {
       const img = el as HTMLImageElement
       await img.decode()
@@ -225,8 +233,10 @@ try {
     })
     assert.equal(alpha, 255)
     assert.ok(i % 2 === 0 ? max < 80 : min > 180, 'wrong paper for poster ' + i)
-    await page.locator('.poster-nav-btn.next').click()
-    await page.waitForTimeout(400)
+    if (labels.length > 1) {
+      await page.locator('.poster-nav-btn.next').click()
+      await page.waitForTimeout(400)
+    }
   }
 
   // Verify clicking Save on Desktop invokes direct PNG download immediately

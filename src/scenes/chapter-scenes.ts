@@ -838,6 +838,12 @@ function showPortrait(
   container: HTMLElement,
   sched: Scheduler,
 ) {
+  if (ch.summary) {
+    const summary = document.createElement('p')
+    summary.className = 'portrait-summary'
+    summary.textContent = ch.summary
+    container.appendChild(summary)
+  }
   const tags = document.createElement('div')
   tags.className = 'portrait-tags'
   const evidence = document.createElement('p')

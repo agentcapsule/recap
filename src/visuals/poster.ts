@@ -12,18 +12,21 @@ import {
   type Chapter,
 } from '../model'
 import { drawHeroCapsule } from './capsule-hero'
+import { drawClockFace } from './capsule-charts'
 
-export interface PosterSlide {
-  kind: 'overview' | 'quote'
+export type PosterSlide = {
   edition: 'dark' | 'light'
   text: string
   label: string
-  indexNum?: number
-  totalQuotes?: number
   filenameSlug: string
-}
+} & (
+  | { kind: 'overview' }
+  | { kind: 'clock'; hours: number[]; night: Extract<Chapter, { type: 'clock' }>['night'] }
+  | { kind: 'portrait'; labels: string[]; summary?: string }
+  | { kind: 'quote'; indexNum: number; totalQuotes: number }
+)
 
-// The two editions share the same geometry, typography and glass capsule.
+// Shared palette across the archive, clock, portrait and excerpts.
 function posterColors(edition: PosterSlide['edition'], style: CapsuleStyle) {
   const signal = style === 'signal'
   return edition === 'light' ? {
@@ -58,26 +61,46 @@ const FONT_SANS = '"PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,san
 export function buildPosterSlides(capsule: Capsule): PosterSlide[] {
   const title = SEAL_PRESET.defaultPosterTitle(capsule.year)
   const quotes = capsule.posters ?? []
-  const slides: PosterSlide[] = [
-    {
+  const clock = capsule.chapters.find(ch => ch.type === 'clock')
+  const slides: PosterSlide[] = []
+  const nextEdition = (): PosterSlide['edition'] => slides.length % 2 === 0 ? 'dark' : 'light'
+  if (!clock || capsule.chapters.some(ch => ch.type === 'rhythm')) {
+    slides.push({
       kind: 'overview',
-      edition: 'dark',
+      edition: nextEdition(),
       text: title,
-      label: '年度全景 · 暗室',
+      label: '年度全景',
       filenameSlug: 'overview-dark',
-    },
-    {
-      kind: 'overview',
-      edition: 'light',
-      text: title,
-      label: '年度全景 · 晨光',
-      filenameSlug: 'overview-light',
-    },
-  ]
+    })
+  }
+  if (clock) {
+    slides.push({
+      kind: 'clock',
+      edition: nextEdition(),
+      text: '聊天生物钟',
+      label: '聊天生物钟',
+      hours: clock.hours,
+      night: clock.night,
+      filenameSlug: 'clock',
+    })
+  }
+  const portrait = capsule.chapters.find(ch => ch.type === 'portrait')
+  if (portrait) {
+    // Only pass shareable text to the poster, never tag evidence or the MBTI guess.
+    slides.push({
+      kind: 'portrait',
+      edition: nextEdition(),
+      text: portrait.title,
+      labels: portrait.tags.map(tag => tag.label),
+      summary: portrait.summary,
+      label: '年度画像',
+      filenameSlug: 'portrait',
+    })
+  }
   quotes.forEach((quote, idx) => {
     slides.push({
       kind: 'quote',
-      edition: idx % 2 === 1 ? 'light' : 'dark',
+      edition: nextEdition(),
       text: quote,
       label: `年度摘录 ${idx + 1}`,
       indexNum: idx + 1,
@@ -550,8 +573,9 @@ function renderOverviewPoster(
   const recipient = getRecipientName(capsule)
 
   const rhythm = capsule.chapters.find((c): c is Extract<Chapter, { type: 'rhythm' }> => c.type === 'rhythm')
-  const moments = capsule.chapters.find((c) => c.type === 'moments')
-  const portrait = capsule.chapters.find((c) => c.type === 'portrait')
+  const moments = capsule.chapters.some(ch => ch.type === 'portrait')
+    ? undefined
+    : capsule.chapters.find(ch => ch.type === 'moments')
   const clock = capsule.chapters.find((c): c is Extract<Chapter, { type: 'clock' }> => c.type === 'clock')
   const deepest = capsule.chapters.find((c): c is Extract<Chapter, { type: 'deepest' }> => c.type === 'deepest')
 
@@ -588,17 +612,11 @@ function renderOverviewPoster(
     g.fillText('年度胶囊', padX - 2, 206)
   }
 
-  // Poetic epigraph tucked cleanly beneath masthead (with classic CJK hanging opening bracket)
-  const epigraph = capsule.posters?.[0]
-    ? `「${capsule.posters[0].replace(/[。？！]$/, (m) => m)}」`
-    : SEAL_PRESET.closingQuote(capsule.year)
+  const epigraph = SEAL_PRESET.closingQuote(capsule.year)
   g.font = `400 29px ${FONT_SERIF}`
   g.fillStyle = inkMid
   const epiLines = wrapChineseLines(g, epigraph, mastMaxW + 18)
-  epiLines.slice(0, 2).forEach((line, i) => {
-    const hangX = i === 0 && line.startsWith('「') ? padX - 13 : padX
-    g.fillText(line, hangX, 306 + i * 42)
-  })
+  epiLines.slice(0, 2).forEach((line, i) => g.fillText(line, padX, 306 + i * 42))
 
   /* ---- ZONE 2: MONUMENTAL STAT BAND + 12-MONTH OPTICAL SILHOUETTE ---- */
   let curY = 412
@@ -684,34 +702,14 @@ function renderOverviewPoster(
 
     // 12-Month Optical Rhythm Vials
     const vialsTop = statTop + 186
-    drawMiniMonthVials(g, rhythm.monthDays, padX, vialsTop, innerW, 188, colors)
-    curY = vialsTop + 206
+    const chartHeight = moments ? 188 : 384
+    drawMiniMonthVials(g, rhythm.monthDays, padX, vialsTop, innerW, chartHeight, colors)
+    curY = vialsTop + chartHeight + (moments ? 18 : 42)
   } else {
     curY += 32
   }
 
-  /* Keep personal evidence and speculative labels inside the private reader. */
-  if (portrait) {
-    g.beginPath()
-    g.moveTo(padX, curY)
-    g.lineTo(W - padX, curY)
-    g.lineWidth = 1.5
-    g.strokeStyle = ruleCol
-    g.stroke()
-    g.textAlign = 'left'
-    g.textBaseline = 'top'
-    g.font = `400 24px ${FONT_SANS}`
-    g.fillStyle = inkSoft
-    g.fillText('我眼里的你', padX, curY + 26)
-    g.font = `500 30px ${FONT_SANS}`
-    g.fillStyle = inkMid
-    const labels = portrait.tags.map(t => t.label).join('  /  ')
-    g.fillText(labels, padX, curY + 84, innerW)
-    g.fillStyle = inkHi
-    g.font = `600 54px ${FONT_SERIF}`
-    g.fillText(portrait.title, padX, curY + 150, innerW)
-    curY += 256
-  } else if (moments) {
+  if (moments) {
     g.beginPath()
     g.moveTo(padX, curY)
     g.lineTo(W - padX, curY)
@@ -765,28 +763,19 @@ function renderOverviewPoster(
     curY += rows * cellH + (rows - 1) * gapY + 28
   }
 
-  /* ---- ZONE 4: LEICA SPEC-PLATE MEMORY STAMPS ---- */
-  const facts: Array<{ label: string; hero: string; unit?: string; sub?: string }> = []
-  if (clock) {
-    const peakHours = getPeakHours(clock.hours)
-    const hourStr = formatPeakHoursLabel(peakHours)
-    if (peakHours.length === 1) {
-      const h = peakHours[0]
-      const range = [h, h + 1].map(n => String(n).padStart(2, '0') + ':00').join('–')
-      facts.push({ label: '消息最多的时段', hero: range, sub: `${clock.hours[h]} 条消息` })
-    } else {
-      facts.push({ label: '消息最多的时段', hero: hourStr })
-    }
-    if (clock.night.days > 0 && clock.night.latest) {
-      facts.push({
-        label: '深夜亮灯',
-        hero: String(clock.night.days),
-        unit: '夜',
-        sub: `最晚 ${clock.night.latest.time}`,
-      })
-    }
+  const facts: PosterFact[] = []
+  if (rhythm?.turns && rhythm.streak) {
+    facts.push({ label: '全年发言', hero: String(rhythm.turns), unit: '条消息' })
   }
-  if (deepest && facts.length < 3) {
+  if (clock?.busiestDay) {
+    facts.push({
+      label: '单日最多',
+      hero: String(clock.busiestDay.turns),
+      unit: '条消息',
+      sub: clock.busiestDay.date,
+    })
+  }
+  if (deepest) {
     facts.push({
       label: '反复推敲',
       hero: String(deepest.rounds),
@@ -795,53 +784,189 @@ function renderOverviewPoster(
     })
   }
 
-  if (facts.length > 0 && curY < H - 220) {
-    const bandY = Math.min(curY, H - 294)
-    g.beginPath()
-    g.moveTo(padX, bandY)
-    g.lineTo(W - padX, bandY)
-    g.lineWidth = 1.5
-    g.strokeStyle = ruleCol
-    g.stroke()
+  if (facts.length && curY < H - 220)
+    drawPosterFacts(g, facts, Math.min(curY, H - 294), colors)
+  drawEditorialFooter(g, W, H, padX, capsule.year, colors)
+}
 
-    const count = Math.min(facts.length, 3)
-    const colW = innerW / count
-    facts.slice(0, count).forEach((f, idx) => {
-      const fx = padX + idx * colW + (idx > 0 ? 28 : 0)
+type PosterFact = { label: string; hero: string; unit?: string; sub?: string }
 
-      if (idx > 0) {
-        g.beginPath()
-        g.moveTo(padX + idx * colW, bandY + 22)
-        g.lineTo(padX + idx * colW, bandY + 134)
-        g.lineWidth = 1.2
-        g.strokeStyle = ruleCol
-        g.stroke()
-      }
+function drawPosterFacts(
+  g: CanvasRenderingContext2D,
+  facts: PosterFact[],
+  bandY: number,
+  { inkHi, inkMid, inkSoft, line }: PosterColors,
+) {
+  const W = g.canvas.width
+  const padX = 82
+  const innerW = W - padX * 2
+  const ruleCol = line + '1f'
+  g.beginPath()
+  g.moveTo(padX, bandY)
+  g.lineTo(W - padX, bandY)
+  g.lineWidth = 1.5
+  g.strokeStyle = ruleCol
+  g.stroke()
 
-      g.textAlign = 'left'
-      g.textBaseline = 'top'
+  const colW = innerW / facts.length
+  facts.forEach((f, idx) => {
+    const fx = padX + idx * colW + (idx > 0 ? 28 : 0)
+
+    if (idx > 0) {
+      g.beginPath()
+      g.moveTo(padX + idx * colW, bandY + 22)
+      g.lineTo(padX + idx * colW, bandY + 134)
+      g.lineWidth = 1.2
+      g.strokeStyle = ruleCol
+      g.stroke()
+    }
+
+    g.textAlign = 'left'
+    g.textBaseline = 'top'
+    g.font = `400 23px ${FONT_SANS}`
+    g.fillStyle = inkSoft
+    g.fillText(f.label, fx, bandY + 20)
+
+    const isNumericHero = /^[0-9:.\s–-]+$/.test(f.hero)
+    g.font = isNumericHero ? `600 46px ${FONT_DISPLAY}` : `500 34px ${FONT_SANS}`
+    g.fillStyle = inkHi
+    const maxWidth = colW - 36
+    let heroWidth = Math.min(g.measureText(f.hero).width, maxWidth)
+    if (f.unit) {
+      g.save()
+      g.font = `400 25px ${FONT_SANS}`
+      heroWidth = Math.min(heroWidth, maxWidth - g.measureText(f.unit).width - 8)
+      g.restore()
+    }
+    g.fillText(f.hero, fx, bandY + 54, maxWidth > 0 ? heroWidth : undefined)
+
+    if (f.unit) {
+      g.font = `400 25px ${FONT_SANS}`
+      g.fillStyle = inkMid
+      g.fillText(f.unit, fx + heroWidth + 8, bandY + 70)
+    }
+
+    if (f.sub) {
       g.font = `400 23px ${FONT_SANS}`
-      g.fillStyle = inkSoft
-      g.fillText(f.label, fx, bandY + 20)
+      g.fillStyle = inkMid
+      drawTruncatedText(g, f.sub, fx, bandY + 112, colW - 36)
+    }
+  })
+}
 
-      const isNumericHero = /^[0-9:.\s–-]+$/.test(f.hero)
-      g.font = isNumericHero ? `600 46px ${FONT_DISPLAY}` : `500 34px ${FONT_SANS}`
-      g.fillStyle = inkHi
-      g.fillText(f.hero, fx, bandY + 54, colW - 36)
+function renderClockPoster(
+  g: CanvasRenderingContext2D,
+  capsule: Capsule,
+  slide: Extract<PosterSlide, { kind: 'clock' }>,
+  style: CapsuleStyle,
+) {
+  const W = 1080
+  const H = 1440
+  const padX = 82
+  const { hours, night, edition } = slide
+  const colors = posterColors(edition, style)
+  const light = edition === 'light'
+  const peaks = getPeakHours(hours)
+  const peak = peaks[0]
+  drawPosterSubstrate(g, W, H, colors, 'overview')
+  drawEditorialHeader(g, W, padX, `24H / ${capsule.year}`, colors)
+  drawCapsuleSealRing(g, W - 208, 260, 110, colors)
+  drawPosterCapsule(g, W - 208, 264, .84, capsule.year, style, edition)
+  g.textAlign = 'left'
+  g.textBaseline = 'top'
+  g.fillStyle = colors.inkMid
+  g.font = `500 36px ${FONT_SANS}`
+  drawTruncatedText(g, `${getRecipientName(capsule)}的 ${capsule.year}`, padX, 184, 630)
+  g.fillStyle = colors.inkHi
+  g.font = `600 76px ${FONT_SERIF}`
+  g.fillText(slide.text, padX, 246)
 
-      if (f.unit) {
-        const hw = g.measureText(f.hero).width
-        g.font = `400 25px ${FONT_SANS}`
-        g.fillStyle = inkMid
-        g.fillText(f.unit, fx + hw + 8, bandY + 70)
-      }
+  const size = 704
+  g.save()
+  g.translate((W - size) / 2, 368)
+  drawClockFace(g, size, hours, night.days, [colors.accent, light ? '#3f8193' : '#86afec'], peak, 1, light)
+  g.restore()
 
-      if (f.sub) {
-        g.font = `400 23px ${FONT_SANS}`
-        g.fillStyle = inkMid
-        drawTruncatedText(g, f.sub, fx, bandY + 112, colW - 36)
-      }
-    })
+  const range = [peak, peak + 1].map(h => String(h).padStart(2, '0') + ':00').join('–')
+  const facts: PosterFact[] = [
+    {
+      label: peaks.length === 1 ? '消息最多的时段' : '并列高峰',
+      hero: peaks.length === 1 ? range : formatPeakHoursLabel(peaks),
+      sub: `${peaks.length === 1 ? '' : '每小时各 '}${hours[peak]} 条消息`,
+    },
+    { label: '深夜聊天', hero: String(night.days), unit: '天', sub: '00:00–05:00' },
+  ]
+  if (night.latest) {
+    facts.push({ label: '最晚的一条消息', hero: night.latest.time, sub: night.latest.date })
+  }
+  drawPosterFacts(g, facts, 1118, colors)
+  drawEditorialFooter(g, W, H, padX, capsule.year, colors)
+}
+
+function renderPortraitPoster(
+  g: CanvasRenderingContext2D,
+  capsule: Capsule,
+  slide: Extract<PosterSlide, { kind: 'portrait' }>,
+  style: CapsuleStyle,
+): void {
+  const W = 1080
+  const H = 1440
+  const padX = 88
+  const innerW = W - padX * 2
+  const cx = W / 2
+  const colors = posterColors(slide.edition, style)
+  const { inkHi, inkMid, accent } = colors
+  drawPosterSubstrate(g, W, H, colors, 'quote')
+  drawEditorialHeader(g, W, padX, `PORTRAIT ${capsule.year}`, colors)
+
+  const sealY = slide.summary ? 374 : 434
+  drawCapsuleSealRing(g, cx, sealY, 180, colors)
+  drawPosterCapsule(g, cx, sealY + 6, 1.36, capsule.year, style, slide.edition)
+
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.fillStyle = accent
+  g.font = `500 32px ${FONT_SANS}`
+  g.fillText('我眼里的你', cx, sealY + 252)
+
+  g.fillStyle = inkHi
+  g.font = `600 88px ${FONT_SERIF}`
+  const titleSize = Math.min(88, Math.floor(88 * innerW / g.measureText(slide.text).width))
+  g.font = `600 ${titleSize}px ${FONT_SERIF}`
+  g.fillText(slide.text, cx, sealY + 358, innerW)
+
+  // Size the entire label row together, including the capsule-shaped outlines.
+  const gap = 18
+  const padding = 46
+  g.font = `500 34px ${FONT_SANS}`
+  const textWidth = slide.labels.reduce((sum, label) => sum + g.measureText(label).width, 0)
+  const spacing = slide.labels.length * (padding + gap) - gap
+  const labelSize = Math.min(34, Math.floor(34 * (innerW - spacing) / textWidth))
+  g.font = `500 ${labelSize}px ${FONT_SANS}`
+  const widths = slide.labels.map(label => g.measureText(label).width + padding)
+  let x = (W - widths.reduce((sum, w) => sum + w, 0) - (widths.length - 1) * gap) / 2
+  const labelY = sealY + 478
+  slide.labels.forEach((label, i) => {
+    const w = widths[i]
+    g.beginPath()
+    g.roundRect(x, labelY - 34, w, 68, 34)
+    g.strokeStyle = accent + '66'
+    g.lineWidth = 2
+    g.stroke()
+    g.fillStyle = accent
+    g.fillText(label, x + w / 2, labelY)
+    x += w + gap
+  })
+
+  if (slide.summary) {
+    const summary = slide.summary.replace(/\s+/g, ' ')
+    const size = summary.length > 60 ? 36 : summary.length > 34 ? 42 : 48
+    g.font = `400 ${size}px ${FONT_SERIF}`
+    const lines = wrapPoeticQuote(g, summary, innerW - 44)
+    const lineHeight = Math.round(size * 1.6)
+    const y = 1088 - (lines.length - 1) * lineHeight / 2
+    g.fillStyle = inkMid
+    lines.forEach((line, i) => g.fillText(line, cx, y + i * lineHeight, innerW))
   }
 
   drawEditorialFooter(g, W, H, padX, capsule.year, colors)
@@ -850,7 +975,7 @@ function renderOverviewPoster(
 function renderQuotePoster(
   g: CanvasRenderingContext2D,
   capsule: Capsule,
-  slide: PosterSlide,
+  slide: Extract<PosterSlide, { kind: 'quote' }>,
   style: CapsuleStyle,
 ): void {
   const W = 1080
@@ -864,10 +989,7 @@ function renderQuotePoster(
 
   drawPosterSubstrate(g, W, H, colors, 'quote')
 
-  const numBadge =
-    slide.indexNum && slide.totalQuotes
-      ? `EXCERPT ${String(slide.indexNum).padStart(2, '0')} / ${String(slide.totalQuotes).padStart(2, '0')}`
-      : `ARCHIVE ${capsule.year}`
+  const numBadge = `EXCERPT ${String(slide.indexNum).padStart(2, '0')} / ${String(slide.totalQuotes).padStart(2, '0')}`
   drawEditorialHeader(g, W, padX, numBadge, colors)
 
 
@@ -948,6 +1070,10 @@ export function renderPosterCanvas(
 
   if (slide.kind === 'overview') {
     renderOverviewPoster(g, capsule, slide.edition, style)
+  } else if (slide.kind === 'clock') {
+    renderClockPoster(g, capsule, slide, style)
+  } else if (slide.kind === 'portrait') {
+    renderPortraitPoster(g, capsule, slide, style)
   } else {
     renderQuotePoster(g, capsule, slide, style)
   }

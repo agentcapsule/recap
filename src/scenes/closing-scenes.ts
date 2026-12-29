@@ -404,7 +404,10 @@ export function createSealScene(
 
     posterImg.src = url
     posterImg.alt = `${capsule.year} 年度胶囊 · ${slide.label}`
-    dotEls.forEach((d, i) => d.classList.toggle('on', i === idx))
+    dotEls.forEach((d, i) => {
+      d.classList.toggle('on', i === idx)
+      d.setAttribute('aria-current', String(i === idx))
+    })
   }
 
   function switchSlide(nextIdx: number, direction?: 'left' | 'right'): void {

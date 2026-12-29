@@ -26,7 +26,9 @@
 
 默认 8 个内容章节，加上开场、信件与封存共 11 屏。[年度核心话题](../skills/capsule-recap/prompts/topics.md) 暂停生成；以后把 `topics` 加回顺序文件的目标位置即可。旧版 v2 的 `moments`、`trait`、`wish` 和 `unfinished` 仍可读取。
 
-写作前用 `history.mjs <快照目录> --prepare <私有工作目录>` 一次生成年度统计和会话行号清单。Agent 通过 `cap history` 搜索授权来源的索引，或直接查清单内的 JSONL，按原始行号核对证据。组装时再独立读取快照校验。画像每个判断须能在至少两场独立对话中找到依据。MBTI 只是可选猜测，不上分享海报。
+写作前用 `history.mjs <快照目录> --prepare <私有工作目录>` 一次生成年度统计和会话行号清单。Agent 通过 `cap history` 搜索授权来源的索引，或直接查清单内的 JSONL，按原始行号核对证据。组装时再独立读取快照校验。画像每个判断须能在至少两场独立对话中找到依据。
+
+分享海报依次为年度全景（月度节律）、聊天生物钟（24 小时分布与深夜统计）、人物画像和摘录。生物钟与画像按对应章节生成。画像海报只展示称呼、形容词和可选总述，不展示 MBTI 猜测或标签依据。
 
 整篇生成时，写信前先列一份私有的避重清单，标出前文讲过的故事、引语、判断和引用，包括标签展开后的内容。信件从原始对话另起笔，写相处中的感受，清单只用来检查重复。单独重写信件时可以提供这份清单，也可以直接从快照写。
 
@@ -85,7 +87,7 @@ pnpm encode examples/sample.json
 | `seasons` | `series`（1–4 项 `{ name, months }`）、`milestones`（1–6 项 `{ label, text }`）、可选 `note` |
 | `phrases` | `phrases`（1–4 句）、`note` |
 | `deepest` | `topic`、可选 `date`、`rounds`、`paragraphs` |
-| `portrait` | `tags`（2–4 项 `{ label, evidence }`）、可选 `mbti: { guess, evidence }`、名词短语 `title` |
+| `portrait` | 一句整体印象 `summary`（≤90 字，兼容旧版可省略）、`tags`（2–4 项 `{ label, evidence }`）、可选 `mbti: { guess, evidence }`、名词短语 `title` |
 | `change` / `pushback` | `paragraphs`（1–4 段） |
 
 ## URL 编码与站点部署
