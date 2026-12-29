@@ -34,12 +34,19 @@ export function createGenerationGuide(
             </button>
           </div>
         </div>
+        <a class="entry-details" href="https://github.com/agentcapsule/recap#2026-%E5%B9%B4%E5%BA%A6%E8%83%B6%E5%9B%8A" target="_blank" rel="noopener noreferrer">
+          查看详情
+          <svg class="lucide lucide-arrow-up-right" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7M7 7h10v10"/>
+          </svg>
+        </a>
       </div>
     </div>
   `)
 
   const modal = stage.querySelector<HTMLElement>('.entry-modal')!
   const close = modal.querySelector<HTMLButtonElement>('.icon-close-btn')!
+  const details = modal.querySelector<HTMLAnchorElement>('.entry-details')!
   const body = modal.querySelector<HTMLElement>('.entry-guide-body')!
   modal.querySelector('h2')!.textContent = GUIDE_TITLE
   body.querySelector('.entry-intro')!.textContent = intro
@@ -73,11 +80,10 @@ export function createGenerationGuide(
   modal.onkeydown = (event) => {
     if (event.key === 'Escape') dismiss()
     if (event.key !== 'Tab') return
-    const last = body.querySelector('button') ?? body
     if (event.shiftKey && event.target === close) {
       event.preventDefault()
-      last.focus()
-    } else if (!event.shiftKey && event.target === last) {
+      details.focus()
+    } else if (!event.shiftKey && event.target === details) {
       event.preventDefault()
       close.focus()
     }

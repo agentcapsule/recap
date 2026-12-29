@@ -557,9 +557,8 @@
   text-wrap:balance;
 }
 .entry-description code{font:500 14px var(--brand);color:var(--fg-hi)}
-.generate-btn,
-.generate-btn + .seal-save-btn{font-size:16px}
 .generate-btn{
+  font-size:16px;
   flex:none;
   width:min(100%,264px);
   min-height:48px;
@@ -675,6 +674,20 @@
   cursor:pointer;
 }
 .entry-copy:hover{color:var(--fg-pure)}
+.entry-details{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  gap:4px;
+  min-height:48px;
+  border-top:1px solid var(--line-soft);
+  color:var(--accent-signal);
+  font:500 14px var(--sans);
+  text-decoration:none;
+}
+.entry-details:hover{background:var(--line-faint);color:var(--fg-pure)}
+.entry-details:focus-visible{outline:2px solid var(--fg-hi);outline-offset:-5px}
 .entry-guide :is(button,a):focus-visible,
 .entry-modal button:focus-visible,
 .generate-btn:focus-visible{outline:2px solid var(--fg-hi);outline-offset:3px}
@@ -1598,14 +1611,6 @@
 .seal-save-btn:active{transform:scale(.97)}
 
 .seal-gallery .generate-btn{width:min(264px,78%)}
-.generate-btn + .seal-save-btn{
-  border:1px solid var(--line-mid);
-  background:var(--line-faint);
-  color:var(--fg-hi);
-  box-shadow:none;
-  letter-spacing:0;
-}
-.generate-btn + .seal-save-btn:hover{background:var(--line-soft)}
 .seal-gallery:has(.generate-btn) .seal-carousel-area{container-type:size}
 .seal-gallery:has(.generate-btn) .seal-poster-frame{max-width:75cqh}
 
@@ -1614,15 +1619,13 @@
     display:grid;
     grid-template-columns:1fr 1fr;
     grid-template-rows:1fr auto;
-    grid-template-areas:"poster generate" "poster save" "poster hint" "dots replay";
+    grid-template-areas:"poster generate" "dots replay";
     justify-items:center;
     align-content:center;
   }
   .seal-gallery:has(.generate-btn) .seal-carousel-area{grid-area:poster;height:100%}
   .seal-gallery:has(.generate-btn) .poster-dots{grid-area:dots}
   .seal-gallery .generate-btn{grid-area:generate;align-self:end}
-  .generate-btn + .seal-save-btn{grid-area:save}
-  .seal-gallery:has(.generate-btn) .seal-save-hint{grid-area:hint}
   .seal-gallery:has(.generate-btn) .seal-replay-link{grid-area:replay}
 }
 

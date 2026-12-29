@@ -342,16 +342,6 @@ export function createSealScene(
     return dot
   })
 
-  const saveBtn = document.createElement('button')
-  saveBtn.className = 'seal-save-btn'
-  saveBtn.id = 'sealSaveBtn'
-  saveBtn.type = 'button'
-  saveBtn.textContent = '保存图片'
-
-  const saveHint = document.createElement('p')
-  saveHint.className = 'seal-save-hint'
-  saveHint.textContent = '长按上方海报亦可直接保存'
-
   const replayLink = document.createElement('button')
   replayLink.className = 'seal-replay-link'
   replayLink.type = 'button'
@@ -366,12 +356,24 @@ export function createSealScene(
     const generate = document.createElement('button')
     generate.className = 'pill-btn pill-primary generate-btn'
     generate.type = 'button'
-    generate.textContent = '我也要生成'
+    generate.textContent = '生成我的胶囊'
     generate.setAttribute('aria-haspopup', 'dialog')
     generate.onclick = () => openGuide(generate)
     gallery.append(generate)
+  } else {
+    const saveBtn = document.createElement('button')
+    saveBtn.className = 'seal-save-btn'
+    saveBtn.id = 'sealSaveBtn'
+    saveBtn.type = 'button'
+    saveBtn.textContent = '保存图片'
+
+    const saveHint = document.createElement('p')
+    saveHint.className = 'seal-save-hint'
+    saveHint.textContent = '长按上方海报亦可直接保存'
+    saveBtn.onclick = savePoster
+    gallery.append(saveBtn, saveHint)
   }
-  gallery.append(saveBtn, saveHint, replayLink, exportCanvas)
+  gallery.append(replayLink, exportCanvas)
   content.append(ceremony, gallery)
 
   const multi = slides.length > 1
@@ -441,7 +443,7 @@ export function createSealScene(
     { passive: true },
   )
 
-  saveBtn.onclick = async () => {
+  async function savePoster() {
     const slide = slides[slideIdx]
     if (!slide) return
     renderPosterCanvas(exportCanvas, capsule, slide, themeStore.get().capsuleStyle)
