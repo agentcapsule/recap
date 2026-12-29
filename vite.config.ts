@@ -12,7 +12,7 @@ export default defineConfig(({ command }) => {
       __ENABLE_STUDIO__: JSON.stringify(enableStudio),
     },
     plugins: [viteSingleFile()],
-    build: { target: 'es2020', assetsInlineLimit: 10000000, chunkSizeWarningLimit: 1100 },
+    build: { target: 'es2020', assetsInlineLimit: 10000000, chunkSizeWarningLimit: 2500 },
     server: { fs: { deny: ['**/local/**', '**/.git/**', '**/.env*'] } },
   }
 })
