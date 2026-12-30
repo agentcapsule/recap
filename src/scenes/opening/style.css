@@ -118,10 +118,41 @@
   outline: 2px dotted var(--blue);
   outline-offset: 6px;
 }
+.scene-host[data-sid='01'] #open-btn {
+  left: 50%;
+  transform: translateX(-50%);
+  height: 48px;
+  padding: 0 20px;
+  gap: 8px;
+  z-index: 25;
+  border: 1px solid var(--blue);
+  background: rgba(36, 79, 255, 0.07);
+  color: var(--blue);
+  font:
+    400 14.5px/1 'Glow Sans SC Extended',
+    sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    opacity 0.32s ease,
+    transform 0.2s ease;
+}
+.scene-host[data-sid='01'] #open-btn:hover,
+.scene-host[data-sid='01'] #open-btn:active {
+  background: var(--blue);
+  color: var(--paper);
+}
+.scene-host[data-sid='01'] #open-btn svg {
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
 .scene-host[data-sid='01'] #open-hint {
   position: absolute;
-  left: 28px;
-  right: 28px;
+  left: 20px;
+  right: 20px;
   height: 24px;
   display: flex;
   align-items: center;
@@ -129,16 +160,36 @@
   text-align: center;
   color: var(--muted);
   font:
-    400 12px/1 'Glow Sans SC Extended',
+    400 11.5px/1 'Glow Sans SC Extended',
     sans-serif;
   letter-spacing: 0.02em;
   pointer-events: none;
   z-index: 22;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.32s ease;
   white-space: nowrap;
 }
 .scene-host[data-sid='01'] #open-hint[hidden] {
   display: none !important;
+}
+.scene-host[data-sid='01'] #skip-btn {
+  left: 50%;
+  transform: translateX(-50%);
+  height: 44px;
+  padding: 0 12px;
+  z-index: 25;
+  color: var(--muted);
+  font:
+    400 13px/1 'Glow Sans SC Extended',
+    sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition:
+    color 0.18s ease,
+    opacity 0.25s ease;
+}
+.scene-host[data-sid='01'] #skip-btn:hover,
+.scene-host[data-sid='01'] #skip-btn:active {
+  color: var(--blue);
 }
 .scene-host[data-sid='01'] #opened-actions {
   position: absolute;

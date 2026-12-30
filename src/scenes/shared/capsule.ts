@@ -11,11 +11,42 @@ interface CapsulePose {
   botShiftX: number
 }
 
-const CAP_N = 136
+export interface CapsuleGeom {
+  n: number
+  r: number
+  rIn: number
+  h: number
+  camDist: number
+  viewSpanBase: number
+  viewSpanSepMul: number
+  viewSpanSepMax: number
+}
+
+export const DEFAULT_CAPSULE_GEOM: CapsuleGeom = {
+  n: 136,
+  r: 0.41,
+  rIn: 0.335,
+  h: 0.37,
+  camDist: 3.45,
+  viewSpanBase: 1.18,
+  viewSpanSepMul: 0.48,
+  viewSpanSepMax: 0.55,
+}
+
+export const OPENING_CAPSULE_GEOM: CapsuleGeom = {
+  n: 176,
+  r: 0.34,
+  rIn: 0.285,
+  h: 0.48,
+  camDist: 4.2,
+  viewSpanBase: 1.08,
+  viewSpanSepMul: 0.44,
+  viewSpanSepMax: 0.68,
+}
+
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-export const CAP_R = 0.41
-export const CAP_H = 0.37
-const CAP_RIN = 0.335
+export const CAP_R = DEFAULT_CAPSULE_GEOM.r
+export const CAP_H = DEFAULT_CAPSULE_GEOM.h
 const CAP_L = -0.42,
   CAP_LY = -0.62,
   CAP_LZ = 0.66
@@ -63,6 +94,7 @@ function intersectCup(
   dy: number,
   dz: number,
   out: Float64Array,
+  geom: CapsuleGeom,
 ) {
   let fT = 1e9,
     fNx = 0,
@@ -73,9 +105,10 @@ function intersectCup(
     bNx = 0,
     bNy = 0,
     bNz = 0
-  const R2 = CAP_R * CAP_R,
-    Rin2 = CAP_RIN * CAP_RIN,
-    H = CAP_H
+  const R = geom.r,
+    R2 = R * R,
+    Rin2 = geom.rIn * geom.rIn,
+    H = geom.h
 
   // 1. Outer cylinder: x^2 + z^2 = R^2, 0 <= y <= H
   const aC = dx * dx + dz * dz
@@ -92,9 +125,9 @@ function intersectCup(
         const y = oy + t1 * dy
         if (y >= 0 && y <= H && t1 < fT) {
           fT = t1
-          fNx = (ox + t1 * dx) / CAP_R
+          fNx = (ox + t1 * dx) / R
           fNy = 0
-          fNz = (oz + t1 * dz) / CAP_R
+          fNz = (oz + t1 * dz) / R
           fK = 1
         }
       }
@@ -102,9 +135,9 @@ function intersectCup(
         const y = oy + t2 * dy
         if (y >= 0 && y <= H && t2 > bT) {
           bT = t2
-          bNx = (ox + t2 * dx) / CAP_R
+          bNx = (ox + t2 * dx) / R
           bNy = 0
-          bNz = (oz + t2 * dz) / CAP_R
+          bNz = (oz + t2 * dz) / R
         }
       }
     }
@@ -122,9 +155,9 @@ function intersectCup(
       const y = oy + t1 * dy
       if (y >= H && t1 < fT) {
         fT = t1
-        fNx = (ox + t1 * dx) / CAP_R
-        fNy = (y - H) / CAP_R
-        fNz = (oz + t1 * dz) / CAP_R
+        fNx = (ox + t1 * dx) / R
+        fNy = (y - H) / R
+        fNz = (oz + t1 * dz) / R
         fK = 1
       }
     }
@@ -132,9 +165,9 @@ function intersectCup(
       const y = oy + t2 * dy
       if (y >= H && t2 > bT) {
         bT = t2
-        bNx = (ox + t2 * dx) / CAP_R
-        bNy = (y - H) / CAP_R
-        bNz = (oz + t2 * dz) / CAP_R
+        bNx = (ox + t2 * dx) / R
+        bNy = (y - H) / R
+        bNz = (oz + t2 * dz) / R
       }
     }
   }
@@ -180,15 +213,16 @@ export function projectPoint(lx: number, ly: number, lz: number, M: number[], ca
 
 // Opening, sealing, and the export pass all use the same shell geometry.
 // Keep writable pixels and ray scratch space local to each mounted scene.
-export function createCapsuleRenderer() {
+export function createCapsuleRenderer(geom: CapsuleGeom = DEFAULT_CAPSULE_GEOM) {
+  const N = geom.n
   const capBackCv = document.createElement('canvas')
-  capBackCv.width = capBackCv.height = CAP_N
+  capBackCv.width = capBackCv.height = N
   const capBackCtx = capBackCv.getContext('2d')!
-  const capBackImg = capBackCtx.createImageData(CAP_N, CAP_N)
+  const capBackImg = capBackCtx.createImageData(N, N)
   const capFrontCv = document.createElement('canvas')
-  capFrontCv.width = capFrontCv.height = CAP_N
+  capFrontCv.width = capFrontCv.height = N
   const capFrontCtx = capFrontCv.getContext('2d')!
-  const capFrontImg = capFrontCtx.createImageData(CAP_N, CAP_N)
+  const capFrontImg = capFrontCtx.createImageData(N, N)
   const hitB = new Float64Array(9)
 
   function renderCapsuleBuffers(
@@ -199,15 +233,14 @@ export function createCapsuleRenderer() {
     alphaMul: number,
     lockFlash: number,
   ) {
-    const N = CAP_N,
-      bd = capBackImg.data,
+    const bd = capBackImg.data,
       fd = capFrontImg.data
     bd.fill(0)
     fd.fill(0)
     const { sep, M_top, M_bot, topShiftX, botShiftX } = pose
     const halfSep = sep * 0.52
-    const camDist = 3.45
-    const viewSpan = 1.18 + min(sep * 0.48, 0.55)
+    const camDist = geom.camDist
+    const viewSpan = geom.viewSpanBase + min(sep * geom.viewSpanSepMul, geom.viewSpanSepMax)
     const invN = 2 / N
     const aScale = clamp(alphaMul)
 
@@ -218,7 +251,7 @@ export function createCapsuleRenderer() {
     const bCx = M_bot[1] * +halfSep + botShiftX,
       bCy = M_bot[4] * +halfSep,
       bCz = M_bot[7] * +halfSep
-    const maxRad2 = (CAP_H + CAP_R + 0.08) ** 2
+    const maxRad2 = (geom.h + geom.r + 0.08) ** 2
 
     let k = 0
     for (let j = 0; j < N; j++) {
@@ -266,10 +299,10 @@ export function createCapsuleRenderer() {
           const dy = M_bot[1] * dcx + M_bot[4] * dcy + M_bot[7] * dcz
           const dz = M_bot[2] * dcx + M_bot[5] * dcy + M_bot[8] * dcz
           // Bounding sphere quick reject (sphere centered at (0, H*0.5, 0))
-          const qy = oy - CAP_H * 0.5
+          const qy = oy - geom.h * 0.5
           const bb = ox * dx + qy * dy + oz * dz
           if (ox * ox + qy * qy + oz * oz - bb * bb < maxRad2) {
-            intersectCup(ox, oy, oz, dx, dy, dz, hitB)
+            intersectCup(ox, oy, oz, dx, dy, dz, hitB, geom)
             if (hitB[4] > 0 && hitB[0] < bestFT) {
               bestFT = hitB[0]
               fIsTop = false
@@ -307,10 +340,10 @@ export function createCapsuleRenderer() {
           const dx = M_top[0] * dcx + M_top[3] * dcy + M_top[6] * dcz
           const dy = -(M_top[1] * dcx + M_top[4] * dcy + M_top[7] * dcz)
           const dz = M_top[2] * dcx + M_top[5] * dcy + M_top[8] * dcz
-          const qy = oy - CAP_H * 0.5
+          const qy = oy - geom.h * 0.5
           const bb = ox * dx + qy * dy + oz * dz
           if (ox * ox + qy * qy + oz * oz - bb * bb < maxRad2) {
-            intersectCup(ox, oy, oz, dx, dy, dz, hitB)
+            intersectCup(ox, oy, oz, dx, dy, dz, hitB, geom)
             if (hitB[4] > 0 && hitB[0] < bestFT) {
               bestFT = hitB[0]
               fIsTop = true
@@ -344,7 +377,7 @@ export function createCapsuleRenderer() {
             iny = -bNy,
             inz = -bNz
           const ndl = max(0, inx * L_X + iny * L_Y + inz * L_Z)
-          const depthShade = clamp(1 - (bLocalY / (CAP_H + CAP_R)) * 0.72)
+          const depthShade = clamp(1 - (bLocalY / (geom.h + geom.r)) * 0.72)
           const cavityLit = clamp(
             0.12 + 0.48 * ndl * depthShade + (bIsTop ? 0.06 : fillLevel * 0.26 * (1 - depthShade * 0.4)),
           )
@@ -460,10 +493,11 @@ export function traceCapsuleInterior(
   viewSpan: number,
   pose: CapsulePose,
   isOpen: boolean,
+  geom: CapsuleGeom = DEFAULT_CAPSULE_GEOM,
 ) {
   const { M_mid, M_bot, sep } = pose
   const toScr = (lx: number, ly: number, lz: number, M: number[]) => {
-    const p = projectPoint(lx, ly, lz, M)
+    const p = projectPoint(lx, ly, lz, M, geom.camDist)
     return [cx + (p[0] / viewSpan) * (drawSz * 0.5), cy + (p[1] / viewSpan) * (drawSz * 0.5)]
   }
   ctx.beginPath()
@@ -472,11 +506,11 @@ export function traceCapsuleInterior(
     const pts = []
     for (let i = 0; i <= 12; i++) {
       const th = (i / 12) * PI // bottom arc
-      pts.push(toScr(CAP_RIN * cos(th), CAP_H + CAP_RIN * sin(th) * 0.82, 0, M_bot))
+      pts.push(toScr(geom.rIn * cos(th), geom.h + geom.rIn * sin(th) * 0.82, 0, M_bot))
     }
     for (let i = 12; i >= 0; i--) {
       const th = PI + (i / 12) * PI // mouth back rim ellipse
-      pts.push(toScr(CAP_RIN * cos(th), sep * 0.52 - 0.02, CAP_RIN * sin(th) * 0.45, M_bot))
+      pts.push(toScr(geom.rIn * cos(th), sep * 0.52 - 0.02, geom.rIn * sin(th) * 0.45, M_bot))
     }
     ctx.moveTo(pts[0][0], pts[0][1])
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1])
@@ -484,8 +518,8 @@ export function traceCapsuleInterior(
   } else {
     // Closed capsule interior: sample silhouette around vertical capsule outline
     const steps = 28
-    const halfH = CAP_H,
-      r = CAP_RIN * 1.02
+    const halfH = geom.h,
+      r = geom.rIn * 1.02
     for (let i = 0; i <= steps; i++) {
       const a = i / steps
       let lx, ly

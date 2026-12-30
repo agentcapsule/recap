@@ -4,14 +4,30 @@
     <canvas id="sky" aria-hidden="true"></canvas>
     <section id="reading" aria-live="polite"></section>
     <button id="capsule-hit"></button>
-    <div id="open-hint" hidden>里面好像有东西在动</div>
+    <button id="open-btn" hidden>
+      <span id="open-btn-label">收集进 2026 胶囊</span>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M5 12h14" />
+        <path d="m13 6 6 6-6 6" />
+      </svg>
+    </button>
+    <div id="open-hint" hidden>点按按钮或胶囊，把这一年收进去</div>
+    <button id="skip-btn" hidden>跳过收纳 ›</button>
     <div id="opened-actions" hidden>
       <button id="enter-btn">
         <span id="enter-label"></span><span class="arrow" aria-hidden="true">›</span>
       </button>
-      <button id="reseal-btn">合上胶囊</button>
+      <button id="reseal-btn">回到封面</button>
     </div>
-    <button id="replay" aria-label="重播开场胶囊">
+    <button id="replay" hidden aria-label="重播开场胶囊">
       <svg
         data-icon="refresh"
         aria-hidden="true"
