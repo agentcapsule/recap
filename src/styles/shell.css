@@ -538,7 +538,7 @@ body {
 }
 
 #share-img.is-loading {
-  opacity: 0.35;
+  visibility: hidden;
 }
 
 .share-nav {
@@ -574,11 +574,34 @@ body {
 
 .share-bottom {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding-top: 12px;
   flex-shrink: 0;
   pointer-events: auto;
+}
+
+#share-note-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  color: var(--paper);
+  font: 400 13px/1 "Glow Sans SC Extended", sans-serif;
+  cursor: pointer;
+}
+
+#include-note-cb {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.share-save-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
 }
 
 .share-save-btn {

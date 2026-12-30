@@ -275,15 +275,15 @@ export class Director {
     // Host keyboard shortcuts (PageUp/PageDown/[ / ] / G / ArrowUp / ArrowDown except on 09)
     window.addEventListener('keydown', e => {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag && /^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
-
       if (this.shareStudio.isOpen()) {
+        e.stopImmediatePropagation();
         if (this.shareStudio.handleKey(e.key)) {
           e.preventDefault();
         }
         return;
       }
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag && /^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
       if (e.key === 'Escape') {
         if (this.drawerOpen) { this.closeDrawer(); e.preventDefault(); return; }
         return;

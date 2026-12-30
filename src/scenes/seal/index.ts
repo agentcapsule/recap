@@ -865,6 +865,8 @@ export const sealScene: SceneDefinition<'10'> = {
       phase = 'write'
       sealT = 0
       peekOpen = false
+      sealedNote = ''
+      scene.setUserNote('')
       layout()
       updateInputUi()
       syncDom()
@@ -880,6 +882,7 @@ export const sealScene: SceneDefinition<'10'> = {
       sealT = 0
       peekOpen = false
       sealedNote = ''
+      scene.setUserNote('')
       layout()
       updateInputUi()
       syncDom()
@@ -950,6 +953,7 @@ export const sealScene: SceneDefinition<'10'> = {
     scene.on(window, 'hashchange', () => {
       noteInput.value = ''
       sealedNote = ''
+      scene.setUserNote('')
       peekOpen = false
       promptText.textContent = story.promptLabel
       noteInput.placeholder = story.placeholder

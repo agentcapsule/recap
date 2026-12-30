@@ -388,6 +388,19 @@ try {
   assert.equal(png09.width, 975)
   assert.equal(png09.height, 2110)
   assert.equal(png09.name, 'agent-capsule-2026-09.png')
+
+  // Keep a reference image from before a private note even exists.
+  const includeNote = page.locator('#include-note-cb')
+  const readSealPreview = async () => {
+    assert.equal(await page.locator('#share-count').textContent(), '10 / 10')
+    await page.locator('#share-save-btn:not([disabled])').waitFor()
+    const src = await page.locator('#share-img').getAttribute('src')
+    assert.ok(src?.startsWith('data:image/png;base64,'))
+    return src
+  }
+  await page.locator('#share-next').click()
+  const plainSeal = await readSealPreview()
+  assert.ok(await includeNote.isHidden())
   await page.locator('#share-close').click()
   await page.locator('#share-modal[hidden]').waitFor({ state: 'attached' })
 
@@ -410,8 +423,9 @@ try {
   assert.ok(await page.locator('.scene-host[data-sid="10"] #export-btn').isVisible())
   await page.locator('.scene-host[data-sid="10"] #export-btn').click()
   await page.locator('#share-modal:not([hidden])').waitFor()
-  assert.equal(await page.locator('#share-count').textContent(), '10 / 10')
-  await page.waitForFunction(() => !document.getElementById('share-img')?.classList.contains('is-loading') && (document.getElementById('share-img') as HTMLImageElement)?.src.startsWith('data:image/png'))
+  assert.ok(await includeNote.isVisible())
+  assert.ok(!(await includeNote.isChecked()))
+  assert.ok((await readSealPreview()) === plainSeal, 'default preview must omit the sealed note')
   const [dl10] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('#share-save-btn').click(),
@@ -422,6 +436,22 @@ try {
   assert.equal(png10.width, 975)
   assert.equal(png10.height, 2110)
   assert.equal(png10.name, 'agent-capsule-2026-10.png')
+  const downloadedSeal = 'data:image/png;base64,' + readFileSync((await dl10.path())!).toString('base64')
+  assert.ok(downloadedSeal === plainSeal, 'download must match the note-free preview')
+  await includeNote.check()
+  assert.ok((await readSealPreview()) !== plainSeal, 'opting in must update the preview')
+  await page.keyboard.press('ArrowLeft')
+  assert.equal(await page.locator('#share-count').textContent(), '9 / 10')
+  assert.ok(await includeNote.isHidden())
+  await page.locator('#share-next').click()
+  assert.ok(!(await includeNote.isChecked()))
+  assert.ok((await readSealPreview()) === plainSeal, 'returning to the seal must restore the private default')
+  await includeNote.check()
+  await page.keyboard.press('Escape')
+  await page.locator('#share-modal[hidden]').waitFor({ state: 'attached' })
+  await page.locator('#share-entry').click()
+  assert.ok(!(await includeNote.isChecked()))
+  assert.ok((await readSealPreview()) === plainSeal, 'reopening ShareStudio must not reuse the private image')
   await page.locator('#share-close').click()
   await page.locator('#share-modal[hidden]').waitFor({ state: 'attached' })
 

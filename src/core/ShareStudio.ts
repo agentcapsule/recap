@@ -23,6 +23,8 @@ export class ShareStudio {
   private prevBtn: HTMLButtonElement;
   private nextBtn: HTMLButtonElement;
   private saveBtn: HTMLButtonElement;
+  private noteOption: HTMLLabelElement;
+  private includeNote: HTMLInputElement;
   private cb: ShareStudioCallbacks;
 
   private sceneIds: SceneId[] = [];
@@ -48,6 +50,8 @@ export class ShareStudio {
     this.prevBtn = get('#share-prev');
     this.nextBtn = get('#share-next');
     this.saveBtn = get('#share-save-btn');
+    this.noteOption = get('#share-note-option');
+    this.includeNote = get('#include-note-cb');
 
     const { signal } = cb;
     document.getElementById('share-backdrop')?.addEventListener('click', () => this.close(), { signal });
@@ -55,6 +59,9 @@ export class ShareStudio {
 
     this.prevBtn.addEventListener('click', () => this.step(-1), { signal });
     this.nextBtn.addEventListener('click', () => this.step(1), { signal });
+    this.includeNote.addEventListener('change', () => {
+      void this.renderCurrent(this.includeNote.checked);
+    }, { signal });
 
     this.saveBtn.addEventListener('click', () => {
       void this.handleSave();
@@ -91,7 +98,8 @@ export class ShareStudio {
   }
 
   invalidate(): void {
-    this.cache.clear();
+    // Captures already in flight must not repopulate the new report's cache.
+    this.cache = new Map();
     if (this.opened) {
       this.sceneIds = [...this.cb.getSceneIds()];
       this.activeIdx = Math.min(this.activeIdx, Math.max(0, this.sceneIds.length - 1));
@@ -119,6 +127,10 @@ export class ShareStudio {
     this.opened = false;
     this.renderToken++;
     this.modalEl.hidden = true;
+    this.includeNote.checked = false;
+    this.imgEl.removeAttribute('src');
+    this.imgEl.classList.remove('is-loading');
+    this.saveBtn.disabled = true;
     this.cb.onVisibilityChange(false);
   }
 
@@ -164,19 +176,18 @@ export class ShareStudio {
     void this.renderCurrent();
   }
 
-  private cacheKey(sid: SceneId): string {
+  private enqueueCapture(sid: SceneId, userNote = ''): Promise<string> {
     const report = this.cb.getReport();
-    const note = sid === '10' ? this.cb.getUserNote() : '';
-    return `${report.id}|${report.slug}|${sid}|${note}`;
-  }
-
-  private enqueueCapture(sid: SceneId): Promise<string> {
-    const key = this.cacheKey(sid);
-    const hit = this.cache.get(key);
+    // Only public renders are reusable. Neighbor prewarming always omits the note.
+    const cache = userNote ? null : this.cache;
+    const key = `${report.id}|${report.slug}|${sid}`;
+    const hit = cache?.get(key);
     if (hit) return Promise.resolve(hit);
 
+    const token = this.renderToken;
     const run = async () => {
-      const again = this.cache.get(key);
+      if (userNote && token !== this.renderToken) return '';
+      const again = cache?.get(key);
       if (again) return again;
       const atlas = this.cb.getBirdAtlas();
       const def = this.cb.getScenes()[sid] as SceneDefinition<SceneId> | undefined;
@@ -184,12 +195,12 @@ export class ShareStudio {
       const url = await captureOriginalScenePng({
         sid,
         def,
-        report: this.cb.getReport(),
+        report,
         birdAtlas: atlas,
-        userNote: this.cb.getUserNote(),
+        userNote,
         scale: 2.5,
       });
-      this.cache.set(key, url);
+      cache?.set(key, url);
       return url;
     };
 
@@ -198,30 +209,31 @@ export class ShareStudio {
     return p;
   }
 
-  private async renderCurrent(): Promise<void> {
+  private async renderCurrent(includeNote = false): Promise<void> {
+    if (!this.opened) return;
+    const token = ++this.renderToken;
+    this.saveBtn.disabled = true;
+    this.imgEl.removeAttribute('src');
     const sid = this.sceneIds[this.activeIdx];
+    const note = sid === '10' ? this.cb.getUserNote() : '';
+    this.noteOption.hidden = !note;
+    this.includeNote.checked = includeNote && !!note;
     if (!sid) return;
 
-    const token = ++this.renderToken;
     this.countEl.textContent = `${this.activeIdx + 1} / ${this.sceneIds.length}`;
     this.imgEl.alt = `第 ${sid} 屏分享图`;
     this.prevBtn.disabled = this.sceneIds.length <= 1;
     this.nextBtn.disabled = this.sceneIds.length <= 1;
 
-    const hit = this.cache.get(this.cacheKey(sid));
-    if (hit) {
-      this.imgEl.classList.remove('is-loading');
-      this.imgEl.src = hit;
-      this.prewarmNeighbors();
-      return;
-    }
-
     this.imgEl.classList.add('is-loading');
     try {
-      const url = await this.enqueueCapture(sid);
+      const url = await this.enqueueCapture(sid, this.includeNote.checked ? note : '');
       if (token !== this.renderToken || !this.opened) return;
       this.imgEl.src = url;
+      await this.imgEl.decode();
+      if (token !== this.renderToken || !this.opened) return;
       this.imgEl.classList.remove('is-loading');
+      this.saveBtn.disabled = false;
       this.prewarmNeighbors();
     } catch (err) {
       if (token !== this.renderToken || !this.opened) return;
@@ -234,17 +246,18 @@ export class ShareStudio {
     if (!this.opened || this.sceneIds.length <= 1) return;
     const nextSid = this.sceneIds[(this.activeIdx + 1) % this.sceneIds.length];
     const prevSid = this.sceneIds[(this.activeIdx - 1 + this.sceneIds.length) % this.sceneIds.length];
-    if (nextSid && !this.cache.has(this.cacheKey(nextSid))) {
+    if (nextSid) {
       void this.enqueueCapture(nextSid).catch(() => {});
     }
-    if (prevSid && prevSid !== nextSid && !this.cache.has(this.cacheKey(prevSid))) {
+    if (prevSid && prevSid !== nextSid) {
       void this.enqueueCapture(prevSid).catch(() => {});
     }
   }
 
   private async handleSave(): Promise<void> {
     const sid = this.sceneIds[this.activeIdx];
-    if (!sid) return;
+    const dataUrl = this.imgEl.getAttribute('src');
+    if (!this.opened || !sid || this.saveBtn.disabled || !dataUrl) return;
 
     const isWeChat = /MicroMessenger/i.test(navigator.userAgent || '');
     if (isWeChat) {
@@ -253,7 +266,6 @@ export class ShareStudio {
     }
 
     try {
-      const dataUrl = await this.enqueueCapture(sid);
       const report = this.cb.getReport();
       await exportPngDataUrl(dataUrl, `agent-capsule-${report.year}-${sid}.png`, `第 ${sid} 屏`, {
         showToast: msg => this.cb.showToast(msg),
