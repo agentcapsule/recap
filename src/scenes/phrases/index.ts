@@ -996,6 +996,22 @@ export const phrasesScene: SceneDefinition<'05'> = {
       redraw: () => {
         if (ready) compose(time)
       },
+      step: (dir) => {
+        if (dir === 1) {
+          if (activeIdx < story.phrases.length - 1) {
+            if (time < duration) finish()
+            selectTrack(activeIdx + 1, true)
+            return true
+          }
+          return false
+        }
+        if (activeIdx > 0) {
+          if (time < duration) finish()
+          selectTrack(activeIdx - 1, true)
+          return true
+        }
+        return false
+      },
       getState: () => ({ ready, time, activeIdx, axesOpen: false }),
     }
   },

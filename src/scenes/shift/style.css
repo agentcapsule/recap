@@ -80,19 +80,6 @@
   outline: 2px dotted var(--blue);
   outline-offset: 2px;
 }
-.scene-host[data-sid='07'] #skip {
-  left: 50%;
-  transform: translateX(-50%);
-  height: 38px;
-  padding: 0 14px;
-  gap: 6px;
-  letter-spacing: 0.02em;
-  font-size: 13.5px;
-  color: var(--blue);
-  border: 1px solid rgba(36, 79, 255, 0.42);
-  background: rgba(36, 79, 255, 0.045);
-  z-index: 6;
-}
 
 .scene-host[data-sid='07'] svg {
   width: 20px;

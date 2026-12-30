@@ -50,8 +50,6 @@ export const sealScene: SceneDefinition<'10'> = {
     const writeActions = $('#write-actions')
     const sealBtn = $('#seal-btn')
     const sealLabel = $('#seal-label')
-    const skipWriteBtn = $('#skip-write-btn')
-    const skipBtn = $('#skip-btn')
     const noteSummary = $('#note-summary')
     const peekBtn = $('#peek-btn')
     const notePeek = $('#note-peek')
@@ -60,7 +58,6 @@ export const sealScene: SceneDefinition<'10'> = {
     const toastEl = $('#toast')
     const sealedActions = $('#sealed-actions')
     const exportBtn = $('#export-btn')
-    const backupBtn = $('#backup-btn')
     const unsealBtn = $('#unseal-btn')
     const readingEl = $('#reading')
 
@@ -262,7 +259,6 @@ export const sealScene: SceneDefinition<'10'> = {
       liveT = 0,
       nudgeT = 0
     let sealedNote = '',
-      sealedAtIso = '',
       peekOpen = false,
       isComposing = false,
       toastTimer = 0
@@ -624,14 +620,14 @@ export const sealScene: SceneDefinition<'10'> = {
       const headSize = round((28 - 2 * c) * 10) / 10
       const headStep = headSize * 1.24
       headY = round(46 - 12 * c)
-      subY = headY + headStep + 6
+      subY = headY + headStep + 16
       replayBtn.style.top = round(headY - 6) + 'px'
 
       // --- Act 1 (paper-white write mode) ---
-      const writeBlockH = isCompact ? 76 : 86
-      writeActionsY = min(height - writeBlockH - 12, round(height - 104 + 14 * c))
-      const compEstH = isCompact ? 104 : 126
-      composerY = writeActionsY - compEstH - (isCompact ? 26 : 38)
+      const writeBlockH = isCompact ? 46 : 52
+      writeActionsY = min(height - writeBlockH - 22, round(height - 96 + 14 * c))
+      const compEstH = isCompact ? 82 : 96
+      composerY = writeActionsY - compEstH - (isCompact ? 26 : 36)
       const skyTop = subY + 14
       const skyBot = composerY - 20
       skyMidY = round((skyTop + skyBot) / 2)
@@ -639,7 +635,6 @@ export const sealScene: SceneDefinition<'10'> = {
 
       composer.style.top = composerY + 'px'
       writeActions.style.top = writeActionsY + 'px'
-      skipBtn.style.top = writeActionsY + 'px'
 
       // --- Act 2 (electric-blue sealed 3D capsule mode) ---
       const sealedBlockH = isCompact ? 76 : 86
@@ -691,6 +686,8 @@ export const sealScene: SceneDefinition<'10'> = {
       const has = sanitizeNote(noteInput.value).length > 0
       sampleBtn.textContent = len > 0 ? '清空' : '填入一句示例 ›'
       sealLabel.textContent = has ? `把这句话封进 ${yr}` : `封存进 ${yr}`
+      noteInput.style.height = 'auto'
+      noteInput.style.height = max(isCompact ? 26 : 30, noteInput.scrollHeight) + 'px'
     }
 
     function updatePeekUi() {
@@ -709,7 +706,6 @@ export const sealScene: SceneDefinition<'10'> = {
       composer.hidden = phase === 'sealed' || (phase === 'sealing' && sealT >= 0.38)
       composer.classList.toggle('is-fading', phase === 'sealing')
       writeActions.hidden = phase !== 'write'
-      skipBtn.hidden = !(phase === 'sealing' && !scene.reducedMotion)
       sealedActions.hidden = phase !== 'sealed'
       capsuleHit.hidden = phase !== 'sealed'
       updatePeekUi()
@@ -878,7 +874,6 @@ export const sealScene: SceneDefinition<'10'> = {
       if (phase === 'sealing' || phase === 'sealed') return
       const raw = typeof rawOverride === 'string' ? rawOverride : noteInput.value
       sealedNote = sanitizeNote(raw)
-      sealedAtIso = new Date().toISOString()
       peekOpen = false
       noteInput.blur()
       inhaleTokens = tokenizeNote(sealedNote)
@@ -1115,39 +1110,6 @@ export const sealScene: SceneDefinition<'10'> = {
       showToast('已保存 1080×1440 封存卡')
     }
 
-    function buildBackupPayload() {
-      return {
-        schema: 'agent-capsule-seal/v3',
-        year: Number(yr),
-        sealedAt: sealedAtIso || new Date().toISOString(),
-        recipient: story.name,
-        span: story.range,
-        days: story.activeDays,
-        archetype: story.archetype,
-        noteForNextYear: sealedNote || null,
-      }
-    }
-
-    function backupJson() {
-      const payload = buildBackupPayload()
-      const jsonStr = JSON.stringify(payload, null, 2)
-      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.download = `agent-capsule-${yr}-${story.id}.json`
-      a.href = url
-      scene.root.appendChild(a)
-      a.click()
-      a.remove()
-      const revoke = () => {
-        scene.signal.removeEventListener('abort', revoke)
-        URL.revokeObjectURL(url)
-      }
-      scene.signal.addEventListener('abort', revoke, { once: true })
-      setTimeout(revoke, 400)
-      showToast('已导出本地 JSON 备份')
-    }
-
     scene.on(noteInput, 'compositionstart', () => {
       isComposing = true
     })
@@ -1168,17 +1130,6 @@ export const sealScene: SceneDefinition<'10'> = {
       noteInput.focus()
     })
     scene.on(sealBtn, 'click', () => startSeal())
-    scene.on(skipWriteBtn, 'click', () => startSeal(''))
-    scene.on(skipBtn, 'click', () => {
-      if (phase === 'sealing') {
-        sealT = SEAL_DUR
-        phase = 'sealed'
-        layout()
-        syncDom()
-        compose()
-        ensureLoop()
-      }
-    })
     scene.on(capsuleHit, 'click', () => {
       if (phase === 'sealed') {
         nudgeT = 1
@@ -1190,7 +1141,6 @@ export const sealScene: SceneDefinition<'10'> = {
       updatePeekUi()
     })
     scene.on(exportBtn, 'click', exportSealPng)
-    scene.on(backupBtn, 'click', backupJson)
     scene.on(unsealBtn, 'click', unseal)
     scene.on(replayBtn, 'click', replayAll)
 

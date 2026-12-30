@@ -830,14 +830,6 @@ export const rhythmScene: SceneDefinition<'02'> = {
         p.setAttribute('d', 'M' + (2 + 3.32 * i) + ' ' + (8 - h) + 'v' + 2 * h)
       })
       const action = chart ? '回到全年' : '查看月份'
-      const _tvEl = scene.query('#toggle-view')
-      if (_tvEl) {
-        const _tvTxt = chart ? '← 回到全年' : '展开 12 个月 →'
-        if (_tvEl.textContent !== _tvTxt) _tvEl.textContent = _tvTxt
-        const _tvVis = ease(2.4, 3.0, t)
-        _tvEl.style.opacity = _tvVis.toFixed(3)
-        _tvEl.style.pointerEvents = _tvVis > 0.3 ? 'auto' : 'none'
-      }
       if (stepBtn.title !== action) {
         stepBtn.title = action
         stepBtn.setAttribute('aria-label', action)
@@ -861,13 +853,13 @@ export const rhythmScene: SceneDefinition<'02'> = {
       stage(t, m, lit, clock)
     }
     const query = new URLSearchParams(location.search).get('t')
-    let time = query === null ? (scene.reducedMotion ? 11.75 : 0) : max(0, Number(query) || 0) % period
-    let phaseMode = scene.reducedMotion ? 'settled-months' : 'intro-to-months'
+    let time = query === null ? (scene.reducedMotion ? 4 : 0) : max(0, Number(query) || 0) % period
+    let phaseMode = scene.reducedMotion ? 'settled-year' : 'intro-to-year'
     entryElapsed = scene.reducedMotion ? ENTRY_DUR : 0
     let travel: { from: number; to: number; elapsed: number; duration: number } | null = null,
       wingTime = time,
-      manual = scene.reducedMotion ? peak : null,
-      stopAt: number | null = 11.75,
+      manual: number | null = null,
+      stopAt: number | null = scene.reducedMotion ? null : 4.0,
       playing = query === null && !scene.reducedMotion,
       raf = 0,
       last: number | null = null
@@ -910,13 +902,8 @@ export const rhythmScene: SceneDefinition<'02'> = {
       main.style.transform = 'scale(' + fit + ')'
       main.style.height = height + 'px'
       $('article').style.top = noteY + 'px'
-      const _ru = scene.query('#replay-unified'),
-        _tv = scene.query('#toggle-view')
+      const _ru = scene.query('#replay-unified')
       if (_ru) _ru.style.top = 43 - 14 * trim + 'px'
-      if (_tv) {
-        const _artH = $('article').getBoundingClientRect().height / fit
-        _tv.style.top = min(height - 46, round(noteY + _artH + 16 - 4 * trim)) + 'px'
-      }
       dpr = min(3.5, max(2, devicePixelRatio * fit))
       ;[field, sky, type].forEach((ctx) => {
         ctx.canvas.width = round(width * dpr)
@@ -953,11 +940,12 @@ export const rhythmScene: SceneDefinition<'02'> = {
         } else {
           const prev = time
           time += dt
-          if (phaseMode === 'intro-to-months' && prev < 4.0 && time >= 4.0) {
+          if (phaseMode === 'intro-to-year' && time >= 4.0) {
             time = 4.0
-            holdTimer = 1.25
-          }
-          if (phaseMode === 'returning-year') {
+            stopAt = null
+            manual = null
+            phaseMode = 'settled-year'
+          } else if (phaseMode === 'returning-year') {
             if (time >= period) {
               time -= period
             }
@@ -999,16 +987,16 @@ export const rhythmScene: SceneDefinition<'02'> = {
     function replay() {
       travel = manual = null
       holdTimer = 0
-      stopAt = 11.75
-      phaseMode = 'intro-to-months'
+      stopAt = 4.0
+      phaseMode = 'intro-to-year'
       time = wingTime = 0
       entryElapsed = 0
       if (scene.reducedMotion) {
         entryElapsed = ENTRY_DUR
-        time = wingTime = 11.75
-        manual = peak
+        time = wingTime = 4.0
+        manual = null
         stopAt = null
-        phaseMode = 'settled-months'
+        phaseMode = 'settled-year'
         run(false)
         draw()
         return
@@ -1094,7 +1082,6 @@ export const rhythmScene: SceneDefinition<'02'> = {
       }
     })
     scene.on($('#replay-unified'), 'click', replay)
-    scene.on($('#toggle-view'), 'click', () => advance())
     scene.on(
       main,
       'click',
@@ -1140,6 +1127,23 @@ export const rhythmScene: SceneDefinition<'02'> = {
       onMotionChange,
       redraw: () => {
         if (typeof draw === 'function') draw()
+      },
+      autoplayStep: () => {
+        if (phaseMode !== 'settled-months' && phaseMode !== 'going-months') advance(true)
+      },
+      step: (dir) => {
+        if (dir === 1) {
+          if (phaseMode === 'settled-months') return false
+          if (phaseMode === 'going-months') return true
+          advance(true)
+          return true
+        }
+        if (phaseMode === 'settled-months' || phaseMode === 'going-months') {
+          advance(false)
+          return true
+        }
+        if (phaseMode === 'returning-year') return true
+        return false
       },
       getState: () => ({
         time,

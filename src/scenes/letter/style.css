@@ -378,26 +378,6 @@
   justify-content: center;
   gap: 10px;
 }
-.scene-host[data-sid='09'] .skip-btn {
-  height: 36px;
-  padding: 0 2px;
-  font:
-    400 13px/1 'Glow Sans SC Extended',
-    sans-serif;
-  letter-spacing: 0.02em;
-  color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  position: relative;
-}
-.scene-host[data-sid='09'] .skip-btn::after {
-  content: '';
-  position: absolute;
-  inset: -6px -8px;
-}
-.scene-host[data-sid='09'] .skip-btn:hover {
-  color: var(--blue);
-}
 .scene-host[data-sid='09'] .action-btn {
   height: 42px;
   padding: 0 13px;
@@ -488,8 +468,7 @@
   overflow: hidden;
 }
 @media (prefers-reduced-motion: reduce) {
-  .scene-host[data-sid='09'] #replay,
-  .scene-host[data-sid='09'] #skip-btn {
+  .scene-host[data-sid='09'] #replay {
     display: none !important;
   }
   .scene-host[data-sid='09'] .cursor-sq {

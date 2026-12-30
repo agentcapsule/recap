@@ -66,8 +66,7 @@
     scale 120ms ease-out;
 }
 .scene-host[data-sid='03'] [hidden],
-.scene-host[data-sid='03'] #mem-night[hidden],
-.scene-host[data-sid='03'] #peak-btn[hidden] {
+.scene-host[data-sid='03'] #mem-night[hidden] {
   display: none !important;
 }
 .scene-host[data-sid='03'] button:focus-visible {
@@ -264,47 +263,25 @@
   opacity: 0.92;
   white-space: nowrap;
 }
-.scene-host[data-sid='03'] #peak-btn {
-  font:
-    400 12px/1 'Glow Sans SC Extended',
-    'PingFang SC',
-    sans-serif;
-  letter-spacing: 0.02em;
-  color: var(--blue);
-  padding: 4px 8px;
-  border: 1px solid rgba(36, 79, 255, 0.38);
-  background: rgba(36, 79, 255, 0.055);
-  pointer-events: auto;
-  white-space: nowrap;
-  transition:
-    background 140ms ease-out,
-    border-color 140ms ease-out,
-    scale 120ms ease-out;
-}
-.scene-host[data-sid='03'] #peak-btn:hover {
-  border-color: var(--blue);
-  background: rgba(36, 79, 255, 0.12);
-}
-.scene-host[data-sid='03'] #peak-btn:active {
-  scale: 0.96;
-}
 .scene-host[data-sid='03'] #memory-box {
   position: absolute;
   left: 29px;
   right: 27px;
   margin: 0;
   font:
-    400 16px/1.82 'Glow Sans SC Extended',
+    400 15px/1.74 'Glow Sans SC Extended',
     'PingFang SC',
     sans-serif;
-  letter-spacing: 0.045em;
+  letter-spacing: 0.015em;
   color: var(--ink);
   user-select: text;
   -webkit-user-select: text;
 }
 .scene-host[data-sid='03'] #memory-box .line {
   display: block;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
+  line-break: strict;
 }
 .scene-host[data-sid='03'] #memory-box .em {
   color: var(--blue);

@@ -37,9 +37,7 @@ export const openingScene: SceneDefinition<'01'> = {
     const sky = $<HTMLCanvasElement>('#sky').getContext('2d')!
     const replayBtn = $('#replay')
     const capsuleHit = $('#capsule-hit')
-    const openBtn = $('#open-btn')
     const openHint = $('#open-hint')
-    const skipBtn = $('#skip-btn')
     const openedActions = $('#opened-actions')
     const enterBtn = $('#enter-btn')
     const resealBtn = $('#reseal-btn')
@@ -475,12 +473,11 @@ export const openingScene: SceneDefinition<'01'> = {
       ratio = 1,
       c = 0
     let headY = 49,
-      subY = 88,
+      subY = 96,
       capX = 195,
       capY = 348,
       capScale = 1,
-      gatherNoteY = 552,
-      openBtnY = 654
+      gatherNoteY = 590
     let skyMidY = 215,
       birdScale = 0.76,
       dateY = 322,
@@ -521,24 +518,23 @@ export const openingScene: SceneDefinition<'01'> = {
       const headSize = round((28 - 2 * c) * 10) / 10
       const headStep = headSize * 1.24
       headY = round(46 - 12 * c)
-      subY = headY + headStep + 6
+      subY = headY + headStep + 16
       replayBtn.style.top = round(headY - 6) + 'px'
 
       // --- Sealed layout ---
-      capScale = clamp((height - 300) / 460, 0.78, 1.06)
+      capScale = clamp((height - 290) / 460, 0.78, 1.06)
       const noteSize = round((18 - 1.4 * c) * 10) / 10
       const noteStep = noteSize * 1.76
       const noteH = noteStep * 2
-      const btnH = 48
-      openBtnY = min(height - btnH - 42, height - 98 + 14 * c)
-      gatherNoteY = openBtnY - noteH - (28 - 8 * c)
-      // Tools line sits neatly above gatherNote for multi-tool reports.
-      const reserveTools = story.tools.length ? 24 : 0
+      gatherNoteY = height - noteH - (44 - 12 * c)
+      // Reserve room beneath capsule for "里面好像有东西在动" and optional tools row.
+      const reserveTools = story.tools.length ? 26 : 0
+      const reserveHint = 38
       const capAvailTop = subY + 26
-      const capAvailBottom = gatherNoteY - reserveTools - 20
+      const capAvailBottom = gatherNoteY - reserveTools - reserveHint - 12
       capX = 195
       capY = round((capAvailTop + capAvailBottom) / 2)
-      const maxCapBySpace = (capAvailBottom - capAvailTop) / 246
+      const maxCapBySpace = (capAvailBottom - capAvailTop) / 242
       capScale = min(capScale, max(0.72, maxCapBySpace))
 
       // Capsule hit target centered tightly around capsule
@@ -554,9 +550,7 @@ export const openingScene: SceneDefinition<'01'> = {
         'px;height:' +
         hitH +
         'px'
-      openBtn.style.top = round(openBtnY) + 'px'
-      openHint.style.top = round(openBtnY + btnH + 6) + 'px'
-      skipBtn.style.top = round(openBtnY) + 'px'
+      openHint.style.top = round(capY + 114 * capScale) + 'px'
 
       // --- Opened layout ---
       // Fit quote cleanly inside 334px safe width (28..362)
@@ -654,15 +648,11 @@ export const openingScene: SceneDefinition<'01'> = {
       const p = phase === 'opening' && openT >= 0.42 ? 'opened' : phase
       scene.root.dataset.phase = p
       const isStatic = scene.reducedMotion || forceStatic
-      const showSkip = phase === 'sealed' && !isStatic && gatherT < CLOSE_END
-      skipBtn.hidden = !showSkip
       const showSealedCtrls = phase === 'sealed' && (isStatic || gatherT >= PROC_END - 0.35)
       capsuleHit.hidden = phase !== 'sealed'
-      openBtn.hidden = !showSealedCtrls
       openHint.hidden = !showSealedCtrls
       if (showSealedCtrls) {
         const a = isStatic ? 1 : clamp((gatherT - (PROC_END - 0.35)) / 0.35)
-        openBtn.style.opacity = a.toFixed(3)
         openHint.style.opacity = (a * 0.84).toFixed(3)
       }
       const showOpenedCtrls = phase === 'opened' && (isStatic || openT >= 2.45)
@@ -1175,16 +1165,7 @@ export const openingScene: SceneDefinition<'01'> = {
       scene.navigate(1)
     }
 
-    // Events: click, skip, swipe-up on capsule, keyboard
-    scene.on(openBtn, 'click', triggerOpen)
-    scene.on(skipBtn, 'click', () => {
-      if (phase === 'sealed') {
-        gatherT = PROC_END + 0.05
-        syncAria()
-        compose()
-        ensureLoop()
-      }
-    })
+    // Events: click, swipe-up on capsule, keyboard
     scene.on(resealBtn, 'click', triggerReseal)
     scene.on(replayBtn, 'click', triggerReplay)
     scene.on(enterBtn, 'click', triggerEnter)
@@ -1319,6 +1300,22 @@ export const openingScene: SceneDefinition<'01'> = {
       },
       autoplayStep: () => {
         if (phase === 'sealed' && typeof triggerOpen === 'function') triggerOpen()
+      },
+      step: (dir) => {
+        if (dir === 1) {
+          if (phase === 'sealed') {
+            triggerOpen()
+            return true
+          }
+          if (phase === 'opening') return true
+          return false
+        }
+        if (phase === 'opened') {
+          triggerReseal()
+          return true
+        }
+        if (phase === 'opening') return true
+        return false
       },
       getState: () => ({ phase, gatherT, openT, capX, capY, skyMidY, ready }),
     }

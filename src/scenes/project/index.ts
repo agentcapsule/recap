@@ -106,13 +106,12 @@ export const projectScene: SceneDefinition<'06'> = {
       start = 0,
       time = 0,
       settled = false
-    let dragX: number | null = null,
+    let dragStart: { x: number; y: number } | null = null,
       didSwipe = false,
       swipeTimer = 0
 
     const replayBtn = $('#replay'),
-      frameHitEl = $('#frame-hit'),
-      stepCtaEl = $('#step-cta')
+      frameHitEl = $('#frame-hit')
     const introStageEl = $('#intro-stage'),
       introHitEl = $('#intro-hit'),
       introMetaEl = $('#intro-meta'),
@@ -130,9 +129,6 @@ export const projectScene: SceneDefinition<'06'> = {
     const storyZoneEl = $('#story-zone'),
       bodyEl = $('#stage-body'),
       summaryNoteEl = $('#summary-note')
-    const actionBarEl = $('#action-bar')
-    let stageActionTop = 0,
-      introActionTop = 0
 
     const devOf = (idx: number) => (story.stages.length <= 1 ? 1 : idx / (story.stages.length - 1))
     const archetypeOf = (idx: number) => {
@@ -194,22 +190,13 @@ export const projectScene: SceneDefinition<'06'> = {
       })
     }
 
-    function updateStepCta() {
+    function updateStepAria() {
       if (activeStage < 0) {
-        const label = '开始重走一遍'
-        stepCtaEl.innerHTML = label + ' <span class="cta-arr">›</span>'
-        stepCtaEl.setAttribute('aria-label', label)
-        introHitEl.setAttribute('aria-label', label)
+        introHitEl.setAttribute('aria-label', '上滑或点按进入第一步')
         return
       }
-      const n = story.stages.length
       const st = story.stages[activeStage]
-      const isFinal = activeStage >= n - 1
-      const label = st.cta
-      const arr = isFinal ? '↺' : '›'
-      stepCtaEl.innerHTML = label + ' <span class="cta-arr">' + arr + '</span>'
-      stepCtaEl.setAttribute('aria-label', label)
-      frameHitEl.setAttribute('aria-label', '稿纸，当前 ' + st.code + ' ' + st.label + '，' + label)
+      frameHitEl.setAttribute('aria-label', '稿纸，当前 ' + st.code + ' ' + st.label + '，上滑进入下一步')
     }
 
     function renderCopy() {
@@ -230,7 +217,7 @@ export const projectScene: SceneDefinition<'06'> = {
       const stampWord = story.stamp
       const noun = story.title.includes('作品') ? '作品' : '项目'
       const intro = {
-        before: '这是今年你投入最深的' + noun + '。\n点一下，陪它',
+        before: '这是今年你投入最深的' + noun + '。\n上滑，陪它',
         em: story.hasCuts ? '从草稿走到' + stampWord : '一步步走向' + stampWord,
         after: '。',
       }
@@ -269,9 +256,6 @@ export const projectScene: SceneDefinition<'06'> = {
       progressWrapEl.style.pointerEvents = isIntro ? 'none' : 'auto'
       storyZoneEl.setAttribute('aria-hidden', String(isIntro))
       storyZoneEl.style.pointerEvents = isIntro ? 'none' : 'auto'
-      if (stageActionTop || introActionTop) {
-        actionBarEl.style.top = (isIntro ? introActionTop : stageActionTop) + 'px'
-      }
 
       if (isIntro) {
         $('#reading').textContent =
@@ -302,7 +286,7 @@ export const projectScene: SceneDefinition<'06'> = {
           (st.before + (st.em || '') + (st.after || '')).replace(/\n/g, '') +
           (isFinal && st.summaryNote ? ' ' + st.summaryNote : '')
       }
-      updateStepCta()
+      updateStepAria()
     }
 
     function measureIntroChars() {
@@ -327,13 +311,11 @@ export const projectScene: SceneDefinition<'06'> = {
       const mR = introMetaEl.getBoundingClientRect()
       const cR = introCopyEl.getBoundingClientRect()
       const hdrBot = $('header').getBoundingClientRect().bottom
-      const actTop = actionBarEl.getBoundingClientRect().top
       const minTop = (hdrBot - sr.top) / s + 16
-      const maxBot = (actTop - sr.top) / s - 16
-      const _maxOrnBot = introActionTop ? min(maxBot, introActionTop - 16) : maxBot
+      const maxBot = height - 42
       introOrnY = {
         top: max(minTop, round((mR.top - sr.top) / s - 22)),
-        bot: min(_maxOrnBot, round((cR.bottom - sr.top) / s + 22)),
+        bot: min(maxBot, round((cR.bottom - sr.top) / s + 22)),
       }
       introSkyY = max(
         round((hdrBot - sr.top) / s + 44),
@@ -1256,13 +1238,9 @@ export const projectScene: SceneDefinition<'06'> = {
       renderCopy()
       buildProgress()
 
-      // Bottom-up vertical allocation: Action Bar -> Story Zone -> Progress Track
-      const bottomPad = round(22 - 10 * c)
-      const actionH = 38
-      const actionTop = round(height - bottomPad - actionH)
-      stageActionTop = actionTop
-      const storyGap = round(18 - 6 * c)
-      const storyTop = round(actionTop - storyGap - reservedStoryH)
+      // Bottom-up vertical allocation: Story Zone -> Progress Track
+      const bottomPad = round(26 - 10 * c)
+      const storyTop = round(height - bottomPad - reservedStoryH)
       const progH = 50
       const progGap = round(16 - 4 * c)
       const progTop = round(storyTop - progGap - progH)
@@ -1270,16 +1248,12 @@ export const projectScene: SceneDefinition<'06'> = {
       storyZoneEl.style.top = storyTop + 'px'
       progressWrapEl.style.top = progTop + 'px'
 
-      // Center Intro Gate + CTA as ONE unified hero group vertically
+      // Center Intro Gate vertically
       const hdrBotLocal = round(headY + 40)
       const introBoxH = Math.ceil(introStageEl.getBoundingClientRect().height / (ratio || 1)) || 136
-      const ctaGap = 38
-      const groupH = introBoxH + ctaGap + actionH
-      const availH = max(groupH + 24, height - 36 - hdrBotLocal)
-      const introTop = max(hdrBotLocal + 18, round(hdrBotLocal + (availH - groupH) * 0.44))
+      const availH = max(introBoxH + 24, height - 36 - hdrBotLocal)
+      const introTop = max(hdrBotLocal + 18, round(hdrBotLocal + (availH - introBoxH) * 0.46))
       introStageEl.style.top = introTop + 'px'
-      introActionTop = round(introTop + introBoxH + ctaGap)
-      actionBarEl.style.top = (activeStage < 0 ? introActionTop : stageActionTop) + 'px'
 
       // Manuscript page fills available corridor between project bar and progress track
       const corridorTop = round(156 - 18 * c)
@@ -1428,10 +1402,6 @@ export const projectScene: SceneDefinition<'06'> = {
         }
 
         syncProgress(seconds, isSettledNow, false)
-
-        const ctaA = isSettledNow || scene.reducedMotion ? 1 : ease(INTRO_END - 0.55, INTRO_END, seconds)
-        stepCtaEl.style.opacity = String(ctaA)
-        stepCtaEl.style.pointerEvents = ctaA > 0.2 ? 'auto' : 'none'
 
         if (!scene.reducedMotion && seconds < BIRD_END) {
           const p = birdPose(seconds)
@@ -1617,10 +1587,8 @@ export const projectScene: SceneDefinition<'06'> = {
         }
       }
 
-      // 5) Equal-step progress track & CTA stay ready inside journey
+      // 5) Equal-step progress track stays ready inside journey
       syncProgress(seconds, isSettledNow, isSwitching)
-      stepCtaEl.style.opacity = '1'
-      stepCtaEl.style.pointerEvents = 'auto'
 
       // 6) Step counter (01 / 03 步)
       countNumEl.textContent = pad(activeStage + 1)
@@ -1732,9 +1700,8 @@ export const projectScene: SceneDefinition<'06'> = {
         didSwipe = false
         return
       }
-      advanceStage()
+      if (activeStage < story.stages.length - 1) selectStage(activeStage + 1)
     })
-    scene.on(stepCtaEl, 'click', advanceStage)
     scene.on(frameHitEl, 'pointerenter', () => {
       hoverPage = true
     })
@@ -1742,22 +1709,23 @@ export const projectScene: SceneDefinition<'06'> = {
       hoverPage = false
     })
     scene.on(frameHitEl, 'pointerdown', (e) => {
-      dragX = e.clientX
+      dragStart = { x: e.clientX, y: e.clientY }
       didSwipe = false
     })
     scene.on(frameHitEl, 'pointerup', (e) => {
-      if (dragX === null) return
-      const dx = e.clientX - dragX
-      dragX = null
-      if (abs(dx) > 36) {
+      if (!dragStart) return
+      const dx = e.clientX - dragStart.x
+      const dy = e.clientY - dragStart.y
+      dragStart = null
+      if (abs(dx) > 36 && abs(dx) > 1.35 * abs(dy)) {
         didSwipe = true
         clearTimeout(swipeTimer)
         swipeTimer = setTimeout(() => {
           didSwipe = false
         }, 120)
         const n = story.stages.length
-        if (dx < 0) selectStage((activeStage + 1) % n)
-        else selectStage(activeStage <= 0 ? -1 : activeStage - 1)
+        if (dx < 0 && activeStage < n - 1) selectStage(activeStage + 1)
+        else if (dx > 0 && activeStage > -1) selectStage(activeStage - 1)
       }
     })
 
@@ -1819,6 +1787,20 @@ export const projectScene: SceneDefinition<'06'> = {
       autoplayStep: () => {
         if (typeof selectStage === 'function')
           selectStage(activeStage < story.stages.length - 1 ? activeStage + 1 : 0)
+      },
+      step: (dir) => {
+        if (dir === 1) {
+          if (activeStage < story.stages.length - 1) {
+            selectStage(activeStage + 1)
+            return true
+          }
+          return false
+        }
+        if (activeStage > -1) {
+          selectStage(activeStage - 1)
+          return true
+        }
+        return false
       },
       getState: () => ({ ready, time, activeStage }),
     }

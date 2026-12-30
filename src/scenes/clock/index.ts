@@ -210,8 +210,7 @@ export const clockScene: SceneDefinition<'03'> = {
       nEl = $('#n'),
       aEl = $('#a'),
       bEl = $('#b'),
-      peakLabelEl = $('#peak-label'),
-      peakBtnEl = $('#peak-btn')
+      peakLabelEl = $('#peak-label')
     const memBox = $('#memory-box'),
       memNight = $('#mem-night')
     const domCache = { read: -1, axis: -1, hint: -1, mem: -1 }
@@ -263,6 +262,19 @@ export const clockScene: SceneDefinition<'03'> = {
       return { key: 'evening', ...story.bands.evening }
     }
 
+    function fitMemoryTypography() {
+      let memSize = 15 - 1.2 * c
+      const memLH = 1.74 - 0.14 * c
+      const maxH = max(72, height - bottomTop - 16)
+      memBox.style.top = bottomTop + 'px'
+      memBox.style.lineHeight = memLH.toFixed(2)
+      memBox.style.fontSize = memSize.toFixed(1) + 'px'
+      while (memSize > 12.2 && (memNight.scrollWidth > memBox.clientWidth + 1 || memBox.scrollHeight > maxH)) {
+        memSize -= 0.5
+        memBox.style.fontSize = memSize.toFixed(1) + 'px'
+      }
+    }
+
     function renderHourMemory(h: number, animate = false) {
       const slot = slotContentForHour(h)
       if (slot.key === currentMemKey) return
@@ -275,6 +287,7 @@ export const clockScene: SceneDefinition<'03'> = {
         slot.lines
           .map((l) => '<span class="line">' + formatHighlights(l, slot.highlights) + '</span>')
           .join('') + footHtml
+      fitMemoryTypography()
       measureMemoryGlyphs()
       if (animate && !scene.reducedMotion && time >= duration) {
         memSwapActive = true
@@ -633,13 +646,13 @@ export const clockScene: SceneDefinition<'03'> = {
       headY = round(49 - 20 * c)
       $('header').style.top = headY + 'px'
       chartTop = round(118 - 18 * c)
-      readoutTop = height - round(296 - 52 * c)
+      readoutTop = height - round(306 - 50 * c)
       hintY = readoutTop - round(28 - 4 * c)
       chartH = max(254, hintY - chartTop - round(6 - 2 * c))
       cy = chartTop + chartH * 0.5
       scale = min(1.06, (chartH - 8) / 352, 376 / 352)
-      dividerY = readoutTop + round(58 - 8 * c)
-      bottomTop = dividerY + round(18 - 4 * c)
+      dividerY = readoutTop + round(56 - 8 * c)
+      bottomTop = dividerY + round(16 - 4 * c)
 
       chartEl.style.cssText = 'top:' + chartTop + 'px;height:' + chartH + 'px'
       hintEl.style.top = hintY + 'px'
@@ -648,10 +661,7 @@ export const clockScene: SceneDefinition<'03'> = {
       $('#n').style.fontSize = (38 - 5 * c).toFixed(1) + 'px'
       $('#range').style.fontSize = (14.5 - 1.2 * c).toFixed(1) + 'px'
 
-      const memSize = 16 - 1.2 * c,
-        memLH = 1.85 - 0.16 * c
-      memBox.style.cssText =
-        'top:' + bottomTop + 'px;font-size:' + memSize.toFixed(1) + 'px;line-height:' + memLH.toFixed(2)
+      fitMemoryTypography()
       btnTop = height - 28
 
       // Subtle paper dot grid, breathing gently behind the sunburst stage
@@ -1099,7 +1109,6 @@ export const clockScene: SceneDefinition<'03'> = {
       else scrambleNumberTo(story.hours[h])
       const isPeak = h === peak
       peakLabelEl.hidden = !isPeak
-      peakBtnEl.hidden = isPeak
       chartEl.setAttribute('aria-valuenow', String(h))
       chartEl.setAttribute(
         'aria-valuetext',
@@ -1257,10 +1266,6 @@ export const clockScene: SceneDefinition<'03'> = {
       }
     })
 
-    scene.on(peakBtnEl, 'click', () => {
-      if (time < duration) finish()
-      selectHour(peak)
-    })
     scene.on(replayBtn, 'click', play)
     scene.on(window, 'hashchange', () => {
       if (!ready) return

@@ -30,7 +30,7 @@
         <span id="prompt-dot" class="prompt-dot" aria-hidden="true"></span>
         <span id="prompt-text"></span>
       </label>
-      <textarea id="note-input" rows="2" maxlength="48" autocomplete="off" spellcheck="false"></textarea>
+      <textarea id="note-input" rows="1" maxlength="48" autocomplete="off" spellcheck="false"></textarea>
       <div class="helper-row">
         <button id="sample-btn" type="button"></button>
         <span id="char-count">0 / 48</span>
@@ -41,11 +41,7 @@
       <button id="seal-btn" type="button">
         <span id="seal-label"></span><span class="arr" aria-hidden="true">›</span>
       </button>
-      <button id="skip-write-btn" type="button">不写，直接封存</button>
     </div>
-
-    <!-- Transition skip button -->
-    <button id="skip-btn" type="button" hidden>跳过收纳 ›</button>
 
     <!-- Act 2: Minimal white note summary (shown only if user wrote a note) -->
     <div id="note-summary" hidden>
@@ -66,7 +62,6 @@
         <span>保存封存卡</span><span class="arr" aria-hidden="true">↓</span>
       </button>
       <div class="sec-actions">
-        <button id="backup-btn" class="sec-btn" type="button">备份 JSON</button>
         <button id="unseal-btn" class="sec-btn" type="button">重新写一句</button>
       </div>
     </div>

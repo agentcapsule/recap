@@ -238,7 +238,7 @@ function buildRhythm(capsule: Capsule): RecapRhythm | null {
 }
 
 function buildBand(customText: string | undefined, fallbackLines: string[]): RecapClockBand {
-  const lines = customText ? splitProseLines(customText, 17, 3) : fallbackLines
+  const lines = customText ? splitProseLines(customText, 15, 4) : fallbackLines
   const highlights = extractHighlights(lines)
   return highlights.length ? { lines, highlights } : { lines }
 }

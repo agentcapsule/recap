@@ -681,7 +681,21 @@ export const portraitScene: SceneDefinition<'08'> = {
       redraw: () => {
         if (ready && typeof compose === 'function') compose(introTime, 0)
       },
-      getState: () => ({ ready, introTime, activeIdx, mode, throbberRect }),
+      step: (dir) => {
+        if (dir === 1) {
+          if (activeIdx < items.length - 1) {
+            selectItem(activeIdx + 1, true)
+            return true
+          }
+          return false
+        }
+        if (activeIdx > 0) {
+          selectItem(activeIdx - 1, true)
+          return true
+        }
+        return false
+      },
+      getState: () => ({ ready, introTime, activeIdx, itemCount: items.length, mode, throbberRect }),
     }
   },
 }

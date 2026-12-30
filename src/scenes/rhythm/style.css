@@ -263,34 +263,6 @@
   width: 20px;
   height: 20px;
 }
-.scene-host[data-sid='02'] #toggle-view {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  height: 36px;
-  padding: 0 15px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border: 1px solid rgba(36, 79, 255, 0.46);
-  background: rgba(36, 79, 255, 0.055);
-  color: var(--accent);
-  font:
-    400 13.5px/1 'Glow Sans SC Extended',
-    'PingFang SC',
-    sans-serif;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  z-index: 20;
-  min-width: auto;
-  min-height: 36px;
-}
-.scene-host[data-sid='02'] #toggle-view::after {
-  content: '';
-  position: absolute;
-  inset: -6px -8px;
-}
 @media (prefers-reduced-motion: reduce) {
   .scene-host[data-sid='02'] #replay-unified {
     display: none !important;

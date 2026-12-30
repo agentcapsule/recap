@@ -7,6 +7,8 @@ export interface SceneActions {
   onMotionChange?(): void;
   redraw?(): void;
   autoplayStep?(): void;
+  /** Handle an internal forward (+1) or backward (-1) step; return true if consumed. */
+  step?(dir: 1 | -1): boolean;
   getState?(): Record<string, unknown>;
 }
 

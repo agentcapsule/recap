@@ -206,6 +206,11 @@ export class SceneRunner<Id extends SceneId = SceneId> {
     this.actions.autoplayStep?.();
   }
 
+  step(dir: 1 | -1): boolean {
+    if (this.events.signal.aborted || this.disposed) return false;
+    return this.actions.step?.(dir) === true;
+  }
+
   getQAState(): Record<string, unknown> {
     return {
       ...(this.actions.getState?.() ?? {}),

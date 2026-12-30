@@ -46,8 +46,7 @@ export const letterScene: SceneDefinition<'09'> = {
     const dividerSlot = $('#divider-slot'),
       pPs = $('#p-ps')
     const scrollCue = $('#scroll-cue')
-    const skipBtn = $('#skip-btn'),
-      exportBtn = $('#export-btn')
+    const exportBtn = $('#export-btn')
 
     let height = 844,
       ratio = 1
@@ -313,12 +312,10 @@ export const letterScene: SceneDefinition<'09'> = {
         })
         setHtml('sign', signText, escapeHtml(COPY.sign))
         if (hasPs) setHtml('ps', pPs, `<span class="ps-label">P.S.</span>${nlToBr(postscript)}`)
-        skipBtn.hidden = true
         exportBtn.hidden = false
         return
       }
 
-      skipBtn.hidden = false
       exportBtn.hidden = true
 
       const pSal = ease(0.18, 0.55, sec)
@@ -414,12 +411,6 @@ export const letterScene: SceneDefinition<'09'> = {
         raf = requestAnimationFrame(frame)
       }
       raf = requestAnimationFrame(frame)
-    }
-
-    function skipToEnd() {
-      start = performance.now() - DURATION * 1000
-      compose(DURATION, 0)
-      $('#live').textContent = '已展示完整长信内容'
     }
 
     function play() {
@@ -682,18 +673,9 @@ export const letterScene: SceneDefinition<'09'> = {
       { passive: true },
     )
     scene.on(replayBtn, 'click', play)
-    scene.on(skipBtn, 'click', skipToEnd)
     scene.on(exportBtn, 'click', exportLetterPng)
     scene.on(window, 'keydown', (e) => {
       if (e.key === 'r' || e.key === 'R') play()
-      else if (
-        (e.key === 'Escape' || e.key === ' ') &&
-        introTime < DURATION &&
-        !scene.reducedMotion &&
-        !forceStatic
-      ) {
-        if (!(e.target instanceof HTMLButtonElement)) skipToEnd()
-      }
     })
     scene.on(window, 'resize', () => {
       if (ready) {

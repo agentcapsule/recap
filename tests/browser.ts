@@ -52,92 +52,172 @@ try {
   assert.equal(initState.sceneIds.length, 10)
   assert.equal(initState.surface, 'paper')
   assert.equal(await page.title(), `${capsule.year} 年度胶囊`)
-  assert.ok(await page.locator('#swipe-cue').isHidden(), 'swipe cue hidden while Scene 01 is sealed')
+  // 1-3, 6: Swipe cue visible right on Page 01; #open-btn and #skip-btn removed; #open-hint sits below capsule
+  assert.ok(await page.locator('#swipe-cue').isVisible(), 'swipe cue visible right on Scene 01 sealed')
+  assert.equal(await page.locator('.scene-host[data-sid="01"] #open-btn').count(), 0)
+  assert.equal(await page.locator('.scene-host[data-sid="01"] #skip-btn').count(), 0)
+  assert.ok(await page.locator('.scene-host[data-sid="01"] #open-hint').isVisible())
+  await page.screenshot({ path: 'test-results/scene01-sealed.png' })
 
-  // Unseal Scene 01 -> opened phase -> swipe cue visible -> enter Scene 02
-  await page.locator('.scene-host[data-sid="01"] #open-btn').click()
+  // Swipe-cue click / step(+1) opens Scene 01 -> opened phase -> step(+1) enters Scene 02
+  await page.locator('#swipe-cue').click()
   await page.locator('.scene-host[data-sid="01"][data-phase="opened"]').waitFor()
   assert.equal(await page.locator('#stage').getAttribute('data-surface'), 'paper')
-  assert.ok(await page.locator('#swipe-cue').isVisible(), 'swipe cue visible after opening Scene 01')
-  await page.locator('.scene-host[data-sid="01"] #enter-btn').click()
+  assert.ok(await page.locator('#swipe-cue').isVisible(), 'swipe cue stays visible after opening Scene 01')
+  await page.locator('#swipe-cue').click()
   await page.locator('.scene-host[data-sid="02"]').waitFor()
   await page.waitForTimeout(260)
 
-  // Scene 02: verify activeDays rendered & toggle view works
-  const s02Reading = await page.locator('.scene-host[data-sid="02"] #summary').textContent()
-  assert.ok(s02Reading && s02Reading.length > 0)
-  await page.locator('.scene-host[data-sid="02"] #toggle-view').click()
-  await page.waitForTimeout(150)
-
-  // Scene 03: clock dial renders busiestDay compact footnote
-  await page.evaluate(() => (window as any).__recapQA.goTo('03', { instant: true }))
+  // Scene 02 (4): #toggle-view removed; starts settled-year -> step(+1) expands 12 months -> step(-1) returns year -> step(+1) -> step(+1) enters Scene 03
+  assert.equal(await page.locator('.scene-host[data-sid="02"] #toggle-view').count(), 0)
+  const s02Init = await page.evaluate(() => (window as any).__recapQA.getState().scene)
+  assert.equal(s02Init.phaseMode, 'settled-year')
+  await page.screenshot({ path: 'test-results/scene02-year.png' })
+  await page.evaluate(() => (window as any).__recapQA.step(1))
+  await page.waitForTimeout(160)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.phaseMode), 'settled-months')
+  await page.screenshot({ path: 'test-results/scene02-months.png' })
+  await page.evaluate(() => (window as any).__recapQA.step(-1))
+  await page.waitForTimeout(160)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.phaseMode), 'settled-year')
+  await page.evaluate(() => (window as any).__recapQA.step(1))
+  await page.waitForTimeout(160)
+  await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.locator('.scene-host[data-sid="03"]').waitFor()
   await page.waitForTimeout(240)
+
+  // Scene 03 (5): #peak-btn removed; no horizontal/vertical text overflow across peak + 00/06/12/18 slots
+  assert.equal(await page.locator('.scene-host[data-sid="03"] #peak-btn').count(), 0)
   const footnote = await page.locator('.scene-host[data-sid="03"] .busiest-footnote').textContent()
   assert.ok(footnote && footnote.includes('单日最多'), `expected busiestDay footnote, got: ${footnote}`)
+  const checkClockOverflow = async (label: string) => {
+    const metrics = await page.evaluate(() => {
+      const box = document.querySelector<HTMLElement>('.scene-host[data-sid="03"] #memory-box')!
+      const night = document.querySelector<HTMLElement>('.scene-host[data-sid="03"] #mem-night')!
+      const sheet = document.querySelector<HTMLElement>('.scene-host[data-sid="03"] #sheet')!
+      const br = box.getBoundingClientRect()
+      const sr = sheet.getBoundingClientRect()
+      return {
+        scrollW: night.scrollWidth,
+        clientW: box.clientWidth,
+        bottomGap: sr.bottom - br.bottom,
+      }
+    })
+    assert.ok(
+      metrics.scrollW <= metrics.clientW + 2,
+      `Scene 03 ${label} horizontal overflow: scrollW=${metrics.scrollW} > clientW=${metrics.clientW}`,
+    )
+    assert.ok(metrics.bottomGap >= -2, `Scene 03 ${label} vertical overflow: bottomGap=${metrics.bottomGap}`)
+  }
+  await checkClockOverflow('peak')
+  await page.screenshot({ path: 'test-results/scene03-peak.png' })
+  for (const h of ['0', '6', '12', '18']) {
+    await page.locator(`.scene-host[data-sid="03"] .axis-btn[data-h="${h}"]`).click()
+    await page.waitForTimeout(100)
+    await checkClockOverflow(`hour-${h}`)
+  }
+  await page.screenshot({ path: 'test-results/scene03-evening.png' })
 
-  // Scene 04: tracks + revisit memory button visible
+  // Scene 04 (6, 7): #skip and #memory removed; step(+1) opens revisit -> step(-1) returns -> step(+1) -> step(+1) enters Scene 05
   await page.evaluate(() => (window as any).__recapQA.goTo('04', { instant: true }))
   await page.locator('.scene-host[data-sid="04"]').waitFor()
   await page.waitForTimeout(220)
-  assert.ok(await page.locator('.scene-host[data-sid="04"] #memory').isVisible())
-
-  // Scene 05: phrases tracks (upstream removed styleAxes toggle)
-  await page.evaluate(() => (window as any).__recapQA.goTo('05', { instant: true }))
+  assert.equal(await page.locator('.scene-host[data-sid="04"] #skip').count(), 0)
+  assert.equal(await page.locator('.scene-host[data-sid="04"] #memory').count(), 0)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.opened), false)
+  await page.evaluate(() => (window as any).__recapQA.step(1))
+  await page.waitForTimeout(140)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.opened), true)
+  await page.evaluate(() => (window as any).__recapQA.step(-1))
+  await page.waitForTimeout(140)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.opened), false)
+  await page.evaluate(() => (window as any).__recapQA.step(1))
+  await page.waitForTimeout(140)
+  await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.locator('.scene-host[data-sid="05"]').waitFor()
   await page.waitForTimeout(220)
-  assert.equal(await page.locator('.scene-host[data-sid="05"] .track').count(), capsule.phrases!.items.length)
-  assert.equal(await page.locator('.scene-host[data-sid="05"] #toggle-axes').count(), 0)
 
-  // Scene 06 (Scheme A + Intro Gate): starts on Intro Gate (no fake counts), enters Stage 0 -> 01/03 步
-  await page.evaluate(() => (window as any).__recapQA.goTo('06', { instant: true }))
+  // Scene 05 (8): step(+1) cycles phrases 0 -> 1 -> 2 -> Scene 06, while click-to-select still works
+  assert.equal(await page.locator('.scene-host[data-sid="05"] .track').count(), capsule.phrases!.items.length)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.activeIdx), 0)
+  await page.evaluate(() => (window as any).__recapQA.step(1))
+  await page.waitForTimeout(120)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.activeIdx), 1)
+  await page.locator('.scene-host[data-sid="05"] #track-0').click()
+  await page.waitForTimeout(120)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.activeIdx), 0)
+  for (let i = 1; i < capsule.phrases!.items.length; i++) {
+    await page.evaluate(() => (window as any).__recapQA.step(1))
+    await page.waitForTimeout(120)
+    assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.activeIdx), i)
+  }
+  await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.locator('.scene-host[data-sid="06"]').waitFor()
   await page.waitForTimeout(260)
+
+  // Scene 06 (9): #step-cta removed; Intro Gate -> step(+1) -> 01/03 -> 02/03 -> 03/03 -> Scene 07
+  assert.equal(await page.locator('.scene-host[data-sid="06"] #step-cta').count(), 0)
   assert.ok(await page.locator('.scene-host[data-sid="06"] #intro-stage').isVisible(), 'Intro gate is visible')
   assert.equal(
     await page.locator('.scene-host[data-sid="06"] #intro-meta').textContent(),
     `${capsule.project!.name} · ${capsule.project!.span}`,
   )
-  const s06Intro = await page.evaluate(() => (window as any).__recapQA.getState().scene)
-  assert.equal(s06Intro.activeStage, -1)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.activeStage), -1)
   await page.screenshot({ path: 'test-results/scene06-intro.png' })
 
-  await page.locator('.scene-host[data-sid="06"] #step-cta').click()
+  await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.waitForTimeout(180)
-  const s06Stage0 = await page.evaluate(() => (window as any).__recapQA.getState().scene)
-  assert.equal(s06Stage0.activeStage, 0)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.activeStage), 0)
   assert.equal(await page.locator('.scene-host[data-sid="06"] #count-num').textContent(), '01')
   assert.equal(await page.locator('.scene-host[data-sid="06"] #count-denom').textContent(), '/03')
   assert.equal(await page.locator('.scene-host[data-sid="06"] #count-unit').textContent(), '步')
-  assert.equal(await page.locator('.scene-host[data-sid="06"] #project-name').textContent(), capsule.project!.name)
-  assert.equal(await page.locator('.scene-host[data-sid="06"] #project-meta').textContent(), capsule.project!.span)
 
-  await page.locator('.scene-host[data-sid="06"] #step-cta').click()
+  await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.waitForTimeout(160)
   assert.equal(await page.locator('.scene-host[data-sid="06"] #count-num').textContent(), '02')
-  await page.locator('.scene-host[data-sid="06"] #step-cta').click()
+  await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.waitForTimeout(160)
   assert.equal(await page.locator('.scene-host[data-sid="06"] #count-num').textContent(), '03')
   assert.ok(await page.locator('.scene-host[data-sid="06"] #summary-note').isVisible())
   await page.screenshot({ path: 'test-results/scene06-scheme-a.png' })
 
-  // Scene 07: bubble hit swap (upstream removed #swap button)
-  await page.evaluate(() => (window as any).__recapQA.goTo('07', { instant: true }))
+  // Step forward from final stage of Scene 06 -> enters Scene 07
+  await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.locator('.scene-host[data-sid="07"]').waitFor()
   await page.waitForTimeout(220)
+
+  // Scene 07 (6, 10): #skip removed; empty (early bubble) -> click/step -> early text (later bubble) -> click/step -> later text (no bubble) -> step -> Scene 08
+  assert.equal(await page.locator('.scene-host[data-sid="07"] #skip').count(), 0)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.stage), 'empty')
+  assert.ok(await page.locator('.scene-host[data-sid="07"] #bubble-hit').isVisible())
+  await page.screenshot({ path: 'test-results/scene07-empty.png' })
+
   await page.locator('.scene-host[data-sid="07"] #bubble-hit').click()
   await page.waitForTimeout(160)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.stage), 'early')
+  assert.ok(await page.locator('.scene-host[data-sid="07"] #bubble-hit').isVisible())
+  await page.screenshot({ path: 'test-results/scene07-early.png' })
 
-  // Scene 08: portrait dynamic year, tag clicks & direct 1080×1440 PNG export
-  await page.evaluate(() => (window as any).__recapQA.goTo('08', { instant: true }))
+  await page.locator('.scene-host[data-sid="07"] #bubble-hit').click()
+  await page.waitForTimeout(160)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.stage), 'later')
+  assert.ok(await page.locator('.scene-host[data-sid="07"] #bubble-hit').isHidden(), 'bubble disappears on final stage')
+  await page.screenshot({ path: 'test-results/scene07-later.png' })
+
+  await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.locator('.scene-host[data-sid="08"]').waitFor()
   await page.waitForTimeout(260)
+
+  // Scene 08 (11): step(+1) advances through items 0 -> last -> Scene 09; export button preserved
   const addrUrl = await page.locator('.scene-host[data-sid="08"] #addr-url').textContent()
   assert.ok(addrUrl?.includes(String(capsule.year)), `portrait addr-url should include year: ${addrUrl}`)
   const tagBtns = page.locator('.scene-host[data-sid="08"] #nav-tags button')
-  assert.ok((await tagBtns.count()) >= capsule.portrait!.tags.length)
-  await tagBtns.nth(1).click()
+  const itemCount08 = await tagBtns.count()
+  assert.ok(itemCount08 >= capsule.portrait!.tags.length)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.activeIdx), 0)
+  await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.waitForTimeout(120)
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.activeIdx), 1)
   assert.equal(
     await page.locator('.scene-host[data-sid="08"] #evidence-text').textContent(),
     capsule.portrait!.tags[1].evidence,
@@ -151,11 +231,18 @@ try {
   assert.equal(png08.height, 1440)
   assert.match(png08.name, /^agent-capsule-2026-.*\.png$/)
 
-  // Scene 09: Pure long letter (new Glow Sans SC Extended + scrollable .note-body + wheel doesn't switch scene + adaptive PNG)
-  await page.evaluate(() => (window as any).__recapQA.goTo('09', { instant: true }))
+  // Step through remaining items of Scene 08 -> enters Scene 09
+  for (let i = 2; i < itemCount08; i++) {
+    await page.evaluate(() => (window as any).__recapQA.step(1))
+    await page.waitForTimeout(100)
+  }
+  await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.locator('.scene-host[data-sid="09"]').waitFor()
   await page.waitForTimeout(300)
-  assert.equal(await page.locator('.scene-host[data-sid="09"] #formal-block').count(), 0, 'no legacy formal strike-through')
+
+  // Scene 09 (6, 12): #skip-btn removed, #export-btn preserved, scrollable .note-body + adaptive PNG
+  assert.equal(await page.locator('.scene-host[data-sid="09"] #skip-btn').count(), 0)
+  assert.equal(await page.locator('.scene-host[data-sid="09"] #formal-block').count(), 0)
   assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-meta').textContent(), 'LETTER · 2026.12.23')
   assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-to').textContent(), 'TO: 小满')
   assert.equal(
@@ -193,15 +280,22 @@ try {
   assert.ok(png09.height >= 1440, `letter PNG height should be >= 1440, got ${png09.height}`)
   assert.equal(png09.name, 'agent-capsule-2026-letter.png')
 
-  // Scene 10: write note -> seal (unified paper surface) -> export 1080×1440 PNG
+  // Scene 10 (6, 13, 14): #skip-write-btn, #skip-btn, #backup-btn removed; #seal-btn seals empty or with note; #unseal-btn & #export-btn preserved
   await page.evaluate(() => (window as any).__recapQA.goTo('10', { instant: true }))
   await page.locator('.scene-host[data-sid="10"]').waitFor()
   await page.waitForTimeout(260)
+  assert.equal(await page.locator('.scene-host[data-sid="10"] #skip-write-btn').count(), 0)
+  assert.equal(await page.locator('.scene-host[data-sid="10"] #skip-btn').count(), 0)
+  assert.equal(await page.locator('.scene-host[data-sid="10"] #backup-btn').count(), 0)
+  await page.screenshot({ path: 'test-results/scene10-write.png' })
   await page.locator('.scene-host[data-sid="10"] #note-input').fill('明年继续把喜欢的小事做完。')
   await page.locator('.scene-host[data-sid="10"] #seal-btn').click()
   await page.locator('.scene-host[data-sid="10"][data-phase="sealed"]').waitFor()
   assert.equal(await page.locator('#stage').getAttribute('data-surface'), 'paper')
   assert.ok(await page.locator('#swipe-cue').isHidden(), 'swipe cue hidden on last scene')
+  assert.ok(await page.locator('.scene-host[data-sid="10"] #unseal-btn').isVisible())
+  assert.ok(await page.locator('.scene-host[data-sid="10"] #export-btn').isVisible())
+  await page.screenshot({ path: 'test-results/scene10-sealed.png' })
   const [dl10] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('.scene-host[data-sid="10"] #export-btn').click(),
@@ -281,21 +375,20 @@ try {
   assert.equal(await page.title(), '2027 年度胶囊')
   assert.match(await page.locator('.scene-host[data-sid="01"] main').getAttribute('aria-label') ?? '', /2027/)
 
-  // Scene 04 hides #memory when revisit is omitted
+  // Scene 04 without revisit skips straight to Scene 06 on step(+1)
   await page.evaluate(() => (window as any).__recapQA.goTo('04', { instant: true }))
   await page.locator('.scene-host[data-sid="04"]').waitFor()
   await page.waitForTimeout(200)
-  assert.ok(await page.locator('.scene-host[data-sid="04"] #memory').isHidden())
-
-  // Scene 06 additive project (Intro Gate -> 2 stages, hasCuts: false)
-  await page.evaluate(() => (window as any).__recapQA.goTo('06', { instant: true }))
+  await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.locator('.scene-host[data-sid="06"]').waitFor()
   await page.waitForTimeout(220)
+
+  // Scene 06 additive project (Intro Gate -> 2 stages, hasCuts: false)
   assert.ok(await page.locator('.scene-host[data-sid="06"] #intro-stage').isVisible())
-  await page.locator('.scene-host[data-sid="06"] #step-cta').click()
+  await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.waitForTimeout(160)
   assert.equal(await page.locator('.scene-host[data-sid="06"] #count-denom').textContent(), '/02')
-  await page.locator('.scene-host[data-sid="06"] #step-cta').click()
+  await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.waitForTimeout(160)
   assert.equal(await page.locator('.scene-host[data-sid="06"] #count-num').textContent(), '02')
   await page.screenshot({ path: 'test-results/scene06-additive.png' })
@@ -317,7 +410,10 @@ try {
   assert.ok(pngLong.height > 2000, `12-paragraph long letter PNG should grow > 2000px, got ${pngLong.height}`)
 
   await page.goto(base + '?persona=azhou&stages=4#06')
-  await page.locator('.scene-host[data-sid="06"] #step-cta').click()
+  await page.locator('.scene-host[data-sid="06"]').waitFor()
+  await page.waitForTimeout(180)
+  await page.evaluate(() => (window as any).__recapQA.step(1))
+  await page.waitForTimeout(140)
   assert.equal(await page.locator('#count-denom').textContent(), '/04')
 
   // 3. Responsive check across compact phone (320×568) & desktop (1320×900) on ?persona=azhou

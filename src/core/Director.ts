@@ -145,7 +145,7 @@ export class Director {
     const { signal } = this.hostAbort;
     this.swipeCueBtn.addEventListener('click', () => {
       this.stopAutoplay();
-      this.goToIdx(this.currentIdx + 1);
+      this.navigateBy(1);
     }, { signal });
     document.getElementById('drawer-backdrop')?.addEventListener('click', () => this.closeDrawer(), { signal });
     document.getElementById('drawer-close')?.addEventListener('click', () => this.closeDrawer(), { signal });
@@ -206,7 +206,7 @@ export class Director {
     }, { signal });
 
     // Vertical touch swipe navigation (block drag/input/scrollable containers so long letter scrolls cleanly)
-    const SWIPE_BLOCK_SEL = '[data-scrollable], #capsule-hit, #chart, #composer, input, textarea, select';
+    const SWIPE_BLOCK_SEL = '[data-scrollable], [data-sid="01"] #capsule-hit, #chart, #composer, input, textarea, select';
     this.stackEl.addEventListener('pointerdown', e => {
       if (!e.isPrimary) return;
       const target = e.target as HTMLElement | null;
@@ -225,7 +225,7 @@ export class Director {
       this.swipeStart = null;
       if (Math.abs(dy) > 48 && Math.abs(dy) > 1.35 * Math.abs(dx)) {
         this.suppressClickUntil = performance.now() + 260;
-        this.goToIdx(this.currentIdx + (dy < 0 ? 1 : -1));
+        this.navigateBy(dy < 0 ? 1 : -1);
       }
     }, { passive: true, signal });
     this.stackEl.addEventListener('click', e => {
@@ -244,10 +244,10 @@ export class Director {
       if (now < this.wheelCooldown || Math.abs(e.deltaY) < 44) return;
       this.wheelCooldown = now + 760;
       this.stopAutoplay();
-      this.goToIdx(this.currentIdx + (e.deltaY > 0 ? 1 : -1));
+      this.navigateBy(e.deltaY > 0 ? 1 : -1);
     }, { passive: true, signal });
 
-    // Host keyboard shortcuts (PageUp/PageDown/[ / ] / G / ArrowUp / ArrowDown except on 07 & 09)
+    // Host keyboard shortcuts (PageUp/PageDown/[ / ] / G / ArrowUp / ArrowDown except on 09)
     window.addEventListener('keydown', e => {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -276,14 +276,14 @@ export class Director {
         return;
       }
       const curId = this.sceneIds[this.currentIdx];
-      if (curId !== '07' && curId !== '09') {
+      if (curId !== '09') {
         if (e.key === 'ArrowDown') {
           this.stopAutoplay();
-          this.goToIdx(this.currentIdx + 1);
+          this.navigateBy(1);
           e.preventDefault();
         } else if (e.key === 'ArrowUp') {
           this.stopAutoplay();
-          this.goToIdx(this.currentIdx - 1);
+          this.navigateBy(-1);
           e.preventDefault();
         }
       }
@@ -345,11 +345,15 @@ export class Director {
   }
 
   private syncSwipeCue(): void {
-    const id = this.sceneIds[this.currentIdx] ?? '01';
     const isLast = this.currentIdx >= this.sceneIds.length - 1;
-    const hideOnOpening = id === '01' && this.currentScenePhase !== 'opened';
-    const shouldHide = this.activeTransition !== null || this.drawerOpen || !this.shareModalEl.hidden || isLast || hideOnOpening;
+    const shouldHide = this.activeTransition !== null || this.drawerOpen || !this.shareModalEl.hidden || isLast;
     this.swipeCueBtn.hidden = shouldHide;
+  }
+
+  private navigateBy(dir: 1 | -1): void {
+    if (this.activeTransition) return;
+    if (this.activeRunner?.step(dir)) return;
+    this.goToIdx(this.currentIdx + dir);
   }
 
   private syncDock(): void {
@@ -722,7 +726,10 @@ export class Director {
         this.schedule(4600, advance);
       });
     } else if (id === '02') {
-      this.schedule(12800, advance);
+      this.schedule(4800, () => {
+        this.activeRunner?.triggerAutoplayStep();
+        this.schedule(6200, advance);
+      });
     } else if (id === '06') {
       const stageCount = this.report.project?.stages.length ?? 3;
       const steps = Math.max(1, stageCount);
@@ -738,9 +745,12 @@ export class Director {
       };
       runStep(steps);
     } else if (id === '07') {
-      this.schedule(4800, () => {
+      this.schedule(3600, () => {
         this.activeRunner?.triggerAutoplayStep();
-        this.schedule(2600, advance);
+        this.schedule(3200, () => {
+          this.activeRunner?.triggerAutoplayStep();
+          this.schedule(3000, advance);
+        });
       });
     } else if (id === '09') {
       this.schedule(7200, advance);
@@ -781,6 +791,7 @@ export class Director {
         const idx = typeof idOrIdx === 'number' ? idOrIdx : this.sceneIds.indexOf(idOrIdx as SceneId);
         if (idx >= 0) this.goToIdx(idx, opts);
       },
+      step: (dir: 1 | -1) => this.navigateBy(dir),
       triggerSceneAction: () => this.activeRunner?.triggerAutoplayStep(),
       startAutoplay: () => this.startAutoplay(),
       openDrawer: () => this.openDrawer(),

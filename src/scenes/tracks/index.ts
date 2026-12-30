@@ -45,8 +45,6 @@ export const tracksScene: SceneDefinition<'04'> = {
       .filter((i) => i >= 0)
     const softGlyphs = ['.', ':', '~', '-', "'", '`', '^', '/'].map(idxOf).filter((i) => i >= 0)
     const paper = $<HTMLCanvasElement>('#paper').getContext('2d')!,
-      skip = $('#skip'),
-      memory = $('#memory'),
       replay = $('#replay')
     const duration = 5.0
     let ratio,
@@ -182,7 +180,6 @@ export const tracksScene: SceneDefinition<'04'> = {
       zoom = min(1.04, 0.06 + 0.94 * routeScale)
       mid = routeTop + 210 * routeScale
       replay.style.top = headY - 6 + 'px'
-      for (const b of [skip, memory]) b.style.top = height - 62 + 6 * c + 'px'
       paper.clearRect(0, 0, 390, height)
       for (let y = 10; y < height; y += 12.5) {
         paper.globalAlpha = 0.047 + 0.04 * ease(routeTop, mid, y) * ease(base + 10, mid, y)
@@ -409,8 +406,6 @@ export const tracksScene: SceneDefinition<'04'> = {
           })
         }
       }
-      skip.hidden = intro >= duration
-      memory.hidden = !skip.hidden || !story.revisit
     }
 
     function caption() {
@@ -422,8 +417,6 @@ export const tracksScene: SceneDefinition<'04'> = {
         ...(opened ? [story.date, ...story.detail] : story.note),
       ]
       $('#reading').textContent = lines.join('')
-      $('#memory span').textContent = opened ? '返回' : story.revisit
-      $<SVGSVGElement>('#memory svg').style.transform = opened ? 'scaleX(-1)' : ''
     }
     function tickLoop() {
       cancelAnimationFrame(raf)
@@ -435,7 +428,6 @@ export const tracksScene: SceneDefinition<'04'> = {
       raf = requestAnimationFrame(frame)
     }
     function finish() {
-      const focus = document.activeElement === skip
       memSwapAt = -1
       if (scene.reducedMotion) {
         cancelAnimationFrame(raf)
@@ -445,7 +437,6 @@ export const tracksScene: SceneDefinition<'04'> = {
         compose(duration)
         tickLoop()
       }
-      if (focus) memory.focus({ preventScroll: true })
     }
     function play() {
       cancelAnimationFrame(raf)
@@ -471,12 +462,10 @@ export const tracksScene: SceneDefinition<'04'> = {
       }
     }
     scene.on(replay, 'click', play)
-    scene.on(skip, 'click', finish)
-    scene.on(memory, 'click', () => setOpened(!opened))
     scene.on(window, 'keydown', (e) => {
       if (!ready) return
       if (e.key === 'Escape' || e.key === 'ArrowRight') setOpened(false)
-      if (e.key === 'ArrowLeft') setOpened(true)
+      if (e.key === 'ArrowLeft' && story.revisit) setOpened(true)
     })
     scene.on(window, 'hashchange', () => {
       if (!ready) return
@@ -509,6 +498,24 @@ export const tracksScene: SceneDefinition<'04'> = {
       onMotionChange,
       redraw: () => {
         if (ready) compose(time)
+      },
+      autoplayStep: () => {
+        if (story.revisit && !opened) setOpened(true)
+      },
+      step: (dir) => {
+        if (!story.revisit) return false
+        if (dir === 1) {
+          if (!opened) {
+            setOpened(true)
+            return true
+          }
+          return false
+        }
+        if (opened) {
+          setOpened(false)
+          return true
+        }
+        return false
       },
       getState: () => ({ ready, time, opened }),
     }

@@ -47,10 +47,9 @@ export const shiftScene: SceneDefinition<'07'> = {
     const recordMode = params.get('record') === '1'
 
     const paper = $<HTMLCanvasElement>('#paper').getContext('2d')!
-    const skip = $('#skip'),
-      replay = $('#replay'),
+    const replay = $('#replay'),
       bubbleHit = $('#bubble-hit')
-    const duration = 4.8
+    const duration = 4.2
 
     let ratio = 1,
       c = 0,
@@ -70,14 +69,24 @@ export const shiftScene: SceneDefinition<'07'> = {
       lastNow = 0,
       raf = 0,
       time = 0
+    type Stage = 'empty' | 'early' | 'later'
     type Period = 'early' | 'later'
-    let active: Period = 'later'
-    let swapAnim: { active: boolean; t: number; dur: number; from: Period; to: Period; popped: boolean } = {
+    let stage: Stage = 'empty'
+    let swapAnim: {
+      active: boolean
+      t: number
+      dur: number
+      dir: 1 | -1
+      from: Stage
+      to: Stage
+      popped: boolean
+    } = {
       active: false,
       t: 0,
       dur: 1.05,
-      from: 'later',
-      to: 'later',
+      dir: 1,
+      from: 'empty',
+      to: 'empty',
       popped: true,
     }
     let introBirdSplash = false
@@ -357,7 +366,6 @@ export const shiftScene: SceneDefinition<'07'> = {
       }
 
       replay.style.top = headY - 6 + 'px'
-      skip.style.top = btnTop + 'px'
       const hitSize = (bubbleR + 12) * 2
       bubbleHit.style.cssText =
         'left:' +
@@ -651,7 +659,7 @@ export const shiftScene: SceneDefinition<'07'> = {
         sky.textBaseline = 'middle'
         sky.font = '400 11px ui-monospace,Menlo,monospace'
         sky.fillStyle = isBlue ? 'rgba(36,79,255,.92)' : 'rgba(65,72,84,.95)'
-        sky.fillText(codeText, cx, cy - 18)
+        sky.fillText(codeText, cx, cy - 11)
 
         if (labelObj) {
           sky.font = textFont(labelObj.size, true)
@@ -659,15 +667,10 @@ export const shiftScene: SceneDefinition<'07'> = {
           sky.fillStyle = isBlue ? blue : ink
           let u = cx - labelObj.width / 2
           for (const g of labelObj.glyphs) {
-            sky.fillText(g.g, u, cy + 2)
+            sky.fillText(g.g, u, cy + 11)
             u += sky.measureText(g.g).width + labelObj.size * 0.04
           }
         }
-
-        sky.font = '400 11.5px "Glow Sans SC Extended"'
-        sky.textAlign = 'center'
-        sky.fillStyle = isBlue ? blue : 'rgba(65,72,84,.92)'
-        sky.fillText(cueText, cx, cy + 24)
       }
       sky.restore()
     }
@@ -714,10 +717,13 @@ export const shiftScene: SceneDefinition<'07'> = {
       waveBoost = min(1.15, waveBoost + 0.45)
     }
 
-    function triggerSwap(target: Period, instant = false) {
+    const waitingBubbleFor = (st: Stage): Period | null =>
+      st === 'empty' ? 'early' : st === 'early' ? 'later' : null
+
+    function triggerStage(target: Stage, instant = false) {
       if (instant || scene.reducedMotion || forceStatic) {
-        active = target
-        swapAnim = { active: false, t: 0, dur: 1.05, from: active, to: active, popped: true }
+        stage = target
+        swapAnim = { active: false, t: 0, dur: 1.05, dir: 1, from: stage, to: stage, popped: true }
         bubbles = []
         splashes = []
         popSparks = []
@@ -726,8 +732,20 @@ export const shiftScene: SceneDefinition<'07'> = {
         compose(max(time, duration), 0)
         return
       }
-      if (target === active && !swapAnim.active) return
-      swapAnim = { active: true, t: 0, dur: 1.05, from: active, to: target, popped: false }
+      const curStage = swapAnim.active ? swapAnim.to : stage
+      if (target === curStage) return
+      const order: Stage[] = ['empty', 'early', 'later']
+      const dir: 1 | -1 = order.indexOf(target) > order.indexOf(curStage) ? 1 : -1
+      if (dir === -1) {
+        stage = target
+        swapAnim = { active: true, t: 0, dur: 0.42, dir: -1, from: curStage, to: target, popped: true }
+        caption()
+        addSplash(bubbleX, 8)
+        compose(max(time, duration), 0)
+        return
+      }
+      stage = curStage
+      swapAnim = { active: true, t: 0, dur: 1.05, dir: 1, from: curStage, to: target, popped: false }
       trailTimer = 0
       spawnBubbles(bubbleX, bubbleY, 10, 40, 0.95, target === 'later')
     }
@@ -737,7 +755,7 @@ export const shiftScene: SceneDefinition<'07'> = {
       const intro = min(seconds, duration)
       const live = scene.reducedMotion || forceStatic ? duration : seconds
 
-      // Clean intro: bird flies cleanly across dry air first (NO auto-swap!), then quote & bubble appear calmly
+      // Clean intro: bird flies across dry air first, then underwater early bubble rises calmly
       if (!forceStatic && !scene.reducedMotion && intro < duration) {
         if (!introBirdSplash && intro >= 0.85) {
           introBirdSplash = true
@@ -745,37 +763,41 @@ export const shiftScene: SceneDefinition<'07'> = {
         }
       }
 
-      // Advance unified upward buoyancy swap: rise straight up -> pop at waterY -> new text floats UP out of water -> next bubble rises UP from below!
+      // Advance upward buoyancy progression: empty -> early -> later
       if (dt > 0 && !scene.reducedMotion && !forceStatic) {
         if (swapAnim.active) {
           swapAnim.t += dt
           const u = clamp(swapAnim.t / swapAnim.dur)
-          if (u < 0.4) {
-            trailTimer += dt
-            if (trailTimer > 0.075) {
-              trailTimer = 0
-              const riseP = u / 0.4
-              const curY = lerp(bubbleY, waterY + 6, riseP * riseP)
-              spawnBubbles(
-                bubbleX + (Math.random() - 0.5) * 22,
-                curY + bubbleR * 0.5,
-                2,
-                18,
-                0.6,
-                swapAnim.to === 'later',
-              )
+          if (swapAnim.dir === 1) {
+            if (u < 0.4) {
+              trailTimer += dt
+              if (trailTimer > 0.075) {
+                trailTimer = 0
+                const riseP = u / 0.4
+                const curY = lerp(bubbleY, waterY + 6, riseP * riseP)
+                spawnBubbles(
+                  bubbleX + (Math.random() - 0.5) * 22,
+                  curY + bubbleR * 0.5,
+                  2,
+                  18,
+                  0.6,
+                  swapAnim.to === 'later',
+                )
+              }
             }
-          }
-          if (!swapAnim.popped && u >= 0.4) {
-            swapAnim.popped = true
-            active = swapAnim.to
-            caption()
-            addSplash(bubbleX, 16)
-            spawnPopSparks(bubbleX, waterY, swapAnim.to === 'later')
-            spawnBubbles(bubbleX, waterY + 26, 14, 48, 1.15, swapAnim.to === 'later')
+            if (!swapAnim.popped && u >= 0.4) {
+              swapAnim.popped = true
+              stage = swapAnim.to
+              caption()
+              addSplash(bubbleX, 16)
+              spawnPopSparks(bubbleX, waterY, swapAnim.to === 'later')
+              spawnBubbles(bubbleX, waterY + 26, 14, 48, 1.15, swapAnim.to === 'later')
+            }
           }
           if (u >= 1) {
             swapAnim.active = false
+            stage = swapAnim.to
+            caption()
           }
         }
 
@@ -788,7 +810,7 @@ export const shiftScene: SceneDefinition<'07'> = {
           const sp = popSparks[i]
           sp.x += sp.vx * dt
           sp.y += sp.vy * dt
-          sp.vy += 210 * dt // light splash gravity
+          sp.vy += 210 * dt
           sp.vx *= 0.95
           sp.life -= dt * 1.75
           if (sp.life <= 0) popSparks.splice(i, 1)
@@ -815,22 +837,26 @@ export const shiftScene: SceneDefinition<'07'> = {
       sky.globalAlpha = 1
       sky.clearRect(0, 0, 390, height)
 
-      // 1) Rich 4-row ASCII waterline + scanline mirror echo (appears with surface quote after bird clears)
-      const surfaceIntroA =
-        scene.reducedMotion || forceStatic ? (forceBird >= 0 ? 0 : 1) : ease(1.65, 2.25, intro)
+      // 1) Rich 4-row ASCII waterline + scanline mirror echo (only when a quote is visible above water)
       drawWaterline(live)
-      const activeObj = active === 'later' ? story.after : story.before
-      const reflFade = swapAnim.active
-        ? swapAnim.popped
-          ? ease(0.46, 0.82, swapAnim.t / swapAnim.dur)
-          : 1 - ease(0.0, 0.36, swapAnim.t / swapAnim.dur)
-        : surfaceIntroA
-      drawScanlineReflection(
-        activeObj.echo,
-        live,
-        active === 'later' ? blue : ink,
-        (active === 'later' ? 0.24 : 0.19) * reflFade,
-      )
+      if (stage !== 'empty') {
+        const activeObj = stage === 'later' ? story.after : story.before
+        let reflFade = 1
+        if (swapAnim.active) {
+          const u = clamp(swapAnim.t / swapAnim.dur)
+          if (swapAnim.dir === 1) {
+            reflFade = swapAnim.popped ? ease(0.46, 0.82, u) : 1 - ease(0.0, 0.36, u)
+          } else {
+            reflFade = ease(0.15, 0.85, u)
+          }
+        }
+        drawScanlineReflection(
+          activeObj.echo,
+          live,
+          stage === 'later' ? blue : ink,
+          (stage === 'later' ? 0.24 : 0.19) * reflFade,
+        )
+      }
 
       // Subtle static micro-bubbles for reduced-motion / static snapshot previews
       if ((scene.reducedMotion || forceStatic) && forceBird < 0) {
@@ -850,13 +876,11 @@ export const shiftScene: SceneDefinition<'07'> = {
       // 2) Fixed title anchor (always visible from t=0)
       print(sky, heading, 1, ink)
 
-      // 3) Surface quote (after bird clears) & pure vertical rise-pop-replace bubble (user-triggered only!)
-      const bubbleIntroA =
-        scene.reducedMotion || forceStatic ? (forceBird >= 0 ? 0 : 1) : ease(1.7, 2.35, intro)
+      // 3) Surface quote (none on 'empty', early on 'early', later on 'later') & underwater bubble
       const floatY = scene.reducedMotion || forceStatic ? 0 : sin(live * 1.85) * 3.2
 
-      const drawSurfaceState = (which: Period, alpha: number, yOff: number) => {
-        if (alpha <= 0.01) return
+      const drawSurfaceState = (which: Stage, alpha: number, yOff: number) => {
+        if (which === 'empty' || alpha <= 0.01) return
         if (which === 'later') {
           print(sky, laterTag, alpha, blue, 0, yOff)
           print(sky, laterQuote, alpha, ink, 0, yOff, blue)
@@ -867,7 +891,7 @@ export const shiftScene: SceneDefinition<'07'> = {
       }
 
       const drawSubState = (
-        which: Period,
+        which: Period | null,
         cx: number,
         cy: number,
         r: number,
@@ -876,78 +900,61 @@ export const shiftScene: SceneDefinition<'07'> = {
         alpha: number,
         showText = true,
       ) => {
-        if (alpha <= 0.01) return
+        if (!which || alpha <= 0.01) return
         if (which === 'later') {
-          drawAsciiBubble(
-            cx,
-            cy,
-            r,
-            sx,
-            sy,
-            true,
-            live,
-            alpha,
-            laterTagB,
-            story.after.code,
-            '轻点浮出 ↑',
-            showText,
-          )
+          drawAsciiBubble(cx, cy, r, sx, sy, true, live, alpha, laterTagB, story.after.code, '', showText)
         } else {
-          drawAsciiBubble(
-            cx,
-            cy,
-            r,
-            sx,
-            sy,
-            false,
-            live,
-            alpha,
-            earlyTagB,
-            story.before.code,
-            '轻点浮出 ↑',
-            showText,
-          )
+          drawAsciiBubble(cx, cy, r, sx, sy, false, live, alpha, earlyTagB, story.before.code, '', showText)
         }
       }
 
       if (!swapAnim.active) {
-        if (intro < duration && !scene.reducedMotion && !forceStatic && forceBird < 0 && forceDecrypt < 0) {
-          printScrambleReveal(sky, laterTag, intro, live, {
-            bedStart: 1.5,
-            bedEnd: 1.76,
-            start: 1.65,
-            span: 0.32,
-            charDur: 0.32,
-            baseColor: blue,
-            litColor: blue,
-          })
-          printScrambleReveal(sky, laterQuote, intro, live, {
-            bedStart: 1.58,
-            bedEnd: 1.92,
-            start: 1.78,
-            span: 0.65,
-            charDur: 0.36,
-            baseColor: ink,
-            litColor: blue,
-          })
-        } else {
-          drawSurfaceState(active, surfaceIntroA, 0)
+        drawSurfaceState(stage, 1, 0)
+        const waitBubble = waitingBubbleFor(stage)
+        if (waitBubble) {
+          const bIntroA =
+            stage === 'empty'
+              ? scene.reducedMotion || forceStatic
+                ? forceBird >= 0
+                  ? 0
+                  : 1
+                : ease(1.35, 2.05, intro)
+              : 1
+          drawSubState(
+            waitBubble,
+            bubbleX,
+            bubbleY + floatY + (1 - bIntroA) * 22,
+            bubbleR,
+            1,
+            1,
+            bIntroA,
+            bIntroA > 0.45,
+          )
         }
-        const bIntroA = scene.reducedMotion || forceStatic ? (forceBird >= 0 ? 0 : 1) : ease(1.65, 2.3, intro)
-        drawSubState(
-          active === 'later' ? 'early' : 'later',
-          bubbleX,
-          bubbleY + floatY + (1 - bIntroA) * 22,
-          bubbleR,
-          1,
-          1,
-          bIntroA,
-          bIntroA > 0.45,
-        )
+      } else if (swapAnim.dir === -1) {
+        const u = clamp(swapAnim.t / swapAnim.dur)
+        const fadeOut = 1 - ease(0, 0.45, u)
+        const fadeIn = ease(0.3, 1.0, u)
+        drawSurfaceState(swapAnim.from, fadeOut, (1 - fadeOut) * 10)
+        drawSurfaceState(swapAnim.to, fadeIn, (1 - fadeIn) * -10)
+        const waitBubble = waitingBubbleFor(swapAnim.to)
+        if (waitBubble) {
+          const emergEase = 1 - pow(1 - fadeIn, 3)
+          drawSubState(
+            waitBubble,
+            bubbleX,
+            lerp(bubbleY + 42, bubbleY, emergEase),
+            lerp(bubbleR * 0.55, bubbleR, emergEase),
+            1,
+            1,
+            fadeIn,
+            fadeIn > 0.45,
+          )
+        }
       } else {
         const u = clamp(swapAnim.t / swapAnim.dur)
         if (u < 0.4) {
-          // Phase 1: old surface quote drifts UP & fades; underwater bubble accelerates straight UP & swells!
+          // Phase 1: old surface quote (if any) drifts UP & fades; rising bubble accelerates UP & swells
           const pRise = u / 0.4
           const accel = pRise * pRise
           const liftOut = ease(0, 0.38, u)
@@ -958,26 +965,37 @@ export const shiftScene: SceneDefinition<'07'> = {
           const bR = lerp(bubbleR, bubbleR * 1.16, accel)
           const sx = lerp(1, 0.93, accel)
           const sy = lerp(1, 1.1, accel)
-          drawSubState(swapAnim.to, bX, bY, bR, sx, sy, 1, pRise < 0.72)
+          drawSubState(
+            swapAnim.to === 'later' ? 'later' : 'early',
+            bX,
+            bY,
+            bR,
+            sx,
+            sy,
+            1,
+            pRise < 0.72,
+          )
         } else {
-          // Phase 3: new surface quote floats straight UP out of the popped waterline AND crystallizes from ASCII;
-          // next waiting bubble rises straight UP from deeper underwater!
+          // Phase 2: new surface quote floats UP out of the popped waterline; next bubble rises only if moving to 'early'
           const pReveal = clamp((u - 0.4) / 0.5)
           const tagAlpha = ease(0.42, 0.7, u)
           const tagDy = (1 - ease(0.42, 0.74, u)) * 32
           if (swapAnim.to === 'later') {
             print(sky, laterTag, tagAlpha, blue, 0, tagDy)
             printBuoyant(sky, laterQuote, pReveal, waterY - 16, live, ink, blue)
-          } else {
+          } else if (swapAnim.to === 'early') {
             print(sky, earlyTag, tagAlpha, muted, 0, tagDy)
             printBuoyant(sky, earlyQuote, pReveal, waterY - 16, live, ink)
           }
 
-          const pEmerg = ease(0.56, 1.0, u)
-          const emergEase = 1 - pow(1 - pEmerg, 3)
-          const bY = lerp(bubbleY + 54, bubbleY, emergEase)
-          const bR = lerp(bubbleR * 0.42, bubbleR, emergEase)
-          drawSubState(swapAnim.from, bubbleX, bY, bR, 1, 1, clamp(pEmerg * 1.4), pEmerg > 0.52)
+          const nextBubble = waitingBubbleFor(swapAnim.to)
+          if (nextBubble) {
+            const pEmerg = ease(0.56, 1.0, u)
+            const emergEase = 1 - pow(1 - pEmerg, 3)
+            const bY = lerp(bubbleY + 54, bubbleY, emergEase)
+            const bR = lerp(bubbleR * 0.42, bubbleR, emergEase)
+            drawSubState(nextBubble, bubbleX, bY, bR, 1, 1, clamp(pEmerg * 1.4), pEmerg > 0.52)
+          }
         }
       }
 
@@ -1010,7 +1028,7 @@ export const shiftScene: SceneDefinition<'07'> = {
       }
       sky.globalAlpha = 1
 
-      // 6) Authentic 04 ASCII Bird flies cleanly in the open sky corridor above the waterline (zero wing overlap!)
+      // 6) Authentic 04 ASCII Bird flies cleanly in the open sky corridor above the waterline
       if ((!forceStatic && !scene.reducedMotion && intro > 0.05 && intro < 1.8) || forceBird >= 0) {
         const bu = forceBird >= 0 ? forceBird : ease(0.05, 1.75, intro)
         const bx = lerp(-44, 436, bu)
@@ -1025,19 +1043,19 @@ export const shiftScene: SceneDefinition<'07'> = {
       }
 
       // 7) Bottom insight headline + 老友补白 (BOTH crystallize from electric-blue ASCII!)
-      printScrambleReveal(sky, headlineObj, forceDecrypt >= 0 ? lerp(2.4, 3.85, forceDecrypt) : intro, live, {
-        bedStart: 2.35,
-        bedEnd: 2.72,
-        start: 2.62,
-        span: 0.74,
-        charDur: 0.38,
+      printScrambleReveal(sky, headlineObj, forceDecrypt >= 0 ? lerp(2.0, 3.35, forceDecrypt) : intro, live, {
+        bedStart: 1.9,
+        bedEnd: 2.25,
+        start: 2.15,
+        span: 0.72,
+        charDur: 0.36,
         baseColor: ink,
       })
       if (forceDecrypt < 0 && forceBird < 0) {
         printScrambleReveal(sky, reflObj, intro, live, {
-          bedStart: 3.4,
-          bedEnd: 3.74,
-          start: 3.64,
+          bedStart: 2.85,
+          bedEnd: 3.2,
+          start: 3.1,
           span: 0.72,
           charDur: 0.36,
           baseColor: ink,
@@ -1045,27 +1063,26 @@ export const shiftScene: SceneDefinition<'07'> = {
       }
       sky.globalAlpha = 1
 
-      // Controls visibility
-      const settled = intro >= duration
-      skip.hidden = settled || scene.reducedMotion || forceStatic
-      bubbleHit.hidden = !settled
+      // Bubble hit target visible whenever a waiting bubble exists ('empty' or 'early')
+      const curTargetStage = swapAnim.active ? swapAnim.to : stage
+      const bubbleReady = scene.reducedMotion || forceStatic || intro >= 1.85
+      bubbleHit.hidden = !bubbleReady || waitingBubbleFor(curTargetStage) === null
     }
 
     function caption() {
-      const cur = active === 'later' ? story.after : story.before
+      const cur = stage === 'later' ? story.after : stage === 'early' ? story.before : null
       $('#reading').textContent = [
         ...headingLines,
-        cur.period,
-        ...cur.lines,
+        ...(cur ? [cur.period, ...cur.lines] : []),
         ...story.headline,
         ...story.reflection,
       ].join('')
-      bubbleHit.setAttribute(
-        'aria-label',
-        active === 'later'
-          ? '轻点水下泡泡，浮起' + story.before.period
-          : '轻点水下泡泡，回到' + story.after.period,
-      )
+      const waitBubble = waitingBubbleFor(stage)
+      if (waitBubble === 'early') {
+        bubbleHit.setAttribute('aria-label', '点按或上滑，浮起' + story.before.period)
+      } else if (waitBubble === 'later') {
+        bubbleHit.setAttribute('aria-label', '点按或上滑，浮起' + story.after.period)
+      }
     }
 
     function tickLoop() {
@@ -1081,11 +1098,9 @@ export const shiftScene: SceneDefinition<'07'> = {
     }
 
     function finish() {
-      const focused = document.activeElement === skip
-      active = 'later'
       introBirdSplash = true
       caption()
-      swapAnim = { active: false, t: 0, dur: 1.05, from: 'later', to: 'later', popped: true }
+      swapAnim = { active: false, t: 0, dur: 1.05, dir: 1, from: stage, to: stage, popped: true }
       if (scene.reducedMotion || forceStatic) {
         cancelAnimationFrame(raf)
         bubbles = []
@@ -1098,7 +1113,6 @@ export const shiftScene: SceneDefinition<'07'> = {
         compose(duration, 0)
         tickLoop()
       }
-      if (focused) bubbleHit.focus({ preventScroll: true })
     }
 
     function play() {
@@ -1109,20 +1123,21 @@ export const shiftScene: SceneDefinition<'07'> = {
       waveBoost = 0.25
       introBirdSplash = false
       if (scene.reducedMotion || forceStatic) {
-        const target = params.get('state') === 'early' ? 'early' : 'later'
-        active = target
-        swapAnim = { active: false, t: 0, dur: 1.05, from: target, to: target, popped: true }
+        const reqState = params.get('state')
+        const target: Stage = reqState === 'later' ? 'later' : reqState === 'early' ? 'early' : 'empty'
+        stage = target
+        swapAnim = { active: false, t: 0, dur: 1.05, dir: 1, from: target, to: target, popped: true }
         if (forcePop) {
-          swapAnim = { active: true, t: 0.5, dur: 1.05, from: 'early', to: 'later', popped: true }
-          active = 'later'
+          swapAnim = { active: true, t: 0.5, dur: 1.05, dir: 1, from: 'early', to: 'later', popped: true }
+          stage = 'later'
           spawnPopSparks(bubbleX, waterY, true)
         }
         caption()
         compose(duration, 0)
         return
       }
-      active = 'later'
-      swapAnim = { active: false, t: 0, dur: 1.05, from: 'later', to: 'later', popped: true }
+      stage = 'empty'
+      swapAnim = { active: false, t: 0, dur: 1.05, dir: 1, from: 'empty', to: 'empty', popped: true }
       caption()
       if (recordMode) {
         compose(0, 0)
@@ -1133,20 +1148,44 @@ export const shiftScene: SceneDefinition<'07'> = {
       tickLoop()
     }
 
+    function stepStage(dir: 1 | -1): boolean {
+      if (swapAnim.active) return true
+      if (dir === 1) {
+        if (stage === 'empty') {
+          if (time < duration) finish()
+          triggerStage('early')
+          return true
+        }
+        if (stage === 'early') {
+          if (time < duration) finish()
+          triggerStage('later')
+          return true
+        }
+        return false
+      }
+      if (stage === 'later') {
+        triggerStage('early')
+        return true
+      }
+      if (stage === 'early') {
+        triggerStage('empty')
+        return true
+      }
+      return false
+    }
+
     scene.on(replay, 'click', play)
-    scene.on(skip, 'click', finish)
     scene.on(bubbleHit, 'click', () => {
-      if (time < duration) finish()
-      triggerSwap(active === 'later' ? 'early' : 'later')
+      stepStage(1)
     })
     scene.on(window, 'keydown', (e) => {
       if (!ready) return
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-        if (time < duration) finish()
-        triggerSwap('early')
-      } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'Escape') {
-        if (time < duration) finish()
-        triggerSwap('later')
+      if (e.key === 'ArrowLeft') {
+        stepStage(-1)
+      } else if (e.key === 'ArrowRight') {
+        stepStage(1)
+      } else if (e.key === 'Escape') {
+        triggerStage('empty')
       }
     })
     scene.on(window, 'hashchange', () => {
@@ -1183,9 +1222,10 @@ export const shiftScene: SceneDefinition<'07'> = {
         if (ready) compose(time, 0)
       },
       autoplayStep: () => {
-        triggerSwap(active === 'later' ? 'early' : 'later')
+        stepStage(1)
       },
-      getState: () => ({ ready, time, active, waterY, bubbleY }),
+      step: stepStage,
+      getState: () => ({ ready, time, stage, active: stage, waterY, bubbleY }),
     }
   },
 }
