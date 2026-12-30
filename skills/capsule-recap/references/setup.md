@@ -4,7 +4,7 @@
 
 ## 沙盒与权限
 
-客户端聊天目录、`~/.capsule/history` 索引和网页采集本地接收服务均在工作区之外。执行 `cap` 与 `npm` 时须在工作区沙盒外运行（例如 Antigravity 从首次调用起设置 `BypassSandbox: true`，Codex 请求 `require_escalated`，Claude Code 跳出 `/sandbox`），避免将沙盒拦截误判为 `ENOENT` 或无记录。权限被拒时停止并简短说明，尊重用户选择。
+客户端聊天目录、`~/.capsule/history` 索引、网页采集本地接收服务以及交付阶段的本机短链跳转服务（`link.mjs --reply`）均需要工作区沙盒外权限。执行 `cap`、`npm` 与 `link.mjs --reply` 时须在工作区沙盒外运行（例如 Antigravity 从首次调用起设置 `BypassSandbox: true`，Codex 请求 `require_escalated`，Claude Code 跳出 `/sandbox`），避免将沙盒拦截误判为 `ENOENT`、无记录或端口无法访问。权限被拒时停止并简短说明，尊重用户选择。
 
 ## 1. 检查并升级 `agent-capsule` 到 `next`
 

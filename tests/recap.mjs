@@ -8,7 +8,14 @@ import { DatabaseSync } from 'node:sqlite'
 import { gunzipSync } from 'node:zlib'
 import { history, query } from '../skills/capsule-recap/scripts/history.mjs'
 import { assemble } from '../skills/capsule-recap/scripts/assemble.mjs'
-import { reportLink, reportReply } from '../skills/capsule-recap/scripts/link.mjs'
+import {
+  buildOpenHtml,
+  createRedirectHandler,
+  fileUrl,
+  reportFilesReply,
+  reportLink,
+  startReportDelivery,
+} from '../skills/capsule-recap/scripts/link.mjs'
 
 function tempDir(t) {
   const root = mkdtempSync(join(tmpdir(), 'recap-'))
@@ -419,26 +426,81 @@ test('skill links encode #v3: complete reports and reject legacy v2 or oversized
   assert.throws(() => reportLink(json + '大'.repeat(90000)), /256 KiB/)
 })
 
-test('chat reply links to one report as titled URL, plain text and importable JSON', t => {
+test('chat delivery writes open.html + link.txt and serves a local loopback short link without echoing long URLs', async t => {
   const dir = tempDir(t)
   const file = join(dir, '年度报告 (2026).json')
   const txt = join(dir, 'link.txt')
+  const htmlFile = join(dir, 'open.html')
   const report = JSON.parse(readFileSync(new URL('../examples/sample.json', import.meta.url), 'utf8'))
   writeFileSync(file, JSON.stringify(report))
-  const reply = reportReply(file)
+
+  const filesReply = reportFilesReply(file)
   const link = readFileSync(txt, 'utf8').trim()
+  const html = readFileSync(htmlFile, 'utf8')
   assert.deepEqual(unpackLink(link), report)
-  assert.deepEqual(reply.split('\n'), [
-    `1. [点击打开我的 ${report.year} 年度胶囊]`,
-    `2. [查看完整网址（TXT）](<${txt.replaceAll('\\', '/')}>)`,
-    `3. [获取可导入的报告（JSON）](<${file.replaceAll('\\', '/')}>)`,
-    '',
-    `[点击打开我的 ${report.year} 年度胶囊]: ${link}`,
+  assert.equal(html, buildOpenHtml(report, link))
+  assert.ok(html.includes('location.replace(target)'))
+  assert.ok(html.includes('name="referrer" content="no-referrer"'))
+  assert.ok(html.includes(link))
+  assert.equal(filesReply.includes('#v3:'), false)
+  assert.deepEqual(filesReply.split('\n'), [
+    `1. [本地打开页（HTML）](${fileUrl(htmlFile)})（双击用浏览器打开）`,
+    `2. [完整网址（TXT）](${fileUrl(txt)})`,
+    `3. [可导入报告（JSON）](${fileUrl(file)})`,
   ])
-  assert.equal(reportReply(file), reply)
+  assert.ok(fileUrl(file).startsWith('file:///'))
+  assert.ok(fileUrl(file).includes('%282026%29'))
+  assert.equal(reportFilesReply(file), filesReply)
+
+  // Verify redirect handler behavior directly (works even in strict sandboxes)
+  const handler = createRedirectHandler({ token: 'abcdef123456', html })
+  const invoke = (method, url) => {
+    let status = 0
+    let headers = {}
+    let body = ''
+    handler(
+      { method, url },
+      {
+        writeHead(s, h) { status = s; headers = h },
+        end(chunk = '') { body += Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk) },
+      },
+    )
+    return { status, headers, body }
+  }
+  const okGet = invoke('GET', '/abcdef123456')
+  assert.equal(okGet.status, 200)
+  assert.equal(okGet.headers['Cache-Control'], 'no-store')
+  assert.equal(okGet.headers['Referrer-Policy'], 'no-referrer')
+  assert.equal(okGet.headers['X-Content-Type-Options'], 'nosniff')
+  assert.equal(okGet.body, html)
+
+  const okHead = invoke('HEAD', '/abcdef123456')
+  assert.equal(okHead.status, 200)
+  assert.equal(okHead.body, '')
+
+  assert.equal(invoke('GET', '/').status, 404)
+  assert.equal(invoke('GET', '/favicon.ico').status, 404)
+  assert.equal(invoke('GET', '/wrongtoken00').status, 404)
+  assert.equal(invoke('POST', '/abcdef123456').status, 404)
+
+  // Verify real detached loopback worker startup & Markdown short-link reply
+  const delivery = await startReportDelivery(file, { ttlSeconds: 5 })
+  t.after(() => { try { process.kill(delivery.pid, 'SIGTERM') } catch {} })
+  assert.match(delivery.url, /^http:\/\/127\.0\.0\.1:\d+\/[a-f0-9]{12}$/)
+  assert.equal(delivery.reply.includes('#v3:'), false)
+  assert.deepEqual(delivery.reply.split('\n'), [
+    `1. [点击打开我的 ${report.year} 年度胶囊](${delivery.url})（本机短链，5 秒内有效）`,
+    `2. [本地打开页（HTML）](${fileUrl(htmlFile)})`,
+    `3. [完整网址（TXT）](${fileUrl(txt)})`,
+    `4. [可导入报告（JSON）](${fileUrl(file)})`,
+  ])
+
+  // Protect against silently overwriting link.txt / open.html belonging to another report
   writeFileSync(file, JSON.stringify({ ...report, recipient: '另一位读者' }))
-  assert.throws(() => reportReply(file), { code: 'EEXIST' })
+  assert.throws(() => reportFilesReply(file), { code: 'EEXIST' })
+  await assert.rejects(() => startReportDelivery(file, { ttlSeconds: 2 }), { code: 'EEXIST' })
   assert.equal(readFileSync(txt, 'utf8').trim(), link)
+  assert.equal(readFileSync(htmlFile, 'utf8'), html)
 })
 
 for (const mode of ['copy', 'symlink']) {
@@ -485,8 +547,16 @@ for (const mode of ['copy', 'symlink']) {
     const link = run('link.mjs', 'report.json').trim()
     assert.deepEqual(unpackLink(link), report)
     assert.equal(run('link.mjs', 'report.json', '--save').trim(), link)
-    assert.ok(run('link.mjs', 'report.json', '--reply').trim().endsWith(`[点击打开我的 ${report.year} 年度胶囊]: ${link}`))
+    const filesOut = run('link.mjs', 'report.json', '--files').trim()
+    assert.ok(filesOut.includes('open.html') && filesOut.includes('file:///') && !filesOut.includes('#v3:'))
+    const replyOut = run('link.mjs', 'report.json', '--reply', '--ttl', '2').trim()
+    assert.match(
+      replyOut.split('\n')[0],
+      new RegExp(`^1\\. \\[点击打开我的 ${report.year} 年度胶囊\\]\\(http://127\\.0\\.0\\.1:\\d+/[a-f0-9]{12}\\)（本机短链，2 秒内有效）$`),
+    )
+    assert.equal(replyOut.includes('#v3:'), false)
     assert.equal(readFileSync(join(cwd, 'link.txt'), 'utf8').trim(), link)
+    assert.ok(readFileSync(join(cwd, 'open.html'), 'utf8').includes(link))
   })
 }
 

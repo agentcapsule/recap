@@ -45,7 +45,7 @@ pnpm test:browser
 node --import tsx --input-type=module -e 'import {readFileSync} from "node:fs"; import {parseJson} from "./src/model.ts"; parseJson(readFileSync(process.argv[1], "utf8"))' local/2026/report.json
 ```
 
-已有完整 `report.json` 时，无需安装前端依赖或构建，直接使用 Skill 自带脚本：
+已有完整 `report.json` 时，无需安装前端依赖或构建，直接使用 Skill 自带脚本（生成本地 `open.html`、`link.txt` 并启动 15 分钟本机短链跳转；无本地浏览器环境可改用 `--files`）：
 
 ```sh
 node skills/capsule-recap/scripts/link.mjs local/2026/report.json --reply
