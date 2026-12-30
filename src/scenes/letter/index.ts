@@ -21,6 +21,8 @@ export const letterScene: SceneDefinition<'09'> = {
   html,
   mount(scene) {
     const { requestAnimationFrame, cancelAnimationFrame, query: $, story: COPY } = scene
+    const dateLabel = `LETTER · ${COPY.date}`
+    const toLabel = `TO: ${COPY.to}`
     const postscript = COPY.ps ?? ''
     const hasPs = postscript.trim().length > 0
     const { sin, abs, floor, round, min, max, pow } = Math
@@ -89,12 +91,11 @@ export const letterScene: SceneDefinition<'09'> = {
       return escapeHtml(s).replace(/\n/g, '<br>')
     }
 
-    function parseBlocks(paragraphs: string[], emphasisList: string[] | undefined): LetterBlock[] {
-      const list = Array.isArray(paragraphs) && paragraphs.length ? paragraphs : ['']
+    function parseBlocks(list: string[], emphasisList: string[] = []): LetterBlock[] {
       const marks = new Map<number, string>()
-      for (const em of emphasisList || []) {
+      for (const em of emphasisList) {
         if (!em || /[\r\n]/.test(em)) continue
-        const idx = list.findIndex((p) => typeof p === 'string' && p.includes(em))
+        const idx = list.findIndex((p) => p.includes(em))
         if (idx < 0 || marks.has(idx)) continue
         const p = list[idx]
         if (p.indexOf(em) !== p.lastIndexOf(em) || list.some((s, i) => i !== idx && s.includes(em))) continue
@@ -160,12 +161,12 @@ export const letterScene: SceneDefinition<'09'> = {
     }
 
     function seedDom() {
-      headingEl.textContent = COPY.heading || '写给你的一封信'
-      draftMetaEl.textContent = 'LETTER · ' + (COPY.date || '')
-      draftToEl.textContent = 'TO: ' + (COPY.to || '你')
-      noteEl.setAttribute('aria-label', `写给${COPY.to || '你'}的一封长信`)
-      pSalut.textContent = COPY.salut || ''
-      signText.textContent = COPY.sign || '— Capsule'
+      headingEl.textContent = COPY.heading
+      draftMetaEl.textContent = dateLabel
+      draftToEl.textContent = toLabel
+      noteEl.setAttribute('aria-label', `写给${COPY.to}的一封长信`)
+      pSalut.textContent = COPY.salut
+      signText.textContent = COPY.sign
 
       paraBlocks = parseBlocks(COPY.paragraphs, COPY.emphasis)
       parasEl.replaceChildren()
@@ -549,10 +550,9 @@ export const letterScene: SceneDefinition<'09'> = {
       ctx.font = '500 19px "Archivo Expanded",sans-serif'
       ctx.fillStyle = '#5a606d'
       ctx.textAlign = 'left'
-      ctx.fillText('LETTER · ' + (COPY.date || ''), cx + 28, cy + 33)
+      ctx.fillText(dateLabel, cx + 28, cy + 33)
       ctx.textAlign = 'right'
       ctx.font = '400 21px "Glow Sans SC Extended",sans-serif'
-      const toLabel = 'TO: ' + (COPY.to || '你')
       ctx.fillText(toLabel, cx + cw - 54, cy + 33)
       const toW = ctx.measureText(toLabel).width
       ctx.font = '400 21px monospace'
@@ -576,7 +576,7 @@ export const letterScene: SceneDefinition<'09'> = {
       // Salutation
       ctx.font = '400 37px "Glow Sans SC Extended",sans-serif'
       ctx.fillStyle = '#181a20'
-      ctx.fillText(COPY.salut || '', tx, y)
+      ctx.fillText(COPY.salut, tx, y)
       y += 68
 
       // Paragraphs
@@ -630,7 +630,7 @@ export const letterScene: SceneDefinition<'09'> = {
       ctx.textAlign = 'right'
       ctx.font = '400 30px "Glow Sans SC Extended",sans-serif'
       ctx.fillStyle = '#5a606d'
-      ctx.fillText(COPY.sign || '— Capsule', cx + cw - 92, y)
+      ctx.fillText(COPY.sign, cx + cw - 92, y)
       y += 56
 
       // Optional P.S.
@@ -655,22 +655,20 @@ export const letterScene: SceneDefinition<'09'> = {
 
       // Footer outside sheet
       const footY = cy + ch + 76
-      const yr = COPY.year || '2026'
       drawCardLogo(ctx, 'letter', 114, footY)
       ctx.textAlign = 'left'
       ctx.textBaseline = 'middle'
       ctx.font = '500 19px "Archivo Expanded",sans-serif'
       ctx.fillStyle = '#5a606d'
-      ctx.fillText(`${yr} AGENT CAPSULE`, 156, footY)
+      ctx.fillText(`${COPY.year} AGENT CAPSULE`, 156, footY)
       ctx.textAlign = 'right'
       ctx.fillText('ANNUAL LETTER', ctx.canvas.width - 84, footY)
       return ctx.canvas
     }
 
     function exportLetterPng() {
-      const yr = COPY.year || '2026'
       const c = buildExportCanvas()
-      scene.savePng(c.toDataURL('image/png'), `agent-capsule-${yr}-letter.png`)
+      scene.savePng(c.toDataURL('image/png'), `agent-capsule-${COPY.year}-letter.png`)
       $('#live').textContent = `已保存 ${c.width}×${c.height} 信件长图`
     }
 

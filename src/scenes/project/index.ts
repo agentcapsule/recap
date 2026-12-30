@@ -39,58 +39,7 @@ export const projectScene: SceneDefinition<'06'> = {
   html,
   mount(scene) {
     const { requestAnimationFrame, cancelAnimationFrame, setTimeout, clearTimeout } = scene
-    function buildActiveStory(): typeof scene.story {
-      const isAz = scene.personaId === 'azhou'
-      const base = scene.story
-      const params = new URLSearchParams(location.search)
-      const stParam = params.get('stages')
-      if (stParam === '2') {
-        const s0 = base.stages[0],
-          s1 = base.stages[base.stages.length - 1]
-        return {
-          ...base,
-          stages: [
-            { ...s0, code: '01', cta: '直接落印定稿' },
-            { ...s1, code: '02' },
-          ],
-        }
-      }
-      if (stParam === '4') {
-        const extra = isAz
-          ? {
-              code: '02',
-              label: '拆解',
-              period: '05–06 月',
-              cta: '推倒多余的两项',
-              before: '把重复逻辑拆成模块，\n先让核心流程',
-              em: '单独跑通',
-              after: '。',
-            }
-          : {
-              code: '02',
-              label: '细调',
-              period: '07–08 月',
-              cta: '划掉多余的两项',
-              before: '给每段雨声反复校准留白，\n顺手把',
-              em: '字距收窄',
-              after: '。',
-            }
-        const s0 = base.stages[0],
-          s1 = base.stages[1],
-          s2 = base.stages[2]
-        return {
-          ...base,
-          stages: [
-            { ...s0, code: '01', cta: isAz ? '先拆解核心' : '先细调留白' },
-            extra,
-            { ...s1, code: '03' },
-            { ...s2, code: '04' },
-          ],
-        }
-      }
-      return base
-    }
-
+    const { story } = scene
     const { sin, cos, abs, floor, round, min, max, atan2, PI } = Math
 
     const $ = scene.query,
@@ -131,7 +80,6 @@ export const projectScene: SceneDefinition<'06'> = {
     const SWITCH_MS_BASE = 680
     const SWITCH_MS_FINAL = 760
 
-    let story = buildActiveStory()
     let activeStage = -1,
       prevStage = -1,
       hoverPage = false
@@ -197,14 +145,9 @@ export const projectScene: SceneDefinition<'06'> = {
     const foldOf = (idx: number) =>
       archetypeOf(idx) === 'draft' ? 18 : archetypeOf(idx) === 'revise' ? 11 : 0
     const looseOf = (idx: number) => (archetypeOf(idx) === 'draft' ? 1 : 0)
-    const getItems = () => story.items
-    const hasCuts = () =>
-      typeof story.hasCuts === 'boolean' ? story.hasCuts : getItems().some((it) => it.cut)
-    const stagePeriod = (st: (typeof story.stages)[number]) => st.period
-    const projectSpan = () => story.span
     const DRAFT_INDENTS = [-3, 4, -2, 5, -1]
     function cutStageOf(itemIdx: number) {
-      const items = getItems()
+      const items = story.items
       if (!items[itemIdx] || !items[itemIdx].cut) return Infinity
       const n = story.stages.length
       const revCount = max(1, n - 2)
@@ -214,7 +157,7 @@ export const projectScene: SceneDefinition<'06'> = {
       return 1 + min(revCount - 1, cutRank)
     }
     function keptCountAt(stageIdx: number) {
-      const items = getItems()
+      const items = story.items
       let kept = 0
       for (let i = 0; i < items.length; i++) {
         if (cutStageOf(i) > stageIdx) kept++
@@ -222,7 +165,7 @@ export const projectScene: SceneDefinition<'06'> = {
       return kept
     }
     function totalCutCount() {
-      return getItems().filter((it) => it.cut).length
+      return story.items.filter((it) => it.cut).length
     }
 
     // 100% Skill-generic finished cover title splitter
@@ -262,7 +205,7 @@ export const projectScene: SceneDefinition<'06'> = {
       const n = story.stages.length
       const st = story.stages[activeStage]
       const isFinal = activeStage >= n - 1
-      const label = st.cta || (isFinal ? '再从头走一遍' : '下一步')
+      const label = st.cta
       const arr = isFinal ? '↺' : '›'
       stepCtaEl.innerHTML = label + ' <span class="cta-arr">' + arr + '</span>'
       stepCtaEl.setAttribute('aria-label', label)
@@ -275,25 +218,25 @@ export const projectScene: SceneDefinition<'06'> = {
       const idx = isIntro ? 0 : max(0, min(n - 1, activeStage))
       const st = story.stages[idx]
       const isFinal = !isIntro && idx >= n - 1
-      titleEl.textContent = story.title || '今年，最在意的项目'
+      titleEl.textContent = story.title
       nameEl.textContent = story.project
-      metaEl.textContent = projectSpan()
+      metaEl.textContent = story.span
       countNumEl.textContent = pad(idx + 1)
       countDenomEl.textContent = '/' + pad(n)
       countUnitEl.textContent = '步'
       countNumEl.classList.toggle('is-final', isFinal)
 
       // Intro Gate copy (no fake days/session counts; auto-generated from project + span + stamp)
-      const stampWord = String(story.stamp || '成形')
-      const noun = (story.title || '').includes('作品') ? '作品' : '项目'
+      const stampWord = story.stamp
+      const noun = story.title.includes('作品') ? '作品' : '项目'
       const intro = {
         before: '这是今年你投入最深的' + noun + '。\n点一下，陪它',
-        em: hasCuts() ? '从草稿走到' + stampWord : '一步步走向' + stampWord,
+        em: story.hasCuts ? '从草稿走到' + stampWord : '一步步走向' + stampWord,
         after: '。',
       }
       introStageEl.hidden = false
       introStageEl.style.display = ''
-      introMetaEl.textContent = projectSpan() ? story.project + ' · ' + projectSpan() : story.project
+      introMetaEl.textContent = story.span ? story.project + ' · ' + story.span : story.project
       introCopyEl.replaceChildren()
       appendCharSpans(introCopyEl, intro.before, false)
       if (intro.em) appendCharSpans(introCopyEl, intro.em, true)
@@ -332,19 +275,19 @@ export const projectScene: SceneDefinition<'06'> = {
 
       if (isIntro) {
         $('#reading').textContent =
-          (story.title || '今年，最在意的项目') +
+          story.title +
           '。' +
           story.project +
-          (projectSpan() ? '，' + projectSpan() : '') +
+          (story.span ? '，' + story.span : '') +
           '。' +
           (intro.before + (intro.em || '') + (intro.after || '')).replace(/\n/g, '')
       } else {
         $('#reading').textContent =
-          (story.title || '今年，最在意的项目') +
+          story.title +
           '。' +
           story.project +
           '，' +
-          projectSpan() +
+          story.span +
           '。第 ' +
           (idx + 1) +
           '/' +
@@ -354,7 +297,7 @@ export const projectScene: SceneDefinition<'06'> = {
           ' ' +
           st.label +
           '（' +
-          stagePeriod(st) +
+          st.period +
           '）。' +
           (st.before + (st.em || '') + (st.after || '')).replace(/\n/g, '') +
           (isFinal && st.summaryNote ? ' ' + st.summaryNote : '')
@@ -486,7 +429,7 @@ export const projectScene: SceneDefinition<'06'> = {
         b.type = 'button'
         b.className = 'step-btn'
         b.setAttribute('role', 'tab')
-        const periodTxt = stagePeriod(st)
+        const periodTxt = st.period
         b.innerHTML =
           '<span class="step-top"><span class="step-code">' +
           st.code +
@@ -532,13 +475,13 @@ export const projectScene: SceneDefinition<'06'> = {
     function itemRowGeom(x: number, y: number, w: number, h: number) {
       const topY = y + round(h * 0.34)
       const botY = y + round(h * 0.8)
-      const n = max(1, getItems().length)
+      const n = max(1, story.items.length)
       const gapY = n > 1 ? (botY - topY) / (n - 1) : 0
       return { topY, gapY, alignX: x + 22 }
     }
 
     function computeItemFontSize(w: number) {
-      const items = getItems()
+      const items = story.items
       let sz = min(13.8, max(10.5, round(w * 0.056 * 10) / 10))
       const maxTW = w - 62
       while (sz > 9.5) {
@@ -578,7 +521,7 @@ export const projectScene: SceneDefinition<'06'> = {
 
     function buildStrikeCrumbs(stageIdx: number) {
       strikeCrumbs = []
-      const items = getItems()
+      const items = story.items
       const { x, y, w, h } = pageRect
       const { topY, gapY, alignX } = itemRowGeom(x, y, w, h)
       const fsz = computeItemFontSize(w)
@@ -761,8 +704,8 @@ export const projectScene: SceneDefinition<'06'> = {
       stageIdx: number,
       opts: PageOptions = {},
     ) {
-      const items = getItems()
-      const cutMode = hasCuts()
+      const items = story.items
+      const cutMode = story.hasCuts
       const { topY, gapY, alignX } = itemRowGeom(x, y, w, h)
       const fsz = computeItemFontSize(w)
       const alignP = opts.alignProgress ?? (archetypeOf(stageIdx) === 'draft' ? 0 : 1)
@@ -1053,9 +996,9 @@ export const projectScene: SceneDefinition<'06'> = {
       sky.globalAlpha = 0.88 * alphaMult * ease(0.2, 0.75, titleP)
       sky.fillStyle = '#244fff'
       sky.font = '400 11.5px "Glow Sans SC Extended", "PingFang SC", sans-serif'
-      sky.fillText(projectSpan(), cx, cy + 20)
+      sky.fillText(story.span, cx, cy + 20)
 
-      const totalItems = getItems().length
+      const totalItems = story.items.length
       const cutCnt = totalCutCount()
       const keptCnt = max(0, totalItems - cutCnt)
       sky.globalAlpha = 0.58 * alphaMult * ease(0.3, 0.85, titleP)
@@ -1078,8 +1021,8 @@ export const projectScene: SceneDefinition<'06'> = {
         const scx = x + w - 46
         const scy = y + h - 46
         const sSize = 44
-        const stampLabel = String(story.stamp || '成形').slice(0, 4)
-        const stampYear = String(story.year || '2026')
+        const stampLabel = story.stamp.slice(0, 4)
+        const stampYear = story.year
         sky.save()
         sky.translate(scx, scy)
         sky.rotate(-0.11)
@@ -1194,16 +1137,16 @@ export const projectScene: SceneDefinition<'06'> = {
       sky.textAlign = 'left'
       sky.fillText(tagPrefix + ' ' + st.code, px + 14, py + 15)
       sky.textAlign = 'right'
-      sky.fillText(stagePeriod(st).replace(/\s*月/g, ''), px + pw - 14 - fold * 0.72, py + 15)
+      sky.fillText(st.period.replace(/\s*月/g, ''), px + pw - 14 - fold * 0.72, py + 15)
 
       // Quiet bottom-left status (adapts cleanly to both cut-type and additive projects)
-      const totalItems = getItems().length
-      const stampWord = String(story.stamp || '成形')
+      const totalItems = story.items.length
+      const stampWord = story.stamp
       const footerTxt =
         arch === 'draft'
-          ? (hasCuts() ? '待整理 ' : '已立项 ') + totalItems + ' 项'
+          ? (story.hasCuts ? '待整理 ' : '已立项 ') + totalItems + ' 项'
           : arch === 'revise'
-            ? hasCuts()
+            ? story.hasCuts
               ? '保留 ' + keptCountAt(stageIdx) + ' / ' + totalItems + ' 项'
               : '推进中 ' + totalItems + ' / ' + totalItems + ' 项'
             : '已' + stampWord
@@ -1840,7 +1783,6 @@ export const projectScene: SceneDefinition<'06'> = {
     })
     scene.on(window, 'hashchange', () => {
       if (!ready) return
-      story = buildActiveStory()
       activeStage = -1
       prevStage = -1
       layout()

@@ -1,18 +1,12 @@
-import defaultSample from '../../examples/sample.json'
-import { model, type Capsule } from '../model'
-import { PERSONA_AZHOU } from './personas'
+import { sampleReport } from './personas'
 import type { RecapReportV3 } from './recap-v3-types'
 import {
-  ALL_SCENE_IDS,
   decodeV3HashToReport,
-  encodeV3ShareUrl,
   hydrateCapsule,
-  parseCapsuleJson,
-  resolveSceneIds,
   type SceneId,
 } from './hydrator'
 
-export { ALL_SCENE_IDS, encodeV3ShareUrl, hydrateCapsule, resolveSceneIds, type SceneId }
+export { encodeV3ShareUrl, parseCapsuleJson as parseImportedJson, resolveSceneIds, type SceneId } from './hydrator'
 
 /**
  * Unified data loader supporting:
@@ -25,17 +19,18 @@ export { ALL_SCENE_IDS, encodeV3ShareUrl, hydrateCapsule, resolveSceneIds, type 
 export async function loadReport(): Promise<{ report: RecapReportV3; skipped: Set<string>; sourceLabel: string }> {
   const params = new URLSearchParams(window.location.search)
   const hash = window.location.hash || ''
-  const skipped = new Set<string>(
-    (params.get('skip') || '')
+  const skipped = new Set(
+    (params.get('skip') ?? '')
       .split(',')
-      .map(s => s.trim().padStart(2, '0'))
-      .filter(s => /^\d\d$/.test(s)),
+      .map(s => s.trim())
+      .filter(s => /^\d{1,2}$/.test(s))
+      .map(s => s.padStart(2, '0')),
   )
 
   const injected = (window as unknown as { __RECAP_DATA__?: unknown }).__RECAP_DATA__
   if (injected) {
     try {
-      return { report: hydrateCapsule(model.parse(injected)), skipped, sourceLabel: 'injected' }
+      return { report: hydrateCapsule(injected), skipped, sourceLabel: 'injected' }
     } catch (err) {
       console.warn('[adapter] Invalid window.__RECAP_DATA__:', err)
     }
@@ -47,7 +42,7 @@ export async function loadReport(): Promise<{ report: RecapReportV3; skipped: Se
       const resp = await fetch(apiUrl, { headers: { Accept: 'application/json' } })
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
       const json = await resp.json()
-      return { report: hydrateCapsule(model.parse(json)), skipped, sourceLabel: 'api' }
+      return { report: hydrateCapsule(json), skipped, sourceLabel: 'api' }
     } catch (err) {
       console.warn('[adapter] Failed to fetch ?api= report, falling back to sample:', err)
     }
@@ -62,11 +57,8 @@ export async function loadReport(): Promise<{ report: RecapReportV3; skipped: Se
   }
 
   const isAzhou = params.get('persona') === 'azhou' || hash === '#azhou' || hash.includes('azhou')
-  const raw: Capsule = isAzhou ? PERSONA_AZHOU : model.parse(defaultSample)
-  const report = hydrateCapsule(raw)
-  if (isAzhou) report.id = 'azhou'
-  else report.id = 'xiaoman'
-  return { report, skipped, sourceLabel: isAzhou ? 'persona:azhou' : 'persona:xiaoman' }
+  const persona = isAzhou ? 'azhou' : 'xiaoman'
+  return { report: sampleReport(persona, params.get('stages')), skipped, sourceLabel: `persona:${persona}` }
 }
 
 export function getSceneLabel(id: SceneId, report: RecapReportV3): string {
@@ -82,8 +74,4 @@ export function getSceneLabel(id: SceneId, report: RecapReportV3): string {
     case '09': return report.letter.heading
     case '10': return `封存 ${report.year}`
   }
-}
-
-export function parseImportedJson(text: string): RecapReportV3 {
-  return parseCapsuleJson(text)
 }

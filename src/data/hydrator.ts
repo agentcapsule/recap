@@ -30,8 +30,8 @@ import type {
   RecapTracks,
 } from './recap-v3-types'
 
-export type SceneId = '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09' | '10'
-export const ALL_SCENE_IDS: SceneId[] = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']
+export const ALL_SCENE_IDS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'] as const
+export type SceneId = (typeof ALL_SCENE_IDS)[number]
 
 function formatDotDate(iso: string): string {
   return iso.replaceAll('-', '.')
@@ -476,8 +476,11 @@ function buildSeal(capsule: Capsule, fragments: string[]): RecapSeal {
 }
 
 /** Hydrate a canonical Capsule v3 semantic document into the 10-screen UI view model. */
-export function hydrateCapsule(input: Capsule): RecapReportV3 {
-  const capsule = model.parse(input)
+export function hydrateCapsule(input: unknown): RecapReportV3 {
+  return hydrateValidated(model.parse(input))
+}
+
+function hydrateValidated(capsule: Capsule): RecapReportV3 {
   const recipient = getRecipientName(capsule)
   const firstIso = capsule.observed?.first ?? capsule.opening?.firstDate ?? `${capsule.year}-01-01`
   const lastIso = capsule.observed?.last ?? capsule.letter.date
@@ -525,11 +528,11 @@ export function resolveSceneIds(report: RecapReportV3, skipped: Set<string> = ne
 }
 
 export function parseCapsuleJson(jsonText: string): RecapReportV3 {
-  return hydrateCapsule(parseJson(jsonText))
+  return hydrateValidated(parseJson(jsonText))
 }
 
 export function decodeV3HashToReport(hash: string): RecapReportV3 {
-  return hydrateCapsule(decode(hash))
+  return hydrateValidated(decode(hash))
 }
 
 export function encodeV3ShareUrl(report: RecapReportV3, baseHref = 'https://recap.agent-capsule.ai/'): string {

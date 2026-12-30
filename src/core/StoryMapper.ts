@@ -16,22 +16,6 @@ function opening(r: RecapReportV3) {
   };
 }
 
-function rhythm({ rhythm: data }: RecapReportV3) {
-  if (!data) return null;
-  return {
-    type: 'rhythm' as const,
-    activeDays: data.activeDays,
-    sessions: data.sessions,
-    turns: data.turns ?? 0,
-    streak: data.streak !== null ? { days: data.streak } : null,
-    gap: data.gap !== null ? { days: data.gap } : null,
-    monthDays: data.monthDays,
-    unobservedMonths: data.unobservedMonths,
-    note: data.noteLines.join(''),
-    noteLines: data.noteLines,
-  };
-}
-
 function portrait(r: RecapReportV3) {
   if (!r.portrait) return null;
   return {
@@ -41,7 +25,6 @@ function portrait(r: RecapReportV3) {
     year: r.year,
     days: r.rhythm?.activeDays ?? 0,
     span: r.observed.rangeLabel,
-    mbti: r.portrait.mbti ?? undefined,
   };
 }
 
@@ -61,7 +44,7 @@ function seal(r: RecapReportV3) {
 
 export type SceneStories = {
   '01': ReturnType<typeof opening>;
-  '02': ReturnType<typeof rhythm>;
+  '02': RecapReportV3['rhythm'];
   '03': RecapReportV3['clock'];
   '04': RecapReportV3['tracks'];
   '05': RecapReportV3['phrases'];
@@ -74,7 +57,7 @@ export type SceneStories = {
 
 const mappers: { [Id in SceneId]: (report: RecapReportV3) => SceneStories[Id] } = {
   '01': opening,
-  '02': rhythm,
+  '02': r => r.rhythm,
   '03': r => r.clock,
   '04': r => r.tracks,
   '05': r => r.phrases,

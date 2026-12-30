@@ -7,7 +7,7 @@ import { gunzipSync } from 'node:zlib'
 import { z } from 'zod'
 import sample from '../examples/sample.json'
 import { reportLink } from '../skills/capsule-recap/scripts/link.mjs'
-import { PERSONA_AZHOU } from '../src/data/personas'
+import { PERSONA_AZHOU, sampleReport } from '../src/data/personas'
 import {
   decodeV3HashToReport,
   encodeV3ShareUrl,
@@ -197,8 +197,28 @@ test('derived helpers compute peak months, peak hours, active days and defaults'
   assert.deepEqual(decode(encode(minimal)), minimal)
 })
 
+test('sample project previews preserve canonical data and do not affect subsequent loads', () => {
+  for (const id of ['xiaoman', 'azhou'] as const) {
+    const original = sampleReport(id, null)
+    for (const count of [2, 4]) {
+      const preview = sampleReport(id, String(count))
+      assert.equal(preview.id, id)
+      assert.deepEqual(preview.raw, original.raw)
+      const steps = preview.project!.stages
+      assert.deepEqual(steps.map(s => s.code), count === 2 ? ['01', '02'] : ['01', '02', '03', '04'])
+      assert.equal(steps.at(-1)?.summaryNote, original.project!.stages.at(-1)?.summaryNote)
+      if (count === 4) assert.equal(steps[1].label, id === 'azhou' ? '拆解' : '细调')
+    }
+    assert.deepEqual(sampleReport(id, null), original)
+  }
+})
+
 test('hydrator resolves all 10 screens for sample/azhou and skips omitted optional screens cleanly', () => {
-  const full = hydrateCapsule(model.parse(sample))
+  const full = hydrateCapsule(sample)
+  const rhythm = mapReportToSceneStory('02', full)
+  assert.equal(rhythm?.streak, sample.rhythm.streak.days)
+  assert.equal(rhythm?.gap, sample.rhythm.gap.days)
+  assert.throws(() => hydrateCapsule({ ...sample, version: 2 }))
   assert.deepEqual(resolveSceneIds(full), ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'])
   assert.equal(full.project?.hasCuts, true)
   assert.equal(full.project?.stages.length, 3)
@@ -258,6 +278,7 @@ test('hydrator resolves all 10 screens for sample/azhou and skips omitted option
   assert.equal(s08.year, '2026')
   assert.deepEqual(s08.tags, full.portrait?.tags)
   assert.equal(mapReportToSceneStory('08', minimal), null)
+  assert.equal(mapReportToSceneStory('02', minimal), null)
   assert.equal(mapReportToSceneStory('09', minimal), minimal.letter)
   const s10 = mapReportToSceneStory('10', minimal)
   assert.equal(s10.year, '2027')

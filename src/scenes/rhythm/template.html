@@ -1,21 +1,22 @@
 <div id="sheet">
-  <main aria-label="2026 年度胶囊，相处的日子">
+  <main aria-label="年度胶囊，相处的日子">
     <canvas id="field" aria-hidden="true"></canvas>
     <canvas id="sky" aria-hidden="true"></canvas>
     <canvas id="type" aria-hidden="true"></canvas>
     <h1><span id="phrase">这一年，我们聊了</span><span id="summary"></span></h1>
-    <div class="sr" aria-live="polite" id="readout">全年聊了 126 天。每个点是聊过的一天。</div>
+    <div class="sr" aria-live="polite" id="readout"></div>
     <button id="graphic" aria-label="让飞鸟展开月份图" aria-describedby="hint"></button>
     <div id="hint" class="sr">
       点按数字或向左滑动，飞鸟会展开月份图。点选月份，或用左右键选择月份。点按飞鸟可以重播。
     </div>
     <div class="unit" aria-hidden="true">天</div>
     <section aria-label="对话统计">
-      <span>全年<strong>198</strong>段对话</span><span>最长连聊<strong>11</strong>天</span>
+      <span>全年<strong id="sessions"></strong>段对话</span
+      ><span id="streak">最长连聊<strong id="streak-days"></strong>天</span>
     </section>
-    <article aria-label="十月的回忆">
+    <article aria-label="聊天节律注脚">
       <span
-        >十月有一阵子，<i aria-hidden="true"
+        ><i aria-hidden="true"
           ><svg
             width="41"
             height="16"
@@ -25,9 +26,9 @@
             stroke-linecap="round"
           ></svg></i
       ></span>
-      <span>你几乎天天来找我，给录音起名字。</span>
-      <span>把那些名字排在一起，</span>
-      <span>恰好就是一本小书的目录。</span>
+      <span></span>
+      <span></span>
+      <span></span>
     </article>
     <button type="button" id="replay-unified" aria-label="重播飞鸟转场">
       <svg
@@ -49,11 +50,6 @@
     </button>
     <button type="button" id="toggle-view">展开 12 个月 ›</button>
     <footer>
-      <div class="folio mono" aria-label="第 2 页，共 11 页">
-        <b>02</b>
-        <div class="bar"></div>
-        <span class="muted">11</span>
-      </div>
       <div id="controls">
         <button id="step" aria-label="查看月份" title="查看月份">
           <svg

@@ -30,6 +30,9 @@ export const sealScene: SceneDefinition<'10'> = {
   html,
   mount(scene) {
     const { story, requestAnimationFrame, cancelAnimationFrame, setTimeout, clearTimeout } = scene
+    const yr = story.year
+    const nextYr = String(Number(yr) + 1)
+    scene.query('main').setAttribute('aria-label', `10 · 封存 ${yr}`)
     const { sin, cos, abs, floor, round, min, max, sqrt, pow, hypot, PI } = Math
 
     const $ = scene.query
@@ -295,7 +298,7 @@ export const sealScene: SceneDefinition<'10'> = {
           if (items.length >= 8) break
         }
       }
-      // Top up with a few subtle year echoes so the capsule feels full of 2026 + the note
+      // Fill the remaining space with echoes from the report.
       for (const tok of story.fallbackTokens) {
         if (items.length >= 10) break
         items.push(tok)
@@ -412,7 +415,7 @@ export const sealScene: SceneDefinition<'10'> = {
         }
       }
 
-      // 2. Readable tokens from the user's 2027 note + year echoes diving straight into the cup
+      // 2. Tokens from the user's note and year echoes diving into the cup
       sky.save()
       sky.font = textFont(13.5, false)
       sky.textBaseline = 'middle'
@@ -683,7 +686,6 @@ export const sealScene: SceneDefinition<'10'> = {
     }
 
     function updateInputUi() {
-      const yr = story.year || '2026'
       const len = [...noteInput.value].length
       charCount.textContent = len + ' / 48'
       const has = sanitizeNote(noteInput.value).length > 0
@@ -692,7 +694,6 @@ export const sealScene: SceneDefinition<'10'> = {
     }
 
     function updatePeekUi() {
-      const nextYr = String(Number(story.year || 2026) + 1)
       const has = sealedNote.length > 0
       noteSummary.hidden = !(phase === 'sealed' && has)
       peekBtn.setAttribute('aria-expanded', String(peekOpen))
@@ -855,7 +856,6 @@ export const sealScene: SceneDefinition<'10'> = {
           phase = 'sealed'
           layout()
           syncDom()
-          const yr = story.year || '2026'
           $('#live').textContent =
             sealedNote.length > 0 ? `${yr} 与你留给明年的字条已一并封存` : `${yr} 已封存`
         }
@@ -891,7 +891,6 @@ export const sealScene: SceneDefinition<'10'> = {
         sealT = SEAL_DUR
         syncDom()
         compose()
-        const yr = story.year || '2026'
         $('#live').textContent = sealedNote.length > 0 ? `${yr} 与你留给明年的字条已一并封存` : `${yr} 已封存`
         return
       }
@@ -959,8 +958,6 @@ export const sealScene: SceneDefinition<'10'> = {
       ctx.strokeRect(48, 48, W - 96, H - 96)
 
       // Top bar
-      const yr = story.year || '2026'
-      const nextYr = String(Number(yr) + 1)
       ctx.textBaseline = 'middle'
       ctx.font = '500 19px "Archivo Expanded",sans-serif'
       ctx.fillStyle = '#5a606d'
@@ -1081,7 +1078,7 @@ export const sealScene: SceneDefinition<'10'> = {
       ctx.fillStyle = '#5a606d'
       ctx.fillText(story.posterQuote, W / 2, 1098)
 
-      // Opt-in 2027 note strip (default OFF for privacy-safe sharing)
+      // Opt-in note strip (default OFF for privacy-safe sharing)
       if (includeNoteCb.checked && sealedNote.length > 0) {
         const nw = 820,
           nh = 92,
@@ -1113,17 +1110,15 @@ export const sealScene: SceneDefinition<'10'> = {
     }
 
     function exportSealPng() {
-      const yr = story.year || '2026'
       const c = buildExportCanvas()
       scene.savePng(c.toDataURL('image/png'), `agent-capsule-${yr}-sealed-${story.id}.png`)
       showToast('已保存 1080×1440 封存卡')
     }
 
     function buildBackupPayload() {
-      const yr = Number(story.year) || 2026
       return {
         schema: 'agent-capsule-seal/v3',
-        year: yr,
+        year: Number(yr),
         sealedAt: sealedAtIso || new Date().toISOString(),
         recipient: story.name,
         span: story.range,
@@ -1134,7 +1129,6 @@ export const sealScene: SceneDefinition<'10'> = {
     }
 
     function backupJson() {
-      const yr = story.year || '2026'
       const payload = buildBackupPayload()
       const jsonStr = JSON.stringify(payload, null, 2)
       const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' })

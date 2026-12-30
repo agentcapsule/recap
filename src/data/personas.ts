@@ -1,4 +1,39 @@
 import type { Capsule } from '../model'
+import defaultSample from '../../examples/sample.json'
+import { hydrateCapsule } from './hydrator'
+import type { RecapReportV3 } from './recap-v3-types'
+
+// The stage-count preview changes only the sample's presentation, never the share/export payload.
+export function sampleReport(persona: 'azhou' | 'xiaoman', stages: string | null): RecapReportV3 {
+  const isAzhou = persona === 'azhou'
+  const report = hydrateCapsule(isAzhou ? PERSONA_AZHOU : defaultSample)
+  report.id = persona
+  const project = report.project
+  if (!project || project.stages.length !== 3) return report
+  const [first, middle, last] = project.stages
+  if (stages === '2') {
+    project.stages = [
+      { ...first, cta: '直接落印定稿' },
+      { ...last, code: '02' },
+    ]
+  } else if (stages === '4') {
+    project.stages = [
+      { ...first, cta: isAzhou ? '先拆解核心' : '先细调留白' },
+      {
+        code: '02',
+        label: isAzhou ? '拆解' : '细调',
+        period: isAzhou ? '05–06 月' : '07–08 月',
+        cta: isAzhou ? '推倒多余的两项' : '划掉多余的两项',
+        before: isAzhou ? '把重复逻辑拆成模块，\n先让核心流程' : '给每段雨声反复校准留白，\n顺手把',
+        em: isAzhou ? '单独跑通' : '字距收窄',
+        after: '。',
+      },
+      { ...middle, code: '03' },
+      { ...last, code: '04' },
+    ]
+  }
+  return report
+}
 
 export const PERSONA_AZHOU: Capsule = {
   version: 3,

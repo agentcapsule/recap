@@ -159,10 +159,9 @@ export const clockScene: SceneDefinition<'03'> = {
     const bird = createSampledFlight(scene, sky, () => height, mark)
 
     const story = scene.story
-    let peak = 0,
-      selected = 0,
-      ready = false,
-      busiestOpen = false
+    const peak = story.hours.indexOf(max(...story.hours))
+    let selected = peak,
+      ready = false
     const duration = 3.4,
       BIRD_END = 2.35
     let ratio = 1,
@@ -214,9 +213,7 @@ export const clockScene: SceneDefinition<'03'> = {
       peakLabelEl = $('#peak-label'),
       peakBtnEl = $('#peak-btn')
     const memBox = $('#memory-box'),
-      memNight = $('#mem-night'),
-      memBusiest = $('#mem-busiest')
-    const liveEl = $('#live')
+      memNight = $('#mem-night')
     const domCache = { read: -1, axis: -1, hint: -1, mem: -1 }
 
     function escapeHTML(str: string) {
@@ -244,11 +241,11 @@ export const clockScene: SceneDefinition<'03'> = {
           highlights: [ts],
         }
       }
-      if (h === peak && story.bands && story.bands.peak) {
+      if (h === peak) {
         return { key: 'peak', ...story.bands.peak }
       }
       if (h <= 4) {
-        if (story.night && story.night.days > 0 && story.night.latest) {
+        if (story.night.days > 0 && story.night.latest) {
           return {
             key: 'late',
             lines: story.night.latest.lines,
@@ -257,26 +254,18 @@ export const clockScene: SceneDefinition<'03'> = {
         }
         return { key: 'late-empty', lines: ['零点到凌晨五点之间，', '屏幕一直安安静静。'], highlights: [] }
       }
-      if (h <= 11 && story.bands && story.bands.morning) {
+      if (h <= 11) {
         return { key: 'morning', ...story.bands.morning }
       }
-      if (h <= 17 && story.bands && story.bands.afternoon) {
+      if (h <= 17) {
         return { key: 'afternoon', ...story.bands.afternoon }
       }
-      if (story.bands && story.bands.evening) {
-        return { key: 'evening', ...story.bands.evening }
-      }
-      return {
-        key: 'default',
-        lines: story.night && story.night.latest ? story.night.latest.lines : [],
-        highlights: [],
-      }
+      return { key: 'evening', ...story.bands.evening }
     }
 
     function renderHourMemory(h: number, animate = false) {
       const slot = slotContentForHour(h)
-      const wasBusiest = busiestOpen
-      if (slot.key === currentMemKey && !wasBusiest) return
+      if (slot.key === currentMemKey) return
       currentMemKey = slot.key
       const footHtml =
         h === peak && story.busiestDay
@@ -286,10 +275,6 @@ export const clockScene: SceneDefinition<'03'> = {
         slot.lines
           .map((l) => '<span class="line">' + formatHighlights(l, slot.highlights) + '</span>')
           .join('') + footHtml
-      if (wasBusiest) {
-        busiestOpen = false
-        syncMemoryToggleUI()
-      }
       measureMemoryGlyphs()
       if (animate && !scene.reducedMotion && time >= duration) {
         memSwapActive = true
@@ -299,7 +284,6 @@ export const clockScene: SceneDefinition<'03'> = {
     }
 
     function buildStoryDOM() {
-      peak = story.hours.indexOf(max(...story.hours))
       selected = peak
       handAngle = angleOf(selected)
       hoverHour = -1
@@ -308,61 +292,21 @@ export const clockScene: SceneDefinition<'03'> = {
       hintEl.classList.remove('settled')
       domCache.hint = -1
       titleEl.innerHTML = story.titleLines.map(escapeHTML).join('<br>')
-      if (story.busiestDay) {
-        memBusiest.innerHTML =
-          '<span class="b-head">' +
-          escapeHTML(story.busiestDay.header) +
-          '</span>' +
-          (story.busiestDay.lines || [])
-            .map((l) => '<span class="line">' + escapeHTML(l) + '</span>')
-            .join('')
-      } else {
-        memBusiest.innerHTML = ''
-      }
-      busiestOpen = false
-      syncMemoryToggleUI()
       renderHourMemory(selected, false)
       updateReadoutDOM(selected, true)
-    }
-
-    function syncMemoryToggleUI() {
-      memNight.hidden = false
-      memBusiest.hidden = true
     }
 
     const drawMemoryScramble = createDomScramble(sky, mark, 0.1)
 
     function measureMemoryGlyphs() {
-      const el = busiestOpen && story.busiestDay ? memBusiest : memNight
-      memGlyphs = measureDomGlyphs(el, $('#sheet'), ratio, (parent, size) => {
+      memGlyphs = measureDomGlyphs(memNight, $('#sheet'), ratio, (parent, size) => {
         const isNum = parent.classList.contains('em-num')
-        const isBold = parent.classList.contains('b-head')
-        const isLit = isNum || parent.classList.contains('em') || isBold
+        const isLit = isNum || parent.classList.contains('em')
         const font = isNum
           ? '500 ' + size + 'px "Archivo Expanded",sans-serif'
-          : (isBold ? '600 ' : '400 ') + size + 'px "Glow Sans SC Extended","PingFang SC",sans-serif'
+          : '400 ' + size + 'px "Glow Sans SC Extended","PingFang SC",sans-serif'
         return { font, color: isLit ? '#244fff' : '#181a20' }
       })
-    }
-
-    function setBusiestOpen(_open: boolean) {
-      return
-    }
-    function _unusedBusiestOpen(open: boolean) {
-      if (!story.busiestDay) return
-      busiestOpen = Boolean(open)
-      syncMemoryToggleUI()
-      measureMemoryGlyphs()
-      if (!scene.reducedMotion && time >= duration) {
-        memSwapActive = true
-        memSwapStart = idleClock
-        domCache.mem = -1
-        if (!recordMode) compose(time, idleClock, false)
-      } else {
-        memSwapActive = false
-        domCache.mem = -1
-      }
-      liveEl.textContent = busiestOpen ? '已切换至单日最多：' + story.busiestDay.header : '已返回当前时段记录'
     }
 
     function birdXY(f: number) {
@@ -1226,8 +1170,6 @@ export const clockScene: SceneDefinition<'03'> = {
       domCache.read = domCache.axis = domCache.hint = domCache.mem = -1
       selected = peak
       handAngle = angleOf(selected)
-      busiestOpen = false
-      syncMemoryToggleUI()
       renderHourMemory(selected, false)
       updateReadoutDOM(selected, true)
       if (scene.reducedMotion) {
@@ -1319,11 +1261,7 @@ export const clockScene: SceneDefinition<'03'> = {
       if (time < duration) finish()
       selectHour(peak)
     })
-    /* toggleBtn removed */
     scene.on(replayBtn, 'click', play)
-    scene.on(window, 'keydown', (e) => {
-      if (e.key === 'Escape' && busiestOpen) setBusiestOpen(false)
-    })
     scene.on(window, 'hashchange', () => {
       if (!ready) return
       buildStoryDOM()

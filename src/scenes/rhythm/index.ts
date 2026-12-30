@@ -63,25 +63,10 @@ export const rhythmScene: SceneDefinition<'02'> = {
       return el
     })
     const data = scene.story
-    {
-      const stSpans = scene.root.querySelectorAll<HTMLElement>('section strong')
-      if (stSpans[0]) stSpans[0].textContent = String(data.sessions)
-      const streakVal = typeof data.streak === 'number' ? data.streak : data.streak?.days
-      if (stSpans[1]) {
-        if (streakVal && streakVal > 0) {
-          stSpans[1].textContent = String(streakVal)
-        } else if (stSpans[1].parentElement) {
-          stSpans[1].parentElement.style.display = 'none'
-        }
-      }
-      if (Array.isArray(data.noteLines) && data.noteLines.length) {
-        lines.forEach((sp, idx) => {
-          const svg = sp.querySelector('i')
-          sp.textContent = data.noteLines[idx] || ''
-          if (svg && idx === 0) sp.appendChild(svg)
-        })
-      }
-    }
+    $('#sessions').textContent = String(data.sessions)
+    if (data.streak && data.streak > 0) $('#streak-days').textContent = String(data.streak)
+    else $('#streak').style.display = 'none'
+    lines.forEach((line, index) => line.prepend(data.noteLines[index] ?? ''))
     // Rasterise an articulated bird at a character cell per sample, then print the
     // actual ASCII marks. The near and far wings project at different angles.
 
@@ -338,6 +323,7 @@ export const rhythmScene: SceneDefinition<'02'> = {
     data.monthDays.forEach((d, m) => {
       for (let r = 0; r < d; r++) targets.push({ r, m })
     })
+    // Preserve the hand-positioned 126-dot layout for any report with this count.
     if (data.activeDays === 126 && targets.length === 126) {
       rows.forEach((row, j) =>
         [...row.replaceAll(' ', '..')].forEach((c, i) => {
@@ -731,7 +717,7 @@ export const rhythmScene: SceneDefinition<'02'> = {
         type.fill()
         type.font = '500 12px Menlo,Consolas,monospace'
         for (let m = 0; m < 12; m++) {
-          const unobs = Array.isArray(data.unobservedMonths) && data.unobservedMonths[m]
+          const unobs = data.unobservedMonths[m]
           const a = axis * ease(7.14 + (1.32 * m) / 11, 7.66 + (1.32 * m) / 11, t) * (unobs ? 0.34 : 1),
             on = m === month ? lit : 0
           if (on) {

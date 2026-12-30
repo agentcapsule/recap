@@ -23,7 +23,6 @@ export type SceneRegistry = { [Id in SceneId]: SceneDefinition<Id> };
 type SceneEventMap = WindowEventMap & DocumentEventMap & HTMLElementEventMap;
 export interface SceneContext<Id extends SceneId> {
   readonly story: NonNullable<SceneStories[Id]>;
-  readonly personaId: string;
   readonly root: HTMLElement;
   readonly width: number;
   readonly height: number;

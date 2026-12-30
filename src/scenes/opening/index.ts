@@ -42,9 +42,11 @@ export const openingScene: SceneDefinition<'01'> = {
     const skipBtn = $('#skip-btn')
     const openedActions = $('#opened-actions')
     const enterBtn = $('#enter-btn')
-    const enterLabel = $('#enter-label')
     const resealBtn = $('#reseal-btn')
     const readingEl = $('#reading')
+    $('main').setAttribute('aria-label', `01 · ${story.year} 年度胶囊`)
+    capsuleHit.setAttribute('aria-label', `打开 ${story.year} 年度胶囊`)
+    $('#enter-label').textContent = `进入 ${story.year} · ${story.activeDays} 天`
 
     const paperColor = '#fafaf6',
       inkColor = '#181a20',
@@ -530,7 +532,7 @@ export const openingScene: SceneDefinition<'01'> = {
       const btnH = 48
       openBtnY = min(height - btnH - 42, height - 98 + 14 * c)
       gatherNoteY = openBtnY - noteH - (28 - 8 * c)
-      // Tools line sits neatly above gatherNote if multi-tool story (azhou)
+      // Tools line sits neatly above gatherNote for multi-tool reports.
       const reserveTools = story.tools.length ? 24 : 0
       const capAvailTop = subY + 26
       const capAvailBottom = gatherNoteY - reserveTools - 20
@@ -596,7 +598,6 @@ export const openingScene: SceneDefinition<'01'> = {
       birdScale = clamp((skyBot - skyTop) / 278, 0.58, 0.82)
 
       openedActions.style.top = round(actionsY) + 'px'
-      enterLabel.textContent = '进入 ' + story.year + ' · ' + story.activeDays + ' 天'
 
       // Build typography glyph objects
       sealedHeadObj = label([story.sealedTitle], headY, headSize, headStep, true, '', 28, 0.025)
@@ -682,7 +683,7 @@ export const openingScene: SceneDefinition<'01'> = {
       mouthY: number,
       behindFront: boolean,
     ) {
-      // Draw subtle multi-tool source labels for azhou on the front pass
+      // Draw multi-tool source labels on the front pass.
       if (!behindFront && story.tools.length && phase === 'sealed') {
         const toolsA = ease(0.12, 0.6, t) * (t >= PACK_END ? clamp(1 - (t - PACK_END) / 0.4) : 1)
         if (toolsA > 0.01) {

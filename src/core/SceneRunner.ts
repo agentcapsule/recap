@@ -90,7 +90,6 @@ export class SceneRunner<Id extends SceneId = SceneId> {
     const { signal } = this.events;
     return {
       story,
-      personaId: hooks.report.id,
       root: host,
       signal,
       get reducedMotion() { return self.reducedMotion; },

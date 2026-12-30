@@ -67,7 +67,6 @@
 }
 .scene-host[data-sid='03'] [hidden],
 .scene-host[data-sid='03'] #mem-night[hidden],
-.scene-host[data-sid='03'] #mem-busiest[hidden],
 .scene-host[data-sid='03'] #peak-btn[hidden] {
   display: none !important;
 }
@@ -317,22 +316,6 @@
   letter-spacing: -0.01em;
   color: var(--blue);
   padding: 0 2px;
-}
-.scene-host[data-sid='03'] #memory-box .b-head {
-  display: block;
-  color: var(--blue);
-  margin-bottom: 2px;
-  font-weight: 600;
-  font-size: 0.94em;
-  letter-spacing: 0.015em;
-  white-space: nowrap;
-}
-.scene-host[data-sid='03'] #live {
-  position: absolute;
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
 }
 @media (prefers-reduced-motion: reduce) {
   .scene-host[data-sid='03'] *,

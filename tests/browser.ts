@@ -272,12 +272,14 @@ try {
     },
   }
 
-  await page.goto(base + encode(additiveCapsule))
+  // Preview parameters must not insert sample steps into a real two-stage report.
+  await page.goto(base + '?stages=4' + encode(additiveCapsule))
   await page.locator('.scene-host[data-sid="01"]').waitFor()
   await page.waitForTimeout(240)
   const addState = await page.evaluate(() => (window as any).__recapQA.getState())
   assert.deepEqual(addState.sceneIds, ['01', '04', '06', '09', '10'])
   assert.equal(await page.title(), '2027 年度胶囊')
+  assert.match(await page.locator('.scene-host[data-sid="01"] main').getAttribute('aria-label') ?? '', /2027/)
 
   // Scene 04 hides #memory when revisit is omitted
   await page.evaluate(() => (window as any).__recapQA.goTo('04', { instant: true }))
@@ -313,6 +315,10 @@ try {
   const pngLong = await readDownloadedPngDimensions(dlLong)
   assert.equal(pngLong.width, 1080)
   assert.ok(pngLong.height > 2000, `12-paragraph long letter PNG should grow > 2000px, got ${pngLong.height}`)
+
+  await page.goto(base + '?persona=azhou&stages=4#06')
+  await page.locator('.scene-host[data-sid="06"] #step-cta').click()
+  assert.equal(await page.locator('#count-denom').textContent(), '/04')
 
   // 3. Responsive check across compact phone (320×568) & desktop (1320×900) on ?persona=azhou
   for (const [width, height] of [[320, 568], [1320, 900]]) {

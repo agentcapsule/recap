@@ -37,8 +37,15 @@ export const portraitScene: SceneDefinition<'08'> = {
       secStatus = $('#sec-status'),
       evidenceText = $('#evidence-text')
     const statusText = $('#status-text')
-    const shareBtn = null,
-      exportBtn = $('#export-btn')
+    const exportBtn = $('#export-btn')
+    const address = `capsule://${story.year}/${story.slug}`
+    const daysLabel = story.days > 0 ? `${story.year} · ${story.days} 天` : `${story.year} 年度档案`
+    browser.setAttribute('aria-label', `${story.year} 年度档案浏览器`)
+    metaDaysEl.textContent = daysLabel
+    statusText.textContent = `Done · ${story.span}`
+    heroLine1.textContent = story.titleLines[0]
+    heroLine2.textContent = story.titleLines[1]
+    heroSub.textContent = story.subtitle
     const tickTL = $('#tick-tl'),
       tickTR = $('#tick-tr'),
       tickBL = $('#tick-bl'),
@@ -153,11 +160,7 @@ export const portraitScene: SceneDefinition<'08'> = {
 
     function syncDynamicText(triggerScramble = false) {
       const cur = items[activeIdx] || items[0]
-      const yr = story.year || '2026'
-      addrUrl.textContent =
-        mode === 'share' ? `capsule://${yr}/${story.slug}` : `capsule://${yr}/${story.slug}#${cur.hash}`
-      metaDaysEl.textContent = story.days > 0 ? `${yr} · ${story.days} 天` : `${yr} 年度档案`
-      statusText.textContent = `Done · ${story.span}`
+      addrUrl.textContent = mode === 'share' ? address : `${address}#${cur.hash}`
       secLabel.textContent = cur.sec
       secStatus.textContent = `${activeIdx + 1}/${items.length} · 200 OK`
       browserWrap.classList.toggle('is-share', mode === 'share')
@@ -487,7 +490,6 @@ export const portraitScene: SceneDefinition<'08'> = {
         ctx.fillText(g, qx + 28, qy + 29)
       })
       // Address bar
-      const yr = story.year || '2026'
       const ax = bx + 222,
         ay = ty + 16,
         aw = bw - 222 - 92,
@@ -499,7 +501,7 @@ export const portraitScene: SceneDefinition<'08'> = {
       ctx.textAlign = 'left'
       ctx.fillStyle = '#181a20'
       ctx.font = '400 25px Menlo,monospace'
-      ctx.fillText(`capsule://${yr}/${story.slug}`, ax + 58, ay + 29)
+      ctx.fillText(address, ax + 58, ay + 29)
       // Throbber box
       const tx = bx + bw - 76,
         tqy = ty + 16
@@ -524,7 +526,7 @@ export const portraitScene: SceneDefinition<'08'> = {
       ctx.textAlign = 'center'
       ctx.fillStyle = '#5a606d'
       ctx.font = '500 21px "Archivo Expanded",sans-serif'
-      ctx.fillText(story.days > 0 ? `${yr} · ${story.days} 天` : `${yr} 年度档案`, bx + bw / 2, vy + 2)
+      ctx.fillText(daysLabel, bx + bw / 2, vy + 2)
 
       ctx.textAlign = 'left'
       ctx.fillStyle = '#181a20'
@@ -588,7 +590,7 @@ export const portraitScene: SceneDefinition<'08'> = {
       ctx.fillText('AGENT CAPSULE', bx + bw - 48, sy + 32)
 
       // Download PNG
-      scene.savePng(ctx.canvas.toDataURL('image/png'), `agent-capsule-${yr}-${story.slug}.png`)
+      scene.savePng(ctx.canvas.toDataURL('image/png'), `agent-capsule-${story.year}-${story.slug}.png`)
     }
 
     function play() {
@@ -626,7 +628,6 @@ export const portraitScene: SceneDefinition<'08'> = {
       }
     })
     scene.on(replayBtn, 'click', play)
-    /* shareBtn removed; exportBtn saves directly */
     scene.on(exportBtn, 'click', exportSharePng)
 
     scene.on(window, 'hashchange', () => {
