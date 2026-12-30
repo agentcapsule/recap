@@ -3,7 +3,7 @@ import { BirdActor } from './BirdActor';
 import { clamp, ease, easeIO, easeOutCubic } from './AsciiEffects';
 import { SceneRunner, type LiveBirdSnapshot } from './SceneRunner';
 import type { SceneRegistry, SurfaceMode } from './SceneTypes';
-import { computeMetrics, type StageMetrics } from './Viewport';
+import { computeMetrics, DESKTOP_MIN_H, type StageMetrics } from './Viewport';
 import { exportPngDataUrl } from './ShareExporter';
 import { ShareStudio } from './ShareStudio';
 import type { RecapReportV3 } from '../data/schema';
@@ -412,11 +412,26 @@ export class Director {
     this.metrics = m;
     this.bird.setLogicalH(m.logicalH);
     // Reserve the upper edge for the shared header and the lower edge for the swipe cue.
-    const topBuf = m.stackH < 680 ? 10 : 18;
-    const bottomBuf = m.isPortrait ? Math.max(m.safeBottomPx, 8) + 34 : 32;
-    this.stackEl.style.setProperty('--header-top', `${m.isPortrait ? Math.max(m.safeTopPx + 6, topBuf) : topBuf}px`);
-    this.sceneLayer.style.setProperty('--cover-top', `${m.isPortrait ? Math.max(m.safeTopPx, 10) : 6}px`);
-    this.sceneLayer.style.setProperty('--safe-bottom-pad', `${bottomBuf}px`);
+    if (m.isPortrait) {
+      const topBuf = m.stackH < 680 ? 10 : 18;
+      const bottomBuf = Math.max(m.safeBottomPx, 8) + 34;
+      this.stackEl.style.removeProperty('--stage-fit');
+      this.stackEl.style.setProperty('--header-top', `${Math.max(m.safeTopPx + 6, topBuf)}px`);
+      this.sceneLayer.style.setProperty('--cover-top', `${Math.max(m.safeTopPx, 10)}px`);
+      this.sceneLayer.style.setProperty('--safe-bottom-pad', `${bottomBuf}px`);
+    } else {
+      const scale = Math.min(1, m.fit);
+      // Tighten header inset cleanly as desktop height compresses toward DESKTOP_MIN_H,
+      // then scale all chrome proportionally alongside the stage once below DESKTOP_MIN_H.
+      const baseTop = Math.round(10 + 8 * clamp((m.logicalH - DESKTOP_MIN_H) / 84));
+      const topBuf = Math.max(4, Math.round(baseTop * scale));
+      const coverTop = Math.max(3, Math.round(6 * scale));
+      const bottomBuf = Math.max(13, Math.round(32 * scale));
+      this.stackEl.style.setProperty('--stage-fit', scale.toFixed(4));
+      this.stackEl.style.setProperty('--header-top', `${topBuf}px`);
+      this.sceneLayer.style.setProperty('--cover-top', `${coverTop}px`);
+      this.sceneLayer.style.setProperty('--safe-bottom-pad', `${bottomBuf}px`);
+    }
   }
 
   private createSceneRunner(idx: number): SceneRunner {

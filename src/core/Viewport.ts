@@ -1,7 +1,7 @@
 export interface StageMetrics {
   /** Logical canvas width is always 390 for pixel-consistent composition across phones. */
   logicalW: number;
-  /** Fluid logical canvas height: 580..960 on phones, 844 on desktop. */
+  /** Fluid logical canvas height: 580..960 on phones, 736..880 on desktop before uniform scaling. */
   logicalH: number;
   /** Viewport CSS pixel width of the stack area (excluding dock). */
   stackW: number;
@@ -36,6 +36,11 @@ export interface StageMetrics {
 }
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+
+/** Desktop keeps width locked at 390px while compressing height down to DESKTOP_MIN_H before scaling. */
+export const DESKTOP_STAGE_W = 390;
+export const DESKTOP_MIN_H = 736;
+export const DESKTOP_MAX_H = 880;
 
 function readSafeInsets(): { top: number; bottom: number; left: number; right: number } {
   const probe = document.getElementById('safe-probe');
@@ -97,10 +102,17 @@ export function computeMetrics(
   } else {
     const availH = Math.max(300, vh - 24);
     const availW = Math.max(240, vw - 24);
-    fit = Math.max(0.25, Math.min(availW / 390, availH / 844));
-    stackW = Math.round(390 * fit);
-    stackH = Math.round(844 * fit);
-    logicalH = 844;
+    const widthFit = Math.min(1, availW / DESKTOP_STAGE_W);
+    const heightAtWidthFit = availH / widthFit;
+    if (heightAtWidthFit >= DESKTOP_MIN_H) {
+      fit = Math.max(0.25, widthFit);
+      logicalH = Math.min(DESKTOP_MAX_H, Math.round(heightAtWidthFit));
+    } else {
+      logicalH = DESKTOP_MIN_H;
+      fit = Math.max(0.25, Math.min(widthFit, availH / DESKTOP_MIN_H));
+    }
+    stackW = Math.round(DESKTOP_STAGE_W * fit);
+    stackH = Math.round(logicalH * fit);
 
     stageEl.style.width = `${stackW}px`;
     stageEl.style.height = `${stackH}px`;

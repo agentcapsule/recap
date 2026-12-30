@@ -535,7 +535,63 @@ try {
     const scene = await page.locator('.scene-host[data-sid="06"]').boundingBox()
     assert.ok(header && scene && header.y + header.height <= scene.y, `header clears scene at ${width}×${height}`)
     assert.ok(brand && edition && brand.x + brand.width < edition.x, `header text fits at ${width}×${height}`)
+    await page.locator('#swipe-cue').click({ trial: true })
+    await page.locator('#share-entry').click({ trial: true })
   }
+
+  // 3b. Desktop height compression: keep width locked at 390px down to 736px stage height, then scale uniformly
+  await page.setViewportSize({ width: 1320, height: 900 })
+  await page.evaluate(() => (window as any).__recapQA.goTo('03', { instant: true }))
+  await page.locator('.scene-host[data-sid="03"]').waitFor()
+  await page.waitForTimeout(200)
+  const measureDesktop = () =>
+    page.evaluate(() => {
+      const m = (window as any).__recapQA.getState().metrics
+      const main = document.querySelector<HTMLElement>('.scene-host[data-sid="03"] main')!
+      const header = document.getElementById('report-header')!.getBoundingClientRect()
+      const scene = document.querySelector<HTMLElement>('.scene-host[data-sid="03"]')!.getBoundingClientRect()
+      return {
+        stackW: m.stackW,
+        stackH: m.stackH,
+        fit: m.fit,
+        logicalH: m.logicalH,
+        mainW: Math.round(main.getBoundingClientRect().width),
+        headerClear: header.bottom <= scene.top + 1,
+      }
+    })
+  const d900 = await measureDesktop()
+  assert.equal(d900.stackW, 390)
+  assert.equal(d900.stackH, 876)
+  assert.equal(d900.fit, 1)
+  assert.ok(Math.abs(d900.mainW - 390) <= 1, `expected full 390px main at 900px, got ${d900.mainW}`)
+  assert.ok(d900.headerClear)
+
+  await page.setViewportSize({ width: 1320, height: 800 })
+  await page.waitForTimeout(160)
+  const d800 = await measureDesktop()
+  assert.equal(d800.stackW, 390, 'width stays 390px while compressing height above floor')
+  assert.equal(d800.stackH, 776)
+  assert.equal(d800.fit, 1)
+  assert.ok(Math.abs(d800.mainW - 390) <= 1, `expected full 390px main at 800px, got ${d800.mainW}`)
+  assert.ok(d800.headerClear)
+
+  await page.setViewportSize({ width: 1320, height: 760 })
+  await page.waitForTimeout(160)
+  const d760 = await measureDesktop()
+  assert.equal(d760.stackW, 390, 'width stays 390px at locked floor (736px stage height)')
+  assert.equal(d760.stackH, 736)
+  assert.equal(d760.fit, 1)
+  assert.ok(Math.abs(d760.mainW - 390) <= 1, `expected full 390px main at locked floor, got ${d760.mainW}`)
+  assert.ok(d760.headerClear)
+
+  await page.setViewportSize({ width: 1320, height: 600 })
+  await page.waitForTimeout(160)
+  const d600 = await measureDesktop()
+  assert.ok(d600.stackW < 390, `below locked floor width scales down, got ${d600.stackW}`)
+  assert.equal(d600.stackH, 576)
+  assert.equal(d600.logicalH, 736)
+  assert.ok(Math.abs(d600.mainW - d600.stackW) <= 1, `main stays flush with scaled stage (${d600.mainW} vs ${d600.stackW})`)
+  assert.ok(d600.headerClear)
 
   // 4. Exercise real cross-dissolves and remount the letter after leaving it.
   await page.setViewportSize({ width: 390, height: 844 })

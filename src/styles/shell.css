@@ -77,6 +77,20 @@ body {
   .report-brand { font-size: max(8px, 2.5vh); gap: 1vh; }
 }
 
+/* Scale desktop frame chrome uniformly once window height drops below the locked floor. */
+#stage.is-desktop #viewport-stack {
+  --mark-size: max(10px, calc(20px * var(--stage-fit, 1)));
+}
+
+#stage.is-desktop #report-header {
+  font-size: max(7px, calc(12px * var(--stage-fit, 1)));
+}
+
+#stage.is-desktop .report-brand {
+  font-size: max(8px, calc(14px * var(--stage-fit, 1)));
+  gap: max(3px, calc(8px * var(--stage-fit, 1)));
+}
+
 #scene-layer {
   position: absolute;
   inset: 0;
@@ -152,7 +166,16 @@ body {
 }
 
 #stage.is-desktop #swipe-cue {
-  bottom: 10px;
+  bottom: max(2px, calc(8px * var(--stage-fit, 1)));
+  min-height: max(14px, calc(32px * var(--stage-fit, 1)));
+  padding: max(1px, calc(3px * var(--stage-fit, 1))) max(6px, calc(12px * var(--stage-fit, 1)));
+  gap: max(1px, calc(2px * var(--stage-fit, 1)));
+  font-size: max(6.5px, calc(10.5px * var(--stage-fit, 1)));
+}
+
+#stage.is-desktop .swipe-cue-ico {
+  width: max(9px, calc(16px * var(--stage-fit, 1)));
+  height: max(9px, calc(16px * var(--stage-fit, 1)));
 }
 
 #stage[data-surface="dark"] #swipe-cue {
@@ -194,7 +217,20 @@ body {
 }
 
 #stage.is-desktop #share-entry {
-  bottom: 10px;
+  bottom: max(2px, calc(8px * var(--stage-fit, 1)));
+  right: calc(14px * var(--stage-fit, 1));
+  min-height: max(24px, calc(36px * var(--stage-fit, 1)));
+}
+
+/* On short landscape screens the stage can narrow to 159px. */
+@media (max-height: 476px) {
+  #stage.is-desktop #share-entry {
+    width: 40px;
+    justify-content: center;
+  }
+  #stage.is-desktop .share-entry-txt {
+    display: none;
+  }
 }
 
 #share-entry:hover,
