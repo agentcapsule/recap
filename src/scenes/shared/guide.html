@@ -1,0 +1,32 @@
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="drawer-head">
+    <h2 id="guide-title">如何生成你的年度胶囊</h2>
+    <button type="button" class="close-btn" aria-label="关闭说明" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="guide-body" data-scrollable>
+    <ol>
+      <li>
+        在支持 Skill 的 AI Agent 中开启新会话，发送以下指令：
+        <div class="guide-command">
+          <p id="agent-command">请帮我安装 GitHub 仓库 agentcapsule/recap 中的 capsule-recap 技能（可执行 npx skills add agentcapsule/recap --skill capsule-recap -g；如本机未安装 Node.js 22.13 或更高版本，请先引导我安装）。安装完成后，按技能说明引导我生成 2026 年度胶囊。</p>
+          <button type="button" id="copy-command">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect width="14" height="14" x="8" y="8" rx="2"/>
+              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+            </svg>
+            <span role="status">复制指令</span>
+          </button>
+        </div>
+      </li>
+      <li>跟随 Agent 引导，选择你希望回顾的聊天记录。</li>
+      <li>稍等片刻，你将收到一条专属链接。点击它，打开属于你的 2026 年度胶囊。</li>
+    </ol>
+    <p class="guide-privacy">请妥善保管你的专属链接，任何获得链接的人都可以阅读你的年度报告。</p>
+    <a href="https://github.com/agentcapsule/recap#%E5%B9%B4%E5%BA%A6%E8%83%B6%E5%9B%8A--agent-capsule-recap" target="_blank" rel="noopener noreferrer">
+      查看详情
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7"/></svg>
+    </a>
+  </div>
+</dialog>

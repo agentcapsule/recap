@@ -1,5 +1,6 @@
 import './styles/tokens.css';
 import './styles/shell.css';
+import './styles/guide.css';
 
 import { Director } from './core/Director';
 import { loadReport, resolveSceneIds } from './data/adapter';
@@ -8,12 +9,14 @@ import { SCENES } from './scenes';
 
 let activeDirector: Director | null = null;
 
-function mountApp(report: RecapReportV3, skipped: Set<string>): void {
+function mountApp(report: RecapReportV3, skipped: Set<string>, sourceLabel = 'import'): void {
   activeDirector?.destroy();
-  const sceneIds = resolveSceneIds(report, skipped);
+  const home = sourceLabel === 'home';
   activeDirector = new Director({
     report,
-    sceneIds,
+    home,
+    sample: sourceLabel.startsWith('persona:'),
+    sceneIds: home ? ['01'] : resolveSceneIds(report, skipped),
     scenes: SCENES,
     onSwitchPersona: () => {
       const next = report.id === 'azhou' ? 'xiaoman' : 'azhou';
@@ -23,19 +26,17 @@ function mountApp(report: RecapReportV3, skipped: Set<string>): void {
       window.location.href = url.toString();
     },
     onImportReport: imported => {
+      if (home) history.pushState(null, '', '#import');
       mountApp(imported, new Set());
     },
   });
   void activeDirector.boot();
 }
 
-void (async () => {
-  const { report, skipped } = await loadReport();
-  mountApp(report, skipped);
-})();
+async function openLocation(): Promise<void> {
+  const { report, skipped, sourceLabel } = await loadReport();
+  mountApp(report, skipped, sourceLabel);
+}
 
-window.addEventListener('hashchange', () => {
-  if (window.location.hash.startsWith('#v3:')) {
-    void loadReport().then(({ report, skipped }) => mountApp(report, skipped));
-  }
-});
+void openLocation();
+window.addEventListener('hashchange', openLocation);

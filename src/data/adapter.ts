@@ -56,9 +56,15 @@ export async function loadReport(): Promise<{ report: RecapReportV3; skipped: Se
     }
   }
 
-  const isAzhou = params.get('persona') === 'azhou' || hash === '#azhou' || hash.includes('azhou')
+  const isAzhou = params.get('persona') === 'azhou' || hash === '#azhou'
   const persona = isAzhou ? 'azhou' : 'xiaoman'
-  return { report: sampleReport(persona, params.get('stages')), skipped, sourceLabel: `persona:${persona}` }
+  const preview = /^#(0[1-9]|10|azhou|xiaoman)$/.test(hash) ||
+    ['persona', 'skip', 'stages', 'state', 'open'].some(key => params.has(key))
+  return {
+    report: sampleReport(persona, params.get('stages')),
+    skipped,
+    sourceLabel: preview ? `persona:${persona}` : 'home',
+  }
 }
 
 export function getSceneLabel(id: SceneId, report: RecapReportV3): string {

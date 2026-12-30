@@ -11,6 +11,8 @@ import { encodeV3ShareUrl, getSceneLabel, parseImportedJson, type SceneId } from
 
 export interface DirectorOptions {
   report: RecapReportV3;
+  home: boolean;
+  sample: boolean;
   sceneIds: SceneId[];
   scenes: SceneRegistry;
   onSwitchPersona: () => void;
@@ -54,6 +56,7 @@ export class Director {
   private metaTheme: HTMLMetaElement | null;
 
   readonly bird = new BirdActor();
+  private readonly home: boolean;
   private report: RecapReportV3;
   private sceneIds: SceneId[];
   private scenes: SceneRegistry;
@@ -87,6 +90,7 @@ export class Director {
   private running = false;
 
   constructor(opts: DirectorOptions) {
+    this.home = opts.home;
     this.report = opts.report;
     this.sceneIds = opts.sceneIds;
     this.scenes = opts.scenes;
@@ -100,6 +104,7 @@ export class Director {
     };
 
     this.stageEl = get('#stage');
+    this.stageEl.toggleAttribute('data-sample', opts.sample);
     get('#report-edition').textContent = `${this.report.year} CAPSULE`;
     this.stackEl = get('#viewport-stack');
     this.sceneLayer = get('#scene-layer');
@@ -116,6 +121,7 @@ export class Director {
     this.liveEl = get('#live');
     this.metaTheme = document.querySelector('meta[name="theme-color"]');
     this.shareStudio = new ShareStudio({
+      signal: this.hostAbort.signal,
       getReport: () => this.report,
       getSceneIds: () => this.sceneIds,
       getScenes: () => this.scenes,
@@ -126,7 +132,9 @@ export class Director {
     });
 
     this.bindHostEvents();
-    this.rebuildNav();
+    this.bindViewportEvents();
+    if (this.home) this.syncDock();
+    else this.rebuildNav();
   }
 
   async boot(): Promise<void> {
@@ -137,6 +145,7 @@ export class Director {
       new Promise<void>(r => setTimeout(r, 1500)),
     ]);
     await Promise.all([atlasPromise, fontsPromise]);
+    if (this.hostAbort.signal.aborted) return;
 
     document.title = `${this.report.year} 年度胶囊`;
     const rawHash = window.location.hash || '';
@@ -144,6 +153,7 @@ export class Director {
     const initHash = isPayloadHash ? '' : rawHash.replace('#', '');
     const startIdx = Math.max(0, this.sceneIds.findIndex(id => id === initHash));
     this.mountSceneAt(startIdx);
+    if (this.home) return;
     this.exposeQA();
     this.startLoop();
   }
@@ -181,16 +191,19 @@ export class Director {
       if (!f) return;
       try {
         const text = await f.text();
+        if (signal.aborted) return;
         const parsed = parseImportedJson(text);
         this.closeDrawer();
         this.onImportReport(parsed);
         this.toast(`已导入 ${parsed.recipient} 的年度胶囊`);
-      } catch (err) {
-        this.toast(`导入失败：${(err as Error).message}`);
+      } catch {
+        this.toast('导入失败，请选择有效的年度胶囊 JSON');
       } finally {
         fileInput.value = '';
       }
     }, { signal });
+
+    if (this.home) return;
 
     document.getElementById('btn-export-json')?.addEventListener('click', () => {
       const payload = this.report.raw;
@@ -218,7 +231,7 @@ export class Director {
     }, { signal });
 
     // Vertical touch swipe navigation (block drag/input/scrollable containers so long letter scrolls cleanly)
-    const SWIPE_BLOCK_SEL = '[data-scrollable], [data-sid="01"] #capsule-hit, #chart, #composer, input, textarea, select';
+    const SWIPE_BLOCK_SEL = 'dialog, [data-scrollable], [data-sid="01"] #capsule-hit, #chart, #composer, input, textarea, select';
     this.stackEl.addEventListener('pointerdown', e => {
       if (!e.isPrimary) return;
       const target = e.target as HTMLElement | null;
@@ -305,7 +318,10 @@ export class Director {
         }
       }
     }, { signal });
+  }
 
+  private bindViewportEvents(): void {
+    const { signal } = this.hostAbort;
     window.addEventListener('resize', () => this.handleResize(), { signal });
     window.addEventListener('orientationchange', () => setTimeout(() => this.handleResize(), 120), { signal });
     document.addEventListener('focusin', () => {
@@ -386,7 +402,7 @@ export class Director {
       if (i === this.currentIdx) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
-    this.stageEl.dataset.scene = id;
+    this.stageEl.dataset.scene = this.home ? 'home' : id;
     this.syncSwipeCue();
   }
 
@@ -449,8 +465,15 @@ export class Director {
       },
     });
 
-    this.liveEl.textContent = `${id} ${getSceneLabel(id, this.report)}`;
+    this.liveEl.textContent = this.home ? '' : `${id} ${getSceneLabel(id, this.report)}`;
     return runner;
+  }
+
+  private syncChapterHash(id: SceneId): void {
+    // A local import must never reload as a sample or put private data in the URL.
+    const hash = window.location.hash;
+    if (this.home || hash === '#import' || hash.startsWith('#v3:')) return;
+    try { history.replaceState(null, '', `#${id}`); } catch { /* ignore */ }
   }
 
   private mountSceneAt(idx: number): void {
@@ -464,12 +487,7 @@ export class Director {
     this.visited.add(idx);
     this.syncDock();
     try { window.scrollTo(0, 0); } catch { /* ignore */ }
-    try {
-      const h = window.location.hash || '';
-      if (!h.startsWith('#v3:')) {
-        history.replaceState(null, '', `#${id}`);
-      }
-    } catch { /* ignore */ }
+    this.syncChapterHash(id);
 
     this.activeRunner = this.createSceneRunner(idx);
   }
@@ -534,12 +552,7 @@ export class Director {
     this.currentScenePhase = this.scenes[toId]?.initialPhase || '';
     this.visited.add(idx);
     this.syncDock();
-    try {
-      const h = window.location.hash || '';
-      if (!h.startsWith('#v3:')) {
-        history.replaceState(null, '', `#${toId}`);
-      }
-    } catch { /* ignore */ }
+    this.syncChapterHash(toId);
 
     this.activeTransition = {
       targetIdx: idx,
@@ -838,6 +851,12 @@ export class Director {
   destroy(): void {
     this.running = false;
     this.hostAbort.abort();
+    this.drawerEl.hidden = true;
+    this.chapterListEl.replaceChildren();
+    this.shareStudio.close();
+    this.fxCtx.clearRect(0, 0, 390, 960);
+    this.birdCtx.clearRect(0, 0, 390, 960);
+    delete (window as { __recapQA?: unknown }).__recapQA;
     cancelAnimationFrame(this.raf);
     this.clearAutoplayTimers();
     this.activeRunner?.unmount();

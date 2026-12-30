@@ -21,6 +21,7 @@ import {
 } from '../shared/capsule'
 import html from './template.html?raw'
 import css from './style.css?raw'
+import { mountHome } from './home'
 
 type OpeningPhase = 'cover' | 'gathering' | 'sealed' | 'opening' | 'opened' | 'exiting'
 
@@ -77,7 +78,9 @@ export const openingScene: SceneDefinition<'01'> = {
     const enterBtn = $('#enter-btn')
     const resealBtn = $('#reseal-btn')
     const readingEl = $('#reading')
-    $('main').setAttribute('aria-label', `01 · ${story.year} 年度胶囊`)
+    const home = !scene.staticCapture && !!scene.root.closest('[data-scene="home"]')
+    if (home) mountHome(scene)
+    $('main').setAttribute('aria-label', home ? '年度胶囊首页' : `01 · ${story.year} 年度胶囊`)
     $('#enter-label').textContent = `进入 ${story.year} · ${story.activeDays} 天`
 
     const paperColor = '#fafaf6',
@@ -198,6 +201,10 @@ export const openingScene: SceneDefinition<'01'> = {
     let fragItems: FragItem[] = []
     const isTimeToken = (s: string) => /^\d{2}[.:]\d{2}$/.test(String(s || ''))
 
+    const fragments = home
+      ? ['01.01', '夏天', '灵感', '后来呢', '08.27', '再试试', '03:41', '冬天', '谢谢', '12.31']
+      : story.fragments
+
     function layoutFragments(cx: number, cy: number, sc: number, availTop: number, availBottom: number) {
       const spanH = max(120, availBottom - availTop)
       const minY = availTop + 22,
@@ -215,7 +222,7 @@ export const openingScene: SceneDefinition<'01'> = {
         [122, 72, 26, 16],
       ]
       const spread = clamp(sc, 0.84, 1.02)
-      const count = min(slots.length, story.fragments.length || 10)
+      const count = min(slots.length, fragments.length || 10)
       fragItems = Array.from({ length: count }, (_, i) => {
         const [dx, dy, ox, oy] = slots[i]
         return {
@@ -326,10 +333,9 @@ export const openingScene: SceneDefinition<'01'> = {
           }
         }
 
-        const frags = story.fragments
         for (let i = 0; i < fragItems.length; i++) {
           const f = fragItems[i]
-          const labelText = String(frags[i % frags.length] ?? '')
+          const labelText = String(fragments[i % fragments.length] ?? '')
           if (!labelText) continue
           const enterU = inCover && !isStatic ? ease(f.enterDelay, f.enterDelay + 0.46, coverT) : 1
           if (enterU <= 0.01) continue
@@ -810,6 +816,15 @@ export const openingScene: SceneDefinition<'01'> = {
         ctx.setTransform(ctx.canvas.width / 390, 0, 0, ctx.canvas.height / height, 0, 0)
       }
 
+      if (home) {
+        capY = round(height * 0.36)
+        capScale = min(1.22, height / 650)
+        $('#home-actions').style.top = round(height * 0.59) + 'px'
+        layoutFragments(capX, capY, capScale, 52, height * 0.57)
+        capsuleHit.hidden = true
+        return
+      }
+
       const headSize = round((28 - 2.2 * c) * 10) / 10
       const headStep = headSize * 1.24
       eyebrowY = round(38 - 10 * c)
@@ -935,6 +950,7 @@ export const openingScene: SceneDefinition<'01'> = {
     }
 
     function syncAria() {
+      if (home) return
       if (phase === 'cover') {
         readingEl.textContent =
           `AGENT CAPSULE ${story.year}。${story.sealedTitle}。${story.range}。${story.gatherNote.join('')}。点按收集进 ${story.year} 胶囊。`
@@ -1088,6 +1104,15 @@ export const openingScene: SceneDefinition<'01'> = {
         waveR = maxWaveR
       }
       drawBackground(height, inPaper ? { top: dateY - 18, height: echoY - dateY + 96 } : undefined)
+
+      if (home) {
+        // The homepage plays the collection animation without exposing report controls.
+        if (isStatic) phase = 'sealed'
+        replayBtn.hidden = isStatic
+        const alpha = phase === 'cover' ? ease(0.72, 1.3, coverT) : 1
+        drawCapsuleAssembly(capX, capY, capScale, gatherT, isStatic ? 1.2 : liveT, 0, 0, alpha, 0, 0, true)
+        return
+      }
 
       if (phase === 'cover') {
         const statusText =
@@ -1255,6 +1280,7 @@ export const openingScene: SceneDefinition<'01'> = {
       liveT += dt
       if (phase === 'cover') {
         coverT += dt
+        if (home && coverT >= 2.4) phase = 'gathering'
       } else if (phase === 'sealed') {
         sealedT += dt
       } else if (phase === 'gathering') {
@@ -1318,7 +1344,7 @@ export const openingScene: SceneDefinition<'01'> = {
     }
 
     function triggerOpen() {
-      if (phase !== 'sealed') return
+      if (home || phase !== 'sealed') return
       dragLift = 0
       if (scene.reducedMotion || forceStatic) {
         phase = 'opened'
@@ -1432,6 +1458,7 @@ export const openingScene: SceneDefinition<'01'> = {
     })
 
     scene.on(window, 'keydown', (e) => {
+      if (home) return
       if (e.key === 'Enter' || e.key === ' ') {
         if ((phase === 'cover' || phase === 'sealed') && document.activeElement !== replayBtn) {
           e.preventDefault()
@@ -1451,6 +1478,7 @@ export const openingScene: SceneDefinition<'01'> = {
     })
 
     scene.on(window, 'hashchange', () => {
+      if (home) return
       layout()
       if (phase === 'opened') openT = OPEN_DUR
       else {

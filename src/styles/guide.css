@@ -1,0 +1,111 @@
+.scene-host #guide :is(button, a) {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+#guide svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#guide {
+  width: min(358px, 90%);
+  max-height: min(90dvh, 780px);
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--blue);
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.65;
+}
+#guide[open] {
+  display: flex;
+  flex-direction: column;
+}
+#guide::backdrop {
+  background: rgba(20, 22, 27, 0.36);
+  backdrop-filter: blur(5px);
+}
+#guide .drawer-head {
+  padding: 6px 8px 6px 18px;
+  letter-spacing: 0;
+}
+#guide h2 {
+  margin: 0;
+  font: 700 17px/1.4 'Glow Sans SC Extended', sans-serif;
+}
+#guide .close-btn {
+  flex: 0 0 42px;
+  height: 42px;
+}
+#guide .close-btn:hover {
+  color: var(--blue);
+}
+.guide-body {
+  padding: 18px 18px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.guide-body ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.guide-body li {
+  position: relative;
+  margin-bottom: 15px;
+  padding-left: 28px;
+  counter-increment: step;
+}
+.guide-body li::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  font: 600 12px/21px 'Archivo Expanded', sans-serif;
+  color: var(--blue);
+}
+.guide-command {
+  margin: 10px 0 0 -28px;
+  padding: 12px 12px 0;
+  background: var(--accent-soft);
+  border: 1px solid rgba(36, 79, 255, 0.26);
+}
+#agent-command {
+  margin: 0;
+  padding-bottom: 10px;
+  font-size: 13px;
+  user-select: text;
+  -webkit-user-select: text;
+  overflow-wrap: anywhere;
+  border-bottom: 1px dashed rgba(36, 79, 255, 0.26);
+}
+.scene-host #guide #copy-command,
+.guide-body a {
+  width: 100%;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--blue);
+}
+#guide :is(#copy-command, a):hover {
+  color: var(--ink);
+}
+.guide-privacy {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}

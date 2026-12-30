@@ -10,6 +10,7 @@ import {
   TAU as tau,
 } from '../../core/AsciiEffects'
 import { markOn, buildWhiteAtlas, createFlight } from '../shared/flight'
+import { mountGuide } from '../shared/guide'
 import type { SceneDefinition } from '../../core/SceneTypes'
 import {
   CAP_H,
@@ -58,6 +59,10 @@ export const sealScene: SceneDefinition<'10'> = {
     const exportBtn = $('#export-btn')
     const unsealBtn = $('#unseal-btn')
     const readingEl = $('#reading')
+    const isSample = !!scene.root.closest('[data-sample]')
+    const sampleGuide = $('#sample-guide')
+    if (isSample) mountGuide(scene, sampleGuide)
+    else sampleGuide.remove()
 
     const paperColor = '#fafaf6',
       inkColor = '#181a20',
@@ -737,6 +742,10 @@ export const sealScene: SceneDefinition<'10'> = {
       composer.classList.toggle('is-fading', phase === 'sealing')
       writeActions.hidden = phase !== 'write'
       sealedActions.hidden = phase !== 'sealed'
+      if (isSample && phase !== 'sealing') {
+        const primary = phase === 'sealed' ? exportBtn : sealBtn
+        if (primary.nextElementSibling !== sampleGuide) primary.after(sampleGuide)
+      }
       capsuleHit.hidden = phase !== 'sealed'
       updatePeekUi()
     }

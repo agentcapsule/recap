@@ -5,6 +5,7 @@ import { captureOriginalScenePng } from './SceneSnapshotter';
 import { exportPngDataUrl } from './ShareExporter';
 
 export interface ShareStudioCallbacks {
+  signal: AbortSignal;
   getReport: () => RecapReportV3;
   getSceneIds: () => SceneId[];
   getScenes: () => SceneRegistry;
@@ -48,15 +49,16 @@ export class ShareStudio {
     this.nextBtn = get('#share-next');
     this.saveBtn = get('#share-save-btn');
 
-    document.getElementById('share-backdrop')?.addEventListener('click', () => this.close());
-    document.getElementById('share-close')?.addEventListener('click', () => this.close());
+    const { signal } = cb;
+    document.getElementById('share-backdrop')?.addEventListener('click', () => this.close(), { signal });
+    document.getElementById('share-close')?.addEventListener('click', () => this.close(), { signal });
 
-    this.prevBtn.addEventListener('click', () => this.step(-1));
-    this.nextBtn.addEventListener('click', () => this.step(1));
+    this.prevBtn.addEventListener('click', () => this.step(-1), { signal });
+    this.nextBtn.addEventListener('click', () => this.step(1), { signal });
 
     this.saveBtn.addEventListener('click', () => {
       void this.handleSave();
-    });
+    }, { signal });
 
     // Horizontal swipe to switch original scene posters
     this.stageEl.addEventListener(
@@ -65,11 +67,11 @@ export class ShareStudio {
         if (!e.isPrimary) return;
         this.swipeX = e.clientX;
       },
-      { passive: true },
+      { passive: true, signal },
     );
     this.stageEl.addEventListener('pointercancel', () => {
       this.swipeX = null;
-    });
+    }, { signal });
     this.stageEl.addEventListener(
       'pointerup',
       e => {
@@ -80,7 +82,7 @@ export class ShareStudio {
           this.step(dx < 0 ? 1 : -1);
         }
       },
-      { passive: true },
+      { passive: true, signal },
     );
   }
 
