@@ -197,6 +197,15 @@ try {
   await page.waitForTimeout(160)
   assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.stage), 'later')
   assert.ok(await page.locator('.scene-host[data-sid="07"] #bubble-hit').isHidden(), 'bubble disappears on final stage')
+  // Scene 07 blue water bleeds all the way to the bottom edge of #stage (no white strip beneath swipe cue)
+  const s07Bleed = await page.evaluate(() => {
+    const stage = document.getElementById('stage')!.getBoundingClientRect()
+    const host = document.querySelector<HTMLElement>('.scene-host[data-sid="07"]')!.getBoundingClientRect()
+    const main = document.querySelector<HTMLElement>('.scene-host[data-sid="07"] main')!.getBoundingClientRect()
+    return { hostGap: Math.abs(stage.bottom - host.bottom), mainGap: stage.bottom - main.bottom }
+  })
+  assert.ok(s07Bleed.hostGap <= 1, `Scene 07 host should reach stage bottom, gap=${s07Bleed.hostGap}`)
+  assert.ok(s07Bleed.mainGap <= 1, `Scene 07 main canvas should reach stage bottom, gap=${s07Bleed.mainGap}`)
   await page.screenshot({ path: 'test-results/scene07-later.png' })
 
   await page.evaluate(() => (window as any).__recapQA.step(1))
@@ -776,7 +785,7 @@ try {
 
   assert.deepEqual(errors, [])
   console.log(
-    `Browser OK · Capsule v3 H5 · 10-screen full + 5-screen additive/long-letter (${pngLong.width}×${pngLong.height} PNG) + 10-screen overflow stress · zero errors`,
+    `Browser OK · Capsule v3 H5 · 10-screen full + 5-screen additive/long-letter (${pngLong.width}×${pngLong.height} PNG) + 10-screen overflow stress + digits/kb/water · zero errors`,
   )
 } finally {
   await browser.close()

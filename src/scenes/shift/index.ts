@@ -290,8 +290,9 @@ export const shiftScene: SceneDefinition<'07'> = {
     function layout() {
       const w = scene.width,
         h = scene.height
-      ratio = min(w / 390, h / (w / h > 2 / 3 ? 844 : 670))
-      height = min(925, h / ratio)
+      const isTall = w / h <= 2 / 3
+      ratio = min(w / 390, h / (isTall ? 670 : 844))
+      height = isTall ? max(670, Math.ceil(h / ratio)) : min(925, h / ratio)
       c = clamp((844 - height) / 174)
       $('main').style.cssText =
         'width:' +
@@ -299,7 +300,7 @@ export const shiftScene: SceneDefinition<'07'> = {
         'px;height:' +
         height * ratio +
         'px;margin-top:' +
-        max(0, (h - height * ratio) / 2) +
+        (isTall ? 0 : max(0, (h - height * ratio) / 2)) +
         'px'
       $('#sheet').style.cssText = 'height:' + height + 'px;transform:scale(' + ratio + ')'
       for (const ctx of [sky, paper]) {
@@ -357,8 +358,13 @@ export const shiftScene: SceneDefinition<'07'> = {
       const rSize = reflFit.size
       const rStep = min(28.5 - 4.8 * c, round(rSize * 1.72))
 
-      btnTop = height - 48 + 6 * c
-      headlineY = max(waterBottom + 24 - 6 * c, height - 244 + 38 * c)
+      const hostParent = scene.root.parentElement
+      const safeBottomPx = hostParent
+        ? parseFloat(getComputedStyle(hostParent).getPropertyValue('--safe-bottom-pad')) || 36
+        : 36
+      const cueReserve = round(safeBottomPx / (ratio || 1)) + 16
+      btnTop = height - cueReserve
+      headlineY = max(waterBottom + 24 - 6 * c, btnTop - 196 + 24 * c)
       reflY = headlineY + hStep * headFit.lines.length + 12 - 4 * c
 
       // Guarantee reflection never crowds bottom edge & headline never collides with bubble

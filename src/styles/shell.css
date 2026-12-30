@@ -90,6 +90,12 @@ body {
   --safe-top-pad: var(--cover-top);
 }
 
+/* Let Scene 07's underwater gradient bleed all the way to the bottom edge behind the swipe cue. */
+.scene-host[data-sid="07"] {
+  bottom: 0;
+  height: calc(100% - var(--safe-top-pad, 0px)) !important;
+}
+
 .scene-host {
   position: absolute;
   top: var(--safe-top-pad, 0px);
