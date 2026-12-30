@@ -330,7 +330,7 @@ test('v3 assembly auto-injects deterministic stats without refs and merges meta.
   assert.equal(report.recipient, '小满')
   assert.deepEqual(report.observed, { first: '2026-06-03', last: '2026-08-05' })
   assert.deepEqual(report.sources, { tools: ['Claude Code', 'Codex'], deviceCount: 1 })
-  assert.equal(report.opening.firstDate, '2026-06-03')
+  assert.equal(report.opening.firstDate, undefined)
   assert.equal(report.rhythm.activeDays, 2)
   assert.equal(report.rhythm.sessions, 1)
   assert.equal(report.rhythm.turns, 3)

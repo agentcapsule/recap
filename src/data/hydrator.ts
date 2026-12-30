@@ -290,7 +290,7 @@ function deriveFragments(capsule: Capsule): string[] {
   return tokens.slice(0, 10)
 }
 
-function buildOpening(capsule: Capsule, fragments: string[], firstIso: string): RecapOpening {
+function buildOpening(capsule: Capsule, fragments: string[]): RecapOpening {
   const op = capsule.opening
   const toolCount = capsule.sources?.tools?.length ?? 0
   const activeDays = capsule.rhythm?.activeDays
@@ -303,17 +303,20 @@ function buildOpening(capsule: Capsule, fragments: string[], firstIso: string): 
         : ['这一年散落在屏幕各处的对话碎片，', '我替你找回来了，一起收进胶囊吧。']
 
   const rawQuote = op?.quote ?? `${capsule.year} 年的对话，都收进这里了。`
-  const wrappedQuote = /^[「『“]/.test(rawQuote) ? rawQuote : `「${rawQuote}」`
-  const quoteLines = splitTwoLines(wrappedQuote, 16, op?.highlight)
+  const quoteLines = splitTwoLines(rawQuote, 16, op?.highlight)
   const echoSource = op?.echo ?? capsule.portrait?.subtitle ?? `这一年里的每一次停顿与发问，都安静地留在了 ${capsule.year}。`
 
   return {
     sealedTitle: `${capsule.year} 年度胶囊`,
-    openedTitle: '今年的第一声',
+    openedTitle: '这一年，从这里说起',
     gatherNote,
     fragments,
-    firstDate: formatDotDate(op?.firstDate ?? firstIso),
-    firstMeta: toolCount >= 2 ? `${toolCount} 个窗口里的第一声` : '今年的第一声',
+    firstDate: op?.firstDate ? formatDotDate(op.firstDate) : String(capsule.year),
+    firstMeta: op?.firstDate
+      ? '这一年的开场'
+      : toolCount >= 2
+        ? `${toolCount} 个窗口里的这一年`
+        : '写给这一年的开场白',
     quoteLines,
     highlight: op?.highlight,
     echoLines: splitTwoLines(echoSource, 16),
@@ -597,7 +600,7 @@ function hydrateValidated(capsule: Capsule): RecapReportV3 {
       rangeLabel: formatRangeLabel(firstIso, lastIso),
     },
     sources: capsule.sources ? { tools: [...capsule.sources.tools], deviceCount: capsule.sources.deviceCount } : undefined,
-    opening: buildOpening(capsule, fragments, firstIso),
+    opening: buildOpening(capsule, fragments),
     rhythm: buildRhythm(capsule),
     clock: buildClock(capsule),
     tracks: buildTracks(capsule),

@@ -226,11 +226,31 @@ test('hydrator resolves all 10 screens for sample/azhou and skips omitted option
   assert.equal(rhythm?.gap, sample.rhythm.gap.days)
   assert.throws(() => hydrateCapsule({ ...sample, version: 2 }))
   assert.deepEqual(resolveSceneIds(full), ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'])
+  assert.equal(full.opening.openedTitle, '这一年，从这里说起')
+  assert.equal(full.opening.firstDate, '2026')
+  assert.equal(full.opening.firstMeta, '写给这一年的开场白')
+  assert.equal(full.opening.quoteLines.join(''), sample.opening.quote)
   assert.equal(full.project?.hasCuts, true)
   assert.equal(full.project?.stages.length, 3)
   assert.equal(full.letter.to, '小满')
   assert.equal(full.letter.year, '2026')
   assert.equal(full.letter.paragraphs.length, 6)
+
+  // Legacy v3 reports that still specify opening.firstDate remain backward-compatible
+  const datedOpening = hydrateCapsule({
+    version: 3,
+    year: 2026,
+    opening: {
+      firstDate: '2026-01-08',
+      quote: '「清早窗外有只鸟叫了两声就飞了。」',
+      highlight: '鸟叫了两声',
+      echo: '每一段停顿都留下了自己的回声。',
+    },
+    letter: { paragraphs: ['年末好。'] },
+  })
+  assert.equal(datedOpening.opening.firstDate, '2026.01.08')
+  assert.equal(datedOpening.opening.firstMeta, '这一年的开场')
+  assert.equal(datedOpening.opening.quoteLines.join(''), '「清早窗外有只鸟叫了两声就飞了。」')
 
   const shareUrl = encodeV3ShareUrl(full)
   assert.deepEqual(decodeV3HashToReport(new URL(shareUrl).hash).raw, full.raw)

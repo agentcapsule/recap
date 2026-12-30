@@ -35,7 +35,6 @@ function assertCleanObject(id, raw) {
 
 function buildOpening(draft, facts) {
   assertCleanObject('opening', draft)
-  const defaultFirstDate = facts.firstTurn?.date ?? facts.first
   if (draft.firstDate !== undefined) {
     if (typeof draft.firstDate !== 'string')
       throw Error('opening.firstDate 格式不正确')
@@ -44,10 +43,7 @@ function buildOpening(draft, facts) {
       throw Error('opening.firstDate 超出统计可见日期范围')
     return { ...draft, firstDate: d }
   }
-  return {
-    ...(defaultFirstDate ? { firstDate: defaultFirstDate } : {}),
-    ...draft,
-  }
+  return draft
 }
 
 function buildRhythm(draft, facts) {

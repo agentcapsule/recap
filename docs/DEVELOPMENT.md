@@ -12,7 +12,7 @@
 
 | 屏号 | 模块 ID / 独立 Prompt | 说明与主要依据 |
 | --- | --- | --- |
-| 01 | [`opening`](../skills/capsule-recap/prompts/opening.md) | 开封胶囊与年度第一声（`firstDate` 自动注入，Agent 提炼首日引语、高亮词、回声与记忆词片） |
+| 01 | [`opening`](../skills/capsule-recap/prompts/opening.md) | 开封胶囊与年度开篇（面向全年的开场白、高亮词、呼应与记忆词片） |
 | 02 | [`rhythm`](../skills/capsule-recap/prompts/rhythm.md) | 聊天节律与十二个月（全部统计数字与 `monthDays` 自动注入，Agent 仅写可选 `note`） |
 | 03 | [`clock`](../skills/capsule-recap/prompts/clock.md) | 生物钟与深夜时刻（`hours` / `night.days` / 最晚时刻 / 最密集日自动注入，Agent 补全深夜短句与分时段注脚） |
 | 04 | [`tracks`](../skills/capsule-recap/prompts/tracks.md) | 这一年，念头的变化（早 / 中 / 后期主线迁移、高亮词与画面感注脚） |
@@ -25,7 +25,7 @@
 
 模块清单定义在 [order.json](../skills/capsule-recap/order.json)。各模块直接输出干净的语义 JSON（**不再使用旧版 `refs` / `data` / `body` 包装**），素材不足的可选模块可输出 `{"skip":"原因"}`，前端会自动跳过对应页面（例如省略 `project` 时总页数自动减 1）。用 `node --test tests/recap.mjs` 可在无前端依赖时单独测试全部 Skill 脚本。
 
-写作前运行 `node skills/capsule-recap/scripts/history.mjs <历史目录> --prepare <私有工作目录>` 一次生成 `facts.json` 与 `sessions.jsonl`。脚本原生通过 Node.js 内置 `node:sqlite` 只读查询 `cap@next` 的 `index.sqlite`（自动涵盖本机编码/办公客户端、保留的 SSH 远端记录以及已导入的网页端/ZIP 记录，沿用网页预览/导出配对去重，并区分 `day-only` 与 `undated`），同时向后兼容不含 SQLite 的离线 `manifest.json` 快照。组装时 `assemble.mjs` 会重新核对索引状态/批次与时区，自动注入所有确定性统计字段（如 `observed`、`sources`、`opening.firstDate` 默认值、`rhythm` 指标、`clock` 分布与日期），同时拦截冲突伪造数字与跨字段规则违规。
+写作前运行 `node skills/capsule-recap/scripts/history.mjs <历史目录> --prepare <私有工作目录>` 一次生成 `facts.json` 与 `sessions.jsonl`。脚本原生通过 Node.js 内置 `node:sqlite` 只读查询 `cap@next` 的 `index.sqlite`（自动涵盖本机编码/办公客户端、保留的 SSH 远端记录以及已导入的网页端/ZIP 记录，沿用网页预览/导出配对去重，并区分 `day-only` 与 `undated`），同时向后兼容不含 SQLite 的离线 `manifest.json` 快照。组装时 `assemble.mjs` 会重新核对索引状态/批次与时区，自动注入所有确定性统计字段（如 `observed`、`sources`、`rhythm` 指标、`clock` 分布与日期），同时拦截冲突伪造数字与跨字段规则违规。
 
 ## 开发与构建
 
@@ -90,7 +90,7 @@ pnpm encode examples/sample.json
 | `recipient` | 否 | 收件人称呼（缺省显示「你」） |
 | `observed` | 否 | `{ first, last }` 可见日期边界（由 `assemble.mjs` 自动注入） |
 | `sources` | 否 | `{ tools, deviceCount }` 工具与设备来源统计（由 `assemble.mjs` 自动注入） |
-| `opening` | 否 | 01 屏首日引语、高亮词、回声与记忆词片 |
+| `opening` | 否 | 01 屏年度开场白、高亮词、呼应与记忆词片（Schema 仍兼容旧版可选 `firstDate`） |
 | `rhythm` | 否 | 02 屏活跃天数、会话/条数、连续与空档、12 月天数与注脚 |
 | `clock` | 否 | 03 屏 24 小时分布、深夜与最密集日、分时段注脚 |
 | `tracks` | 否 | 04 屏早/中/后期念头主线、高亮词与注脚 |

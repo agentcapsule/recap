@@ -36,7 +36,7 @@ node "$S/scripts/history.mjs" "$SRC" --prepare "$RUN" --year 2026 --zone Asia/Sh
 
 | 文件 | 对应屏幕 | 脚本自动注入（模型不用手抄） | 模型只需输出的语义字段 |
 | --- | --- | --- | --- |
-| `opening.json` | 01 · 今年的第一声 | `firstDate`（省略时默认取 `facts.firstTurn.date`） | 可选 `firstDate`（顺延选后日原话时填实际日期，须在统计可见范围内）、`quote`（≤56）、可选 `highlight`（≤18，须在 `quote` 内）、`echo`（≤56）、可选 `fragments`（3–10 个，推荐 6–10 个，每个 ≤8 字、无隐私） |
+| `opening.json` | 01 · 这一年，从这里说起 | — | `quote`（≤56，面向全年的开场白，不加引号）、可选 `highlight`（≤18，须在 `quote` 内）、`echo`（≤56）、可选 `fragments`（3–10 个，推荐 6–10 个，每个 ≤8 字、无隐私） |
 | `rhythm.json` | 02 · 相处的日子 | `activeDays`、`sessions`、`turns`、`streak`、`gap`、`monthDays` | 可选 `note`（≤96 字，适配 3–4 短行）；无可写内容时直接输出 `{}` |
 | `clock.json` | 03 · 生物钟表盘 | `hours`、`night.days`、`night.latest.{date,time}`、`busiestDay.{date,turns}` | 可选 `nightStory`（≤48，对应 00:00–04:59 最晚那条）、可选 `bands: { peak?, morning?, afternoon?, evening? }`（每条 ≤56，`morning` 05–11、`afternoon` 12–17、`evening` 18–23） |
 | `tracks.json` | 04 · 念头的变化 | — | `early`（≤40）、`middle`（≤40）、`later`（≤36）、可选 `accent`（≤14，须在 `later` 内）、`note`（≤48） |
@@ -72,7 +72,7 @@ node "$S/scripts/history.mjs" "$SRC" --prepare "$RUN" --year 2026 --zone Asia/Sh
 node "$S/scripts/assemble.mjs" "$RUN" "$SRC"
 ```
 
-- 自动校验历史批次/索引状态、年份和时区是否一致；自动将 `observed`、`sources`、`opening.firstDate`、`rhythm` 和 `clock` 的硬统计注入成品。
+- 自动校验历史批次/索引状态、年份和时区是否一致；自动将 `observed`、`sources`、`rhythm` 和 `clock` 的硬统计注入成品。
 - 自动调用 [validate-report.mjs](../scripts/validate-report.mjs) 和 [report-rules.mjs](../scripts/report-rules.mjs) 检查 Schema、字数上限、标签唯一性和全部高亮子串逐字匹配。
 - 校验失败时修正对应模块文件再重试（最多两轮），不得交付未通过校验的报告。生成前若已有旧 `report.json`，先另存再重跑。
 
