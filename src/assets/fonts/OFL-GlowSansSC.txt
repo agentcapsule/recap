@@ -1,0 +1,3 @@
+Glow Sans SC Extended (未来荧黑 扩展宽体) • https://github.com/welai/glow-sans
+Derived from Source Han Sans (Adobe), Fira Sans, and Raleway.
+Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
