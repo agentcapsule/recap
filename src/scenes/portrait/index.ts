@@ -1,4 +1,8 @@
+import { clamp, ease, easeIO, hash, lerp, LETTERS as letters, TAU as tau } from '../../core/AsciiEffects'
+import { createMark, createFlight } from '../shared/flight'
 import type { SceneDefinition } from '../../core/SceneTypes'
+import { layoutCard, drawCardLogo, createCardExport } from '../shared/cardCanvas'
+import { escapeHtml, scramblePool, scramblePortrait } from '../shared/cardText'
 import html from './template.html?raw'
 import css from './style.css?raw'
 
@@ -9,33 +13,14 @@ export const portraitScene: SceneDefinition<'08'> = {
   html,
   mount(scene) {
     const { requestAnimationFrame, cancelAnimationFrame, query: $, story } = scene
-    const CAP_PATH =
-      'M-240 -229 A230 209 0 0 0 -240 189 H-48 C157 189 157 12 58 12 H-78 A32 32 0 0 1 -78 -52 H74 C240 -52 240 -229 42 -229Z'
-    const tau = Math.PI * 2,
-      { sin, cos, abs, floor, round, min, max, sqrt, pow, PI } = Math
-    const clamp = (x: number, a = 0, b = 1) => max(a, min(b, x)),
-      lerp = (a: number, b: number, t: number) => a + (b - a) * t
-    function ease(a: number, b: number, t: number) {
-      const f = clamp((t - a) / (b - a))
-      return f * f * (3 - 2 * f)
-    }
-    function easeIO(t: number) {
-      t = clamp(t)
-      return t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2
-    }
-    function hash(i: number) {
-      i = Math.imul(i ^ (i >>> 16), 0x7feb352d)
-      i = Math.imul(i ^ (i >>> 15), 0x846ca68b)
-      return ((i ^ (i >>> 16)) >>> 0) / 4294967296
-    }
+    const { sin, abs, floor, round, min, max, pow } = Math
 
     const paper = $<HTMLCanvasElement>('#paper').getContext('2d')!
     const sky = $<HTMLCanvasElement>('#sky').getContext('2d')!
     const sheet = $('#sheet'),
       browserWrap = $('#browser-wrap'),
       browser = $('#browser')
-    const headingEl = $('#heading'),
-      replayBtn = $('#replay')
+    const replayBtn = $('#replay')
     const btnPrev = $('#btn-prev'),
       btnNext = $('#btn-next'),
       btnRefresh = $('#btn-refresh')
@@ -58,314 +43,19 @@ export const portraitScene: SceneDefinition<'08'> = {
       tickTR = $('#tick-tr'),
       tickBL = $('#tick-bl'),
       tickBR = $('#tick-br')
-    const actionsEl = $('#actions')
 
     let height = 844,
-      ratio = 1,
-      comp = 0
+      ratio = 1
 
     // Shared 04/07 bird atlas & articulated ASCII rasteriser
-    const masks = [document.createElement('canvas').getContext('2d', { willReadFrequently: true })!]
-    let pen: CanvasRenderingContext2D
-    const letters = ".'`:~-_^!i/|=+?sxokfHLX0125689@&#%"
+
     const activeLineChars = '-~=:/|^+!i|='
     const peakLineChars = '#@&%HX=+0158'
-    const scramblePool = '~:/+=xo0fHLX#?sk'
-    const atlas = scene.atlas,
-      AW = 22,
-      AH = 30
+    const atlas = scene.atlas
 
-    function mark(index: number, band: number, x: number, y: number, w: number, h: number, a: number) {
-      sky.globalAlpha = min(1, a)
-      sky.drawImage(atlas, index * AW, band * AH, AW, AH, x - w * 0.5, y - h * 0.5, w, h)
-    }
-    function silhouette(d: string, k: number) {
-      const v = round(k * 255)
-      pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
-      pen.fill(new Path2D(d))
-    }
-    function curve(p: number[][], k: number) {
-      const v = round(k * 255)
-      pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
-      pen.beginPath()
-      pen.moveTo(p[0][0], p[0][1])
-      for (let j = 1; j < p.length; j++) {
-        const [x, y, x2, y2, x3, y3] = p[j]
-        if (p[j].length === 6) pen.bezierCurveTo(x, y, x2, y2, x3, y3)
-        else if (p[j].length === 4) pen.quadraticCurveTo(x, y, x2, y2)
-        else pen.lineTo(x, y)
-      }
-      pen.closePath()
-      pen.fill()
-    }
-    function wing(sign: number, flex: number, tipFlex: number, bank: number) {
-      const side = sign === 1 ? 1 : 0
-      const z = bank + sign * flex,
-        zz = bank + sign * tipFlex
-      const y = sign * (side ? 6 : 7)
-      const span = side ? 1.04 : 0.98
-      const elbow = span * cos(z),
-        tip = span * cos(zz)
-      const bend = sin(z) * 11
-      const m = (x: number, u: number) => {
-        let v = clamp((u - 30) / 75),
-          g = clamp((u - 40) / 88)
-        return [
-          x + (u / 125) * sign * 27 + bend * (u / 135) * sign - 15 * g * g * (sin(zz) - sin(z)),
-          y + sign * (elbow * u + (tip - elbow) * v * v * (u - 26)) - 0.065 * x * v + sin(z * 2) * 5 * g,
-        ]
-      }
-      const path = (arr: number[][], k: number) =>
-        curve(
-          arr.map((row) => {
-            let pts = []
-            for (let i = 0; i < row.length; i += 2) pts.push(...m(row[i], row[i + 1]))
-            return pts
-          }),
-          k,
-        )
-      const tone = side ? 1 : 0.92
-      const base = [
-        [-40, -3],
-        [29, -9],
-        [42, 20, 14, 69, -11, 81],
-        [-47, 58, -58, 23, -40, -3],
-      ]
-      path(base, tone * 0.69)
-      const vanes = [
-        [
-          [7, 36],
-          [22, 83, -53, 117, -102, 132],
-          [-60, 107, -22, 70, -16, 46],
-        ],
-        [
-          [1, 34],
-          [3, 75, -67, 112, -104, 118],
-          [-51, 91, -53, 78, -24, 40],
-        ],
-        [
-          [-7, 30],
-          [-1, 61, -73, 104, -99, 102],
-          [-61, 82, -52, 64, -30, 37],
-        ],
-        [
-          [-10, 26],
-          [-12, 64, -68, 86, -88, 83],
-          [-52, 65, -57, 61, -35, 31],
-        ],
-        [
-          [-16, 17],
-          [-19, 58, -67, 74, -80, 68],
-          [-62, 53, -50, 45, -32, 24],
-        ],
-        [
-          [-24, 14],
-          [-23, 38, -56, 59, -70, 53],
-          [-61, 35, -42, 31, -35, 20],
-        ],
-        [
-          [-26, 10],
-          [-36, 35, -54, 46, -64, 39],
-          [-52, 24, -52, 18, -43, 8],
-        ],
-        [
-          [-31, 4],
-          [-42, 29, -57, 32, -59, 26],
-          [-47, 9, -50, 5, -39, 0],
-        ],
-      ]
-      for (let i = vanes.length - 1; i >= 0; i--) {
-        const v = vanes[i]
-        path(v, tone * (0.98 - 0.055 * i + 0.035 * cos(2 * i)))
-        const [x, y] = v[0],
-          [a, b, c, d, e, f] = v[1]
-        path(
-          [
-            [x - 4, y],
-            [a - 7, b, c, d, e + 6, f - 2],
-            [c + 5, d - 4, a - 6, b - 10, x - 8, y],
-          ],
-          0.23,
-        )
-      }
-      path(
-        [
-          [-37, -5],
-          [32, -10],
-          [42, 36, 2, 81, -61, 109],
-          [-33, 86, -29, 65, -37, -5],
-        ],
-        tone * 0.53,
-      )
-      path(
-        [
-          [4, -4],
-          [33, -7],
-          [37, 29, 18, 64, -29, 90],
-          [6, 51, 1, 31, 4, -4],
-        ],
-        tone,
-      )
-      path(
-        [
-          [-35, -5],
-          [23, -8],
-          [22, 30, 1, 58, -40, 67],
-          [-27, 49, -35, 18, -35, -5],
-        ],
-        tone * 0.94,
-      )
-      path(
-        [
-          [-44, 0],
-          [3, -8],
-          [10, 19, -19, 53, -47, 49],
-          [-38, 28, -44, 0],
-        ],
-        tone * 0.38,
-      )
-      path(
-        [
-          [-44, -3],
-          [20, -8],
-          [9, 15, -17, 37, -48, 32],
-          [-43, 18, -44, -3],
-        ],
-        tone * 0.73,
-      )
-      path(
-        [
-          [-39, -1],
-          [27, -12],
-          [19, 9, -6, 27, -36, 28],
-          [-16, 11, -39, -1],
-        ],
-        tone * 0.98,
-      )
-      path(
-        [
-          [11, 38],
-          [8, 55, -23, 76, -43, 78],
-          [-20, 63, -12, 64, 11, 38],
-        ],
-        0.18,
-      )
-    }
-    function body(twirl: number, tail: number) {
-      curve(
-        [
-          [-42, -10],
-          [-85, -3, -139, -29 - twirl, -170, -43 - twirl - tail],
-          [-139, -16 - twirl, -101, -5, -85, 0],
-          [-108, 6, -146, 22, -166, 47 + tail - twirl],
-          [-126, 25 - twirl, -86, 15, -40, 10],
-        ],
-        0.96,
-      )
-      curve(
-        [
-          [-56, -5],
-          [-78, -5, -111, -14, -125, -18],
-          [-103, -9, -81, -1, -56, -1],
-        ],
-        0.48,
-      )
-      curve(
-        [
-          [-55, 5],
-          [-95, 8, -110, 16, -127, 23],
-          [-105, 10, -66, 0, -55, 2],
-        ],
-        0.54,
-      )
-      silhouette(
-        'M-87 0 Q-62 -12 -28 -16 C-7 -21 14 -22 41 -19 C55 -23 70 -27 82 -13 L107 -9 L82 -4 Q79 5 64 9 C43 26 12 25 -14 18 Q-51 11 -87 0',
-        1,
-      )
-      silhouette('M-61 -3 Q-20 -21 44 -16 Q3 -15 -23 -8 L-75 0Z', 0.74)
-      silhouette('M-42 8 Q-16 8 16 6 C30 8 44 2 55 -2 L69 3 Q49 23 24 20 Q-13 19 -42 8Z', 0.42)
-      silhouette('M-25 12 Q26 22 51 10 Q20 18 -25 12', 0.74)
-      silhouette('M43 -17 Q65 -25 79 -14 L51 -13Z', 0.7)
-      silhouette('M49 -3 L58 -9 L78 -5 Q67 10 47 9Z', 0.77)
-      silhouette('M59 -11 A5.4 5.4 0 1 1 70 -11 A5.4 5.4 0 1 1 59 -11', 0.06)
-      silhouette('M62 -11 A3 3 0 1 1 68 -11 A3 3 0 1 1 62 -11', 1)
-    }
-    function bird(
-      cx: number,
-      cy: number,
-      scale: number,
-      angle: number,
-      t: number,
-      alphaMul = 1,
-      flipY = false,
-    ) {
-      const adjT = t + scene.wingOffset
-      if (!flipY && alphaMul > 0.02) scene.reportBird(cx, cy, scale, angle, adjT, alphaMul, false)
-      if (scene.suppressBird && !flipY) return
-      return __rawBird(cx, cy, scale, angle, adjT, alphaMul, flipY)
-    }
-    function __rawBird(
-      cx: number,
-      cy: number,
-      scale: number,
-      angle: number,
-      t: number,
-      alphaMul = 1,
-      flipY = false,
-    ) {
-      pen = masks[0]
-      const sample = pen.canvas
-      const side = cos(angle),
-        turn = sin(angle)
-      const beat = 5.9 * t + 0.62 * sin(2.1 * t) + 0.18 * sin(4 * t)
-      const flex = 0.055 + (0.59 - 0.28 * turn ** 2) * cos(beat)
-      const tipFlex = 0.075 + (0.72 - 0.28 * turn ** 2) * cos(beat - 0.64)
-      const bank = 0.61 * side + 0.27 * turn + 0.07 * cos(beat - 0.5)
-      const sz = 0.94 + 2.1 * scale,
-        sy = sz * 1.16
-      const gw = Math.ceil((196 * scale) / sz),
-        size = gw * 2
-      if (sample.width !== size) {
-        sample.width = sample.height = size
-      } else {
-        pen.setTransform(1, 0, 0, 1, 0, 0)
-        pen.clearRect(0, 0, size, size)
-      }
-      pen.setTransform(scale / sz, 0, 0, scale / sy, gw, gw)
-      pen.rotate(angle)
-      pen.scale(1 - 0.36 * turn ** 2, 1)
-      wing(-1, flex, tipFlex, bank)
-      body(6 * sin(beat - 0.5), 7 * cos(t * 1.4))
-      wing(1, flex, tipFlex, bank)
-      const pixels = pen.getImageData(0, 0, size, size).data
-      const dir = flipY ? -1 : 1
-      for (let j = -gw; j < gw; j++) {
-        const y = cy + dir * (j + 0.5) * sy * (flipY ? 0.56 : 1)
-        if (y < 0 || y > height) continue
-        for (let i = -gw; i < gw; i++) {
-          const offset = ((j + gw) * size + i + gw) * 4
-          const a = pixels[offset + 3] / 255,
-            shade = pixels[offset] / 255
-          if (a < 0.055 || shade < 0.1) continue
-          const x = cx + (i + 0.5) * sz
-          if (x < -sz || x > 390 + sz) continue
-          const seed = hash(i * 431 + j * 18911),
-            inkVal = shade * (0.82 + 0.18 * seed) + 0.09 * cos(0.31 * i + 0.08 * j - 2 * t)
-          const key = min(letters.length - 1, max(0, floor((inkVal * 0.73 + 0.32 * seed) * letters.length)))
-          const band = inkVal > 0.73 ? 2 : inkVal < 0.45 ? 1 : 0
-          mark(
-            key,
-            band,
-            x,
-            y,
-            sz * 1.25,
-            sy * 1.34 * (flipY ? 0.7 : 1),
-            a * min(1, 0.1 + inkVal * 1.32) * alphaMul,
-          )
-        }
-      }
-      sky.globalAlpha = 1
-    }
+    const mark = createMark(sky, atlas)
+
+    const bird = createFlight(scene, sky, () => height)
 
     const params = new URLSearchParams(location.search)
     const forceStatic = params.get('static') === '1'
@@ -422,33 +112,6 @@ export const portraitScene: SceneDefinition<'08'> = {
       const i = idxOf(ch)
       if (i < 0 || a <= 0.01) return
       mark(i, band, x, y, w, h, a)
-    }
-
-    function escapeHtml(s: string) {
-      return s.replace(
-        /[&<>"']/g,
-        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c,
-      )
-    }
-
-    function renderScrambleString(target: string, progress: number, tickSeed: number, isPunctLit = false) {
-      const chars = [...target]
-      const punct = /[，。！？、：「」『』·—\s]/
-      const n = max(1, chars.length)
-      let html = ''
-      for (let i = 0; i < chars.length; i++) {
-        const ch = chars[i]
-        const th = (i / n) * 0.58
-        if (progress < th) {
-          html += `<span style="opacity:0">${escapeHtml(ch)}</span>`
-        } else if (progress >= th + 0.38 || punct.test(ch)) {
-          html += escapeHtml(ch)
-        } else {
-          const g = scramblePool[floor(hash(i * 53 + tickSeed * 19) * scramblePool.length)]
-          html += `<span class="sc-glyph">${escapeHtml(g)}</span>`
-        }
-      }
-      return html
     }
 
     function renderTagNav() {
@@ -548,43 +211,10 @@ export const portraitScene: SceneDefinition<'08'> = {
     }
 
     function layout() {
-      const w = scene.width,
-        h = scene.height
-      ratio = min(w / 390, h / (w / h > 2 / 3 ? 844 : 670))
-      height = min(925, h / ratio)
-      comp = clamp((844 - height) / 174)
-      const isCompact = height < 760
-
-      $('main').style.cssText =
-        'width:' +
-        390 * ratio +
-        'px;height:' +
-        height * ratio +
-        'px;margin-top:' +
-        max(0, (h - height * ratio) / 2) +
-        'px'
-      sheet.style.cssText = 'height:' + height + 'px;transform:scale(' + ratio + ')'
-      sheet.classList.toggle('is-compact', isCompact)
-
-      for (const ctx of [paper, sky]) {
-        const d = max(2, min(2.5, devicePixelRatio * ratio))
-        ctx.canvas.width = round(390 * d)
-        ctx.canvas.height = round(height * d)
-        ctx.canvas.style.height = height + 'px'
-        ctx.setTransform(ctx.canvas.width / 390, 0, 0, ctx.canvas.height / height, 0, 0)
-      }
-
-      const headY = 48 - 16 * comp
-      const headSize = 28 - 2.5 * comp
-      headingEl.style.top = headY + 'px'
-      headingEl.style.fontSize = headSize + 'px'
-      replayBtn.style.top = headY - 6 + 'px'
-
-      const btnTop = height - (isCompact ? 50 : 62)
-      actionsEl.style.top = btnTop + 'px'
-
-      // Give the retro browser card taller editorial proportions and center vertically
-      const headBottom = headY + headSize * 1.24
+      const card = layoutCard(scene, paper, sky, 0.048)
+      ratio = card.ratio
+      height = card.height
+      const { isCompact, headBottom, btnTop } = card
       const availTop = headBottom + (isCompact ? 12 : 18)
       const availBot = btnTop - (isCompact ? 14 : 20)
       const targetH = round(clamp(availBot - availTop - 8, isCompact ? 420 : 520, 620))
@@ -594,22 +224,6 @@ export const portraitScene: SceneDefinition<'08'> = {
         clamp(availTop + (availBot - availTop - winH) * 0.45, availTop, max(availTop, availBot - winH)),
       )
       browserWrap.style.top = winTop + 'px'
-
-      // Static dotted paper canvas
-      paper.clearRect(0, 0, 390, height)
-      paper.fillStyle = '#fafaf6'
-      paper.fillRect(0, 0, 390, height)
-      paper.fillStyle = '#414854'
-      paper.globalAlpha = 0.048
-      paper.beginPath()
-      for (let y = 10; y < height; y += 12.5) {
-        for (let x = 9; x < 390; x += 12.5) {
-          paper.moveTo(x + 0.88, y)
-          paper.arc(x, y, 0.88, 0, tau)
-        }
-      }
-      paper.fill()
-      paper.globalAlpha = 1
 
       measureCanvasSlots()
     }
@@ -655,7 +269,7 @@ export const portraitScene: SceneDefinition<'08'> = {
       sky.beginPath()
       sky.rect(throbberRect.x + 1, throbberRect.y + 1, throbberRect.w - 2, throbberRect.h - 2)
       sky.clip()
-      bird(cx, cy + sin(t * 2.6) * 0.8, 0.085, sin(t * 1.8) * 0.1, t, alpha, false)
+      bird(cx, cy + sin(t * 2.6) * 0.8, 0.085, sin(t * 1.8) * 0.1, t, alpha)
       sky.restore()
     }
 
@@ -688,9 +302,9 @@ export const portraitScene: SceneDefinition<'08'> = {
           heroLine2.textContent = story.titleLines[1]
           heroSub.textContent = story.subtitle
         } else {
-          heroLine1.innerHTML = renderScrambleString(story.titleLines[0], ease(0.4, 1.08, sec), tickSeed + 1)
-          heroLine2.innerHTML = renderScrambleString(story.titleLines[1], ease(0.62, 1.35, sec), tickSeed + 7)
-          heroSub.innerHTML = renderScrambleString(story.subtitle, ease(0.92, 1.62, sec), tickSeed + 13)
+          heroLine1.innerHTML = scramblePortrait(story.titleLines[0], ease(0.4, 1.08, sec), tickSeed + 1)
+          heroLine2.innerHTML = scramblePortrait(story.titleLines[1], ease(0.62, 1.35, sec), tickSeed + 7)
+          heroSub.innerHTML = scramblePortrait(story.subtitle, ease(0.92, 1.62, sec), tickSeed + 13)
         }
       }
 
@@ -698,7 +312,7 @@ export const portraitScene: SceneDefinition<'08'> = {
       if (mode === 'browse') {
         if (evAnim.active && !scene.reducedMotion && !forceStatic) {
           const p = clamp(evAnim.t / evAnim.dur)
-          const h = p >= 1 ? escapeHtml(evAnim.text) : renderScrambleString(evAnim.text, p, tickSeed + 23)
+          const h = p >= 1 ? escapeHtml(evAnim.text) : scramblePortrait(evAnim.text, p, tickSeed + 23)
           if (h !== lastEvHtml) {
             evidenceText.innerHTML = h
             lastEvHtml = h
@@ -706,7 +320,7 @@ export const portraitScene: SceneDefinition<'08'> = {
           if (p >= 1) evAnim.active = false
         } else if (!isSettled) {
           const p = ease(1.85, 3.15, sec)
-          const h = p >= 1 ? escapeHtml(cur.evidence) : renderScrambleString(cur.evidence, p, tickSeed + 29)
+          const h = p >= 1 ? escapeHtml(cur.evidence) : scramblePortrait(cur.evidence, p, tickSeed + 29)
           if (h !== lastEvHtml) {
             evidenceText.innerHTML = h
             lastEvHtml = h
@@ -759,7 +373,7 @@ export const portraitScene: SceneDefinition<'08'> = {
         const u = easeIO(clamp(sec / dockT))
         const pos = birdPosOnCurve(u)
         const sc = lerp(0.32, 0.085, pow(u, 0.82))
-        bird(pos.x, pos.y, sc, pos.ang, live, ease(0.0, 0.18, sec), false)
+        bird(pos.x, pos.y, sc, pos.ang, live, ease(0.0, 0.18, sec))
       } else {
         drawThrobberBird(isReduced ? 0.4 : live, 1)
       }
@@ -810,49 +424,8 @@ export const portraitScene: SceneDefinition<'08'> = {
       if (scene.reducedMotion || forceStatic) compose(duration, 0)
     }
 
-    function drawCapsulePath(
-      ctx: CanvasRenderingContext2D,
-      cx: number,
-      cy: number,
-      scale: number,
-      color: string,
-      lw: number,
-    ) {
-      ctx.save()
-      ctx.translate(cx, cy)
-      ctx.scale(scale, scale)
-      ctx.rotate((-41 * PI) / 180)
-      const p = new Path2D(CAP_PATH)
-      ctx.strokeStyle = color
-      ctx.lineWidth = lw
-      ctx.stroke(p)
-      ctx.rotate(PI)
-      ctx.strokeStyle = '#244fff'
-      ctx.lineWidth = lw
-      ctx.stroke(p)
-      ctx.restore()
-    }
-
     function exportSharePng() {
-      const W = 1080,
-        H = 1440
-      const cvs = document.createElement('canvas')
-      cvs.width = W
-      cvs.height = H
-      const ctx = cvs.getContext('2d')!
-      // Dotted warm paper background
-      ctx.fillStyle = '#fafaf6'
-      ctx.fillRect(0, 0, W, H)
-      ctx.fillStyle = '#414854'
-      ctx.globalAlpha = 0.055
-      for (let y = 28; y < H; y += 34) {
-        for (let x = 26; x < W; x += 34) {
-          ctx.beginPath()
-          ctx.arc(x, y, 2.4, 0, tau)
-          ctx.fill()
-        }
-      }
-      ctx.globalAlpha = 1
+      const ctx = createCardExport('portrait', 1440)
 
       // Top header
       ctx.fillStyle = '#181a20'
@@ -922,7 +495,7 @@ export const portraitScene: SceneDefinition<'08'> = {
       ctx.fillStyle = '#fff'
       ctx.fillRect(ax, ay, aw, ah)
       ctx.strokeRect(ax, ay, aw, ah)
-      drawCapsulePath(ctx, ax + 28, ay + 28, 0.045, '#181a20', 55)
+      drawCardLogo(ctx, 'portrait', ax + 28, ay + 28)
       ctx.textAlign = 'left'
       ctx.fillStyle = '#181a20'
       ctx.font = '400 25px Menlo,monospace'
@@ -1015,7 +588,7 @@ export const portraitScene: SceneDefinition<'08'> = {
       ctx.fillText('AGENT CAPSULE', bx + bw - 48, sy + 32)
 
       // Download PNG
-      scene.savePng(cvs.toDataURL('image/png'), `agent-capsule-${yr}-${story.slug}.png`)
+      scene.savePng(ctx.canvas.toDataURL('image/png'), `agent-capsule-${yr}-${story.slug}.png`)
     }
 
     function play() {

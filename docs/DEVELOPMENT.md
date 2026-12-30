@@ -73,7 +73,8 @@ pnpm encode examples/sample.json
 
 1. 修改前运行 `pnpm build` 和 `pnpm test:visual --update`，记录十屏在 320×568、390×844 和 1320×900 下的静态截图。
 2. 修改后重新运行 `pnpm build` 和 `pnpm test:visual`，逐张比较。基线与当前截图分别保存在 `test-results/visual/baseline` 和 `test-results/visual/actual`，不提交到 Git。
-3. 运行 `pnpm test:browser`，验证交互、动态转场、回访和图片导出。静态截图使用固定时钟，不能替代此项测试。
+3. 改动 [共享绘制和排版](../src/scenes/shared) 时，先用旧版运行 `pnpm test:visual --motion --update`，再用新版运行 `pnpm test:visual --motion`。该模式逐屏推进 50 帧（800 ms），比较 390×844 下的入场画面。可用 `--html=路径` 指定已保存的离线版本。
+4. 运行 `pnpm test:browser`，验证交互、动态转场、回访和图片导出。固定时钟下的截图不能替代此项测试。
 
 ## 数据协议（Capsule v3）
 

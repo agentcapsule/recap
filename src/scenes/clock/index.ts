@@ -1,4 +1,7 @@
+import { clamp, ease, hash, lerp, LETTERS as letters, TAU as tau, AW, AH } from '../../core/AsciiEffects'
+import { createSampledFlight } from '../shared/flight'
 import type { SceneDefinition } from '../../core/SceneTypes'
+import { createDomScramble, measureDomGlyphs, type DomGlyph } from '../shared/domText'
 import html from './template.html?raw'
 import css from './style.css?raw'
 
@@ -22,17 +25,6 @@ type DialNode = HourPoint & ({ kind: 'dialHour'; isCardinal: boolean; zero: bool
 type BranchNode = HourPoint & { u: number; isSpark: boolean; isLateTip: boolean }
 type HandNode = DialPoint & { role: string }
 type DividerSlot = Flight & { col: number; u: number; x: number }
-type Glyph = {
-  g: string
-  x: number
-  y: number
-  w: number
-  size: number
-  isNum: boolean
-  isLit: boolean
-  isBold: boolean
-  isPunct: boolean
-}
 type Gust = {
   a: number
   r0: number
@@ -52,40 +44,22 @@ export const clockScene: SceneDefinition<'03'> = {
   mount(scene) {
     const { requestAnimationFrame, cancelAnimationFrame } = scene
 
-    const tau = Math.PI * 2,
-      { sin, cos, abs, floor, round, min, max, sqrt, pow, PI } = Math
-    const clamp = (x: number) => max(0, min(1, x)),
-      lerp = (a: number, b: number, t: number) => a + (b - a) * t
-    function ease(a: number, b: number, t: number) {
-      let f = clamp((t - a) / (b - a))
-      return f * f * (3 - 2 * f)
-    }
-    function hash(i: number) {
-      i = Math.imul(i ^ (i >>> 16), 0x7feb352d)
-      i = Math.imul(i ^ (i >>> 15), 0x846ca68b)
-      return ((i ^ (i >>> 16)) >>> 0) / 4294967296
-    }
+    const { sin, cos, abs, floor, round, min, max, pow, PI } = Math
+
     const pad = (n: number) => String(n).padStart(2, '0')
     const angleOf = (h: number) => (h * tau) / 24
     const angDist = (a: number, b: number) => {
       let d = abs(a - b) % tau
       return d > PI ? tau - d : d
     }
-    const period = 16,
-      beats = 11
-    function stroke(t: number) {
-      const q = (t * tau) / period
-      return beats * q + 0.72 * sin(q * 3) + 0.35 * sin(5 * q)
-    }
+
     const $ = scene.query,
       sky = $<HTMLCanvasElement>('#sky').getContext('2d')!,
       paper = $<HTMLCanvasElement>('#paper').getContext('2d')!
     let height = 844
 
     // Shared embedded ASCII glyph atlas (electric blue) + runtime monochrome ink atlas
-    const masks = [document.createElement('canvas').getContext('2d', { willReadFrequently: true })!]
-    let pen: CanvasRenderingContext2D
-    const letters = ".'`:~-_^!i/|=+?sxokfHLX0125689@&#%"
+
     const dialHourPool = '+:-='
     const branchRootPool = '|+=:'
     const branchMidPool = '|:-+'
@@ -96,19 +70,11 @@ export const clockScene: SceneDefinition<'03'> = {
     const hubPool = 'o+#'
     const dividerPool = ".'`:~-_^"
     const peelChars = '01122345689+/:&#=?^~'
-    const scrambleGlyphs = ['~', ':', '/', '+', '=', 'x', 'o', '0', 'f', 'H', 'L', 'X', '#', '?', 's', 'k']
-      .map((ch) => letters.indexOf(ch))
-      .filter((i) => i >= 0)
-    const softGlyphs = ['.', ':', '~', '-', "'", '`', '^', '/']
-      .map((ch) => letters.indexOf(ch))
-      .filter((i) => i >= 0)
     const params = new URLSearchParams(location.search),
       recordMode = params.has('record')
     const MEM_INTRO_CFG = { bedStart: 1.5, bedEnd: 1.88, start: 1.82, span: 0.96, charDur: 0.4 }
     const MEM_SWAP_CFG = { bedStart: 0, bedEnd: 0.16, start: 0.12, span: 0.44, charDur: 0.28 }
-    const atlas = scene.atlas,
-      AW = 22,
-      AH = 30
+    const atlas = scene.atlas
     let inkAtlas: HTMLCanvasElement
 
     function buildInkAtlas() {
@@ -190,302 +156,7 @@ export const clockScene: SceneDefinition<'03'> = {
       sky.restore()
     }
 
-    function curve(p: number[][], k: number) {
-      const v = round(k * 255)
-      pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
-      pen.beginPath()
-      pen.moveTo(p[0][0], p[0][1])
-      for (let j = 1; j < p.length; j++) {
-        if (p[j].length === 6) pen.bezierCurveTo(p[j][0], p[j][1], p[j][2], p[j][3], p[j][4], p[j][5])
-        else if (p[j].length === 4) pen.quadraticCurveTo(p[j][0], p[j][1], p[j][2], p[j][3])
-        else pen.lineTo(p[j][0], p[j][1])
-      }
-      pen.closePath()
-      pen.fill()
-    }
-    function wing(sign: number, flex: number, tipFlex: number, bank: number) {
-      const side = sign === 1 ? 1 : 0
-      const z = bank + sign * flex,
-        zz = bank + sign * tipFlex
-      const y = sign * (side ? 6 : 7)
-      const span = side ? 1.04 : 0.98
-      const elbow = span * cos(z),
-        tip = span * cos(zz)
-      const bend = sin(z) * 11
-      const m = (x: number, u: number) => {
-        let v = clamp((u - 30) / 75),
-          g = clamp((u - 40) / 88)
-        return [
-          x + (u / 125) * sign * 27 + bend * (u / 135) * sign - 15 * g * g * (sin(zz) - sin(z)),
-          y + sign * (elbow * u + (tip - elbow) * v * v * (u - 26)) - 0.065 * x * v + sin(z * 2) * 5 * g,
-        ]
-      }
-      const path = (arr: number[][], k: number) =>
-        curve(
-          arr.map((row) => {
-            let pts = []
-            for (let i = 0; i < row.length; i += 2) pts.push(...m(row[i], row[i + 1]))
-            return pts
-          }),
-          k,
-        )
-      const tone = side ? 1 : 0.92
-      path(
-        [
-          [-40, -3],
-          [29, -9],
-          [42, 20, 14, 69, -11, 81],
-          [-47, 58, -58, 23, -40, -3],
-        ],
-        tone * 0.69,
-      )
-      const vanes = [
-        [
-          [7, 36],
-          [22, 83, -53, 117, -102, 132],
-          [-60, 107, -22, 70, -16, 46],
-        ],
-        [
-          [1, 34],
-          [3, 75, -67, 112, -104, 118],
-          [-51, 91, -53, 78, -24, 40],
-        ],
-        [
-          [-7, 30],
-          [-1, 61, -73, 104, -99, 102],
-          [-61, 82, -52, 64, -30, 37],
-        ],
-        [
-          [-10, 26],
-          [-12, 64, -68, 86, -88, 83],
-          [-52, 65, -57, 61, -35, 31],
-        ],
-        [
-          [-16, 17],
-          [-19, 58, -67, 74, -80, 68],
-          [-62, 53, -50, 45, -32, 24],
-        ],
-        [
-          [-24, 14],
-          [-23, 38, -56, 59, -70, 53],
-          [-61, 35, -42, 31, -35, 20],
-        ],
-        [
-          [-26, 10],
-          [-36, 35, -54, 46, -64, 39],
-          [-52, 24, -52, 18, -43, 8],
-        ],
-        [
-          [-31, 4],
-          [-42, 29, -57, 32, -59, 26],
-          [-47, 9, -50, 5, -39, 0],
-        ],
-      ]
-      for (let i = vanes.length - 1; i >= 0; i--) {
-        const v = vanes[i]
-        path(v, tone * (0.98 - 0.055 * i + 0.035 * cos(2 * i)))
-        const [x, y] = v[0],
-          [a, b, c, d, e, f] = v[1]
-        path(
-          [
-            [x - 4, y],
-            [a - 7, b, c, d, e + 6, f - 2],
-            [c + 5, d - 4, a - 6, b - 10, x - 8, y],
-          ],
-          0.23,
-        )
-      }
-      path(
-        [
-          [-37, -5],
-          [32, -10],
-          [42, 36, 2, 81, -61, 109],
-          [-33, 86, -29, 65, -37, -5],
-        ],
-        tone * 0.53,
-      )
-      path(
-        [
-          [4, -4],
-          [33, -7],
-          [37, 29, 18, 64, -29, 90],
-          [6, 51, 1, 31, 4, -4],
-        ],
-        tone,
-      )
-      path(
-        [
-          [-35, -5],
-          [23, -8],
-          [22, 30, 1, 58, -40, 67],
-          [-27, 49, -35, 18, -35, -5],
-        ],
-        tone * 0.94,
-      )
-      path(
-        [
-          [-44, 0],
-          [3, -8],
-          [10, 19, -19, 53, -47, 49],
-          [-38, 28, -44, 0],
-        ],
-        tone * 0.38,
-      )
-      path(
-        [
-          [-44, -3],
-          [20, -8],
-          [9, 15, -17, 37, -48, 32],
-          [-43, 18, -44, -3],
-        ],
-        tone * 0.73,
-      )
-      path(
-        [
-          [-39, -1],
-          [27, -12],
-          [19, 9, -6, 27, -36, 28],
-          [-16, 11, -39, -1],
-        ],
-        tone * 0.98,
-      )
-      path(
-        [
-          [11, 38],
-          [8, 55, -23, 76, -43, 78],
-          [-20, 63, -12, 64, 11, 38],
-        ],
-        0.18,
-      )
-    }
-    const BODY_PATHS: [Path2D, number][] = [
-      [
-        new Path2D(
-          'M-87 0 Q-62 -12 -28 -16 C-7 -21 14 -22 41 -19 C55 -23 70 -27 82 -13 L107 -9 L82 -4 Q79 5 64 9 C43 26 12 25 -14 18 Q-51 11 -87 0',
-        ),
-        1,
-      ],
-      [new Path2D('M-61 -3 Q-20 -21 44 -16 Q3 -15 -23 -8 L-75 0Z'), 0.74],
-      [new Path2D('M-42 8 Q-16 8 16 6 C30 8 44 2 55 -2 L69 3 Q49 23 24 20 Q-13 19 -42 8Z'), 0.42],
-      [new Path2D('M-25 12 Q26 22 51 10 Q20 18 -25 12'), 0.74],
-      [new Path2D('M43 -17 Q65 -25 79 -14 L51 -13Z'), 0.7],
-      [new Path2D('M49 -3 L58 -9 L78 -5 Q67 10 47 9Z'), 0.77],
-      [new Path2D('M59 -11 A5.4 5.4 0 1 1 70 -11 A5.4 5.4 0 1 1 59 -11'), 0.06],
-      [new Path2D('M62 -11 A3 3 0 1 1 68 -11 A3 3 0 1 1 62 -11'), 1],
-    ]
-    function body(twirl: number, tail: number) {
-      curve(
-        [
-          [-42, -10],
-          [-85, -3, -139, -29 - twirl, -170, -43 - twirl - tail],
-          [-139, -16 - twirl, -101, -5, -85, 0],
-          [-108, 6, -146, 22, -166, 47 + tail - twirl],
-          [-126, 25 - twirl, -86, 15, -40, 10],
-        ],
-        0.96,
-      )
-      curve(
-        [
-          [-56, -5],
-          [-78, -5, -111, -14, -125, -18],
-          [-103, -9, -81, -1, -56, -1],
-        ],
-        0.48,
-      )
-      curve(
-        [
-          [-55, 5],
-          [-95, 8, -110, 16, -127, 23],
-          [-105, 10, -66, 0, -55, 2],
-        ],
-        0.54,
-      )
-      for (const [path, k] of BODY_PATHS) {
-        const v = round(k * 255)
-        pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
-        pen.fill(path)
-      }
-    }
-    function bird(
-      cx: number,
-      cy: number,
-      scale: number,
-      angle: number,
-      time: number,
-      opacity = 1,
-      samples: Cell[] | null = null,
-    ) {
-      if (samples) return __rawBird(cx, cy, scale, angle, time, opacity, samples)
-      const adjT = time + scene.wingOffset
-      if (opacity > 0.02) scene.reportBird(cx, cy, scale, angle, adjT, opacity, false)
-      if (scene.suppressBird) return
-      return __rawBird(cx, cy, scale, angle, adjT, opacity, null)
-    }
-    function __rawBird(
-      cx: number,
-      cy: number,
-      scale: number,
-      angle: number,
-      time: number,
-      opacity = 1,
-      samples: Cell[] | null = null,
-    ) {
-      pen = masks[0]
-      const sample = pen.canvas
-      const phase = (tau * time) / period
-      const beat = stroke(time)
-      const flap = cos(beat),
-        flex = 0.08 + (0.61 + 0.22 * cos(phase * 3)) * flap
-      const tipFlex = 0.08 + (0.69 + 0.19 * cos(phase * 3)) * cos(beat - 0.63)
-      const bank = 0.54 + 0.25 * sin(phase * 2) + 0.07 * cos(beat - 0.5) + 0.28 * sin(angle * angle * 0.85)
-      const sz = lerp(2.05, 3.45, ease(0.22, 0.95, scale)),
-        sy = sz * 1.16
-      const gw = Math.ceil((196 * scale) / sz),
-        gh = Math.ceil((164 * scale) / sy)
-      const w2 = 2 * gw,
-        h2 = 2 * gh
-      if (sample.width !== w2 || sample.height !== h2) {
-        sample.width = w2
-        sample.height = h2
-      } else {
-        pen.setTransform(1, 0, 0, 1, 0, 0)
-        pen.clearRect(0, 0, w2, h2)
-      }
-      pen.setTransform(scale / sz, 0, 0, scale / sy, gw, gh)
-      pen.rotate(angle)
-      wing(-1, flex, tipFlex, bank)
-      body(6 * sin(beat - 0.5), 7 * cos(phase * 4))
-      wing(1, flex, tipFlex, bank)
-      const pixels = pen.getImageData(0, 0, w2, h2).data
-      const timeStep = floor(time * 6)
-      let offset = 0
-      for (let j = -gh; j < gh; j++) {
-        const y = cy + (j + 0.5) * sy
-        if (!samples && (y < -sy || y > height + sy)) {
-          offset += w2 * 4
-          continue
-        }
-        for (let i = -gw; i < gw; i++, offset += 4) {
-          const a = pixels[offset + 3]
-          if (a < 18) continue
-          const shade = pixels[offset] / 255
-          if (shade < 0.1) continue
-          const x = cx + (i + 0.5) * sz
-          if (samples && (x < -60 || x > 450 || y < -40 || y > height + 40)) continue
-          if (!samples && (x < -sz || x > 390 + sz)) continue
-          const rand = hash(431 * i + j * 18911)
-          const ink = shade * (0.78 + 0.22 * rand) + 0.09 * cos(0.26 * i + 0.08 * j - 2.5 * phase)
-          const flicker = hash(53 * i + 926 * j + timeStep)
-          const key = min(letters.length - 1, max(0, floor((ink * 0.78 + 0.24 * flicker) * letters.length)))
-          const band = ink > 0.73 ? 2 : ink < 0.45 ? 1 : 0
-          const alpha = (a / 255) * opacity * min(1, 0.06 + ink * 1.3)
-          if (samples) {
-            if (alpha > 0.4) samples.push({ x, y, key, band })
-          } else if (alpha > 0.018) mark(key, band, x, y, sz * 1.25, sy * 1.32, alpha)
-        }
-      }
-      sky.globalAlpha = 1
-    }
+    const bird = createSampledFlight(scene, sky, () => height, mark)
 
     const story = scene.story
     let peak = 0,
@@ -524,7 +195,7 @@ export const clockScene: SceneDefinition<'03'> = {
     let handAngle = 0,
       hoverHour = -1,
       hasInteracted = false
-    let memGlyphs: Glyph[] = [],
+    let memGlyphs: DomGlyph[] = [],
       memSwapActive = false,
       memSwapStart = 0,
       numTarget = '',
@@ -659,90 +330,19 @@ export const clockScene: SceneDefinition<'03'> = {
       memBusiest.hidden = true
     }
 
-    function measureMemoryGlyphs() {
-      memGlyphs = []
-      const el = busiestOpen && story.busiestDay ? memBusiest : memNight
-      if (!el || !ratio) return
-      const sRect = $('#sheet').getBoundingClientRect()
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-      const range = document.createRange()
-      let node
-      while ((node = walker.nextNode())) {
-        const txt = node.nodeValue || ''
-        const parent = node.parentElement
-        if (!parent) continue
-        const cs = getComputedStyle(parent)
-        const size = parseFloat(cs.fontSize) || 18
-        const isNum = parent.classList.contains('em-num')
-        const isLit = isNum || parent.classList.contains('em') || parent.classList.contains('b-head')
-        const isBold = parent.classList.contains('b-head')
-        for (let i = 0; i < txt.length; i++) {
-          const ch = txt[i]
-          if (/\s/.test(ch)) continue
-          range.setStart(node, i)
-          range.setEnd(node, i + 1)
-          const r = range.getBoundingClientRect()
-          if (r.width <= 0 || r.height <= 0) continue
-          memGlyphs.push({
-            g: ch,
-            x: (r.left - sRect.left) / ratio,
-            y: (r.top + r.height * 0.5 - sRect.top) / ratio,
-            w: r.width / ratio,
-            size,
-            isNum,
-            isLit,
-            isBold,
-            isPunct: /[，。、「」『』？！,.\s·—]/.test(ch),
-          })
-        }
-      }
-    }
+    const drawMemoryScramble = createDomScramble(sky, mark, 0.1)
 
-    function drawMemoryScramble(
-      tEff: number,
-      live: number,
-      glyphs: typeof memGlyphs,
-      cfg: typeof MEM_INTRO_CFG,
-    ) {
-      if (scene.reducedMotion || !glyphs.length) return false
-      if (tEff >= cfg.start + cfg.span + cfg.charDur + 0.08) return false
-      if (tEff < cfg.bedStart) return true
-      const bedA = ease(cfg.bedStart, cfg.bedEnd, tEff)
-      if (bedA <= 0.01) return true
-      const tickBase = floor(live * 10.5)
-      const n = max(1, glyphs.length - 1)
-      sky.textBaseline = 'middle'
-      sky.textAlign = 'left'
-      for (let i = 0; i < glyphs.length; i++) {
-        const g = glyphs[i]
-        const startT = cfg.start + (i / n) * cfg.span + (hash(i * 37 + 11) - 0.5) * 0.1
-        const p = clamp((tEff - startT) / cfg.charDur)
-        const cx = g.x + g.w * 0.5
-        if (p < 0.92) {
-          const sA = bedA * (1 - ease(0.35, 0.92, p)) * (g.isPunct ? 0.38 : 0.85)
-          const h1 = hash(i * 89 + tickBase * 31)
-          const gIdx = scrambleGlyphs[floor(h1 * scrambleGlyphs.length)] || 0
-          const jx = (hash(i * 43 + tickBase * 17) - 0.5) * (g.isPunct ? 1.6 : 3.0)
-          const jy = (hash(i * 71 + tickBase * 23) - 0.5) * (g.isPunct ? 1.5 : 2.8)
-          mark(gIdx, 2, cx + jx, g.y + jy, g.size * 0.64, g.size * 0.78, sA)
-          if (!g.isPunct && p < 0.55) {
-            const h2 = hash(i * 131 + tickBase * 47)
-            const gIdx2 = softGlyphs[floor(h2 * softGlyphs.length)] || 0
-            mark(gIdx2, 0, cx - jx * 1.3, g.y - jy * 1.1, g.size * 0.48, g.size * 0.58, sA * 0.52)
-          }
-        }
-        const cA = ease(0.28, 0.95, p)
-        if (cA > 0.01) {
-          sky.font = g.isNum
-            ? '500 ' + g.size + 'px "Archivo Expanded",sans-serif'
-            : (g.isBold ? '600 ' : '400 ') + g.size + 'px "Glow Sans SC Extended","PingFang SC",sans-serif'
-          sky.globalAlpha = cA
-          sky.fillStyle = p < 0.7 || g.isLit ? '#244fff' : '#181a20'
-          sky.fillText(g.g, g.x, g.y)
-        }
-      }
-      sky.globalAlpha = 1
-      return true
+    function measureMemoryGlyphs() {
+      const el = busiestOpen && story.busiestDay ? memBusiest : memNight
+      memGlyphs = measureDomGlyphs(el, $('#sheet'), ratio, (parent, size) => {
+        const isNum = parent.classList.contains('em-num')
+        const isBold = parent.classList.contains('b-head')
+        const isLit = isNum || parent.classList.contains('em') || isBold
+        const font = isNum
+          ? '500 ' + size + 'px "Archivo Expanded",sans-serif'
+          : (isBold ? '600 ' : '400 ') + size + 'px "Glow Sans SC Extended","PingFang SC",sans-serif'
+        return { font, color: isLit ? '#244fff' : '#181a20' }
+      })
     }
 
     function setBusiestOpen(_open: boolean) {
@@ -1481,11 +1081,12 @@ export const clockScene: SceneDefinition<'03'> = {
       }
       let memOp = 1
       if (memSwapActive) {
-        const active = drawMemoryScramble(clock - memSwapStart, clock, memGlyphs, MEM_SWAP_CFG)
+        const active =
+          !scene.reducedMotion && drawMemoryScramble(memGlyphs, clock - memSwapStart, clock, MEM_SWAP_CFG)
         if (!active) memSwapActive = false
         memOp = active ? 0 : 1
       } else if (!scene.reducedMotion && seconds < duration) {
-        const active = drawMemoryScramble(seconds, clock, memGlyphs, MEM_INTRO_CFG)
+        const active = drawMemoryScramble(memGlyphs, seconds, clock, MEM_INTRO_CFG)
         memOp = active ? 0 : 1
       }
       if (domCache.mem !== memOp) {

@@ -1,3 +1,14 @@
+import {
+  clamp,
+  ease,
+  easeIO,
+  easeOutCubic as easeOut,
+  hash,
+  lerp,
+  LETTERS as letters,
+  TAU as tau,
+} from '../../core/AsciiEffects'
+import { createMark, createGridFlight } from '../shared/flight'
 import type { SceneDefinition } from '../../core/SceneTypes'
 import html from './template.html?raw'
 import css from './style.css?raw'
@@ -80,341 +91,21 @@ export const projectScene: SceneDefinition<'06'> = {
       return base
     }
 
-    const tau = Math.PI * 2,
-      { sin, cos, abs, floor, round, min, max, sqrt, pow, exp, atan2, PI } = Math
-    const clamp = (x: number) => max(0, min(1, x)),
-      lerp = (a: number, b: number, t: number) => a + (b - a) * t
-    function ease(a: number, b: number, t: number) {
-      let f = clamp((t - a) / (b - a))
-      return f * f * (3 - 2 * f)
-    }
-    function easeOut(t: number) {
-      let f = clamp(t)
-      return 1 - pow(1 - f, 3)
-    }
-    function easeIO(t: number) {
-      t = clamp(t)
-      return t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2
-    }
-    function hash(i: number) {
-      i = Math.imul(i ^ (i >>> 16), 0x7feb352d)
-      i = Math.imul(i ^ (i >>> 15), 0x846ca68b)
-      return ((i ^ (i >>> 16)) >>> 0) / 4294967296
-    }
-    const period = 16,
-      beats = 11
-    function stroke(t: number) {
-      const q = (t * tau) / period
-      return beats * q + 0.72 * sin(q * 3) + 0.35 * sin(5 * q)
-    }
+    const { sin, cos, abs, floor, round, min, max, atan2, PI } = Math
+
     const $ = scene.query,
       sky = $<HTMLCanvasElement>('#sky').getContext('2d')!,
       paper = $<HTMLCanvasElement>('#paper').getContext('2d')!
     let height = 844
-    const masks = [document.createElement('canvas').getContext('2d', { willReadFrequently: true })!]
-    let pen: CanvasRenderingContext2D
-    const letters = ".'`:~-_^!i/|=+?sxokfHLX0125689@&#%"
-    const atlas = scene.atlas,
-      AW = 22,
-      AH = 30
-    function mark(index: number, band: number, x: number, y: number, w: number, h: number, a: number) {
-      sky.globalAlpha = min(1, a)
-      sky.drawImage(atlas, index * AW, band * AH, AW, AH, x - w * 0.5, y - h * 0.5, w, h)
-    }
-    function silhouette(d: string, k: number) {
-      const v = round(k * 255)
-      pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
-      pen.fill(new Path2D(d))
-    }
-    function curve(p: number[][], k: number) {
-      const v = round(k * 255)
-      pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
-      pen.beginPath()
-      pen.moveTo(p[0][0], p[0][1])
-      for (let j = 1; j < p.length; j++) {
-        if (p[j].length === 6) pen.bezierCurveTo(p[j][0], p[j][1], p[j][2], p[j][3], p[j][4], p[j][5])
-        else if (p[j].length === 4) pen.quadraticCurveTo(p[j][0], p[j][1], p[j][2], p[j][3])
-        else pen.lineTo(p[j][0], p[j][1])
-      }
-      pen.closePath()
-      pen.fill()
-    }
-    function wing(sign: number, flex: number, tipFlex: number, bank: number) {
-      // Project shoulder, elbow and wrist separately so the primaries trail a beat.
-      const side = sign === 1 ? 1 : 0
-      const z = bank + sign * flex,
-        zz = bank + sign * tipFlex
-      const y = sign * (side ? 6 : 7)
-      const span = side ? 1.04 : 0.98
-      const elbow = span * cos(z),
-        tip = span * cos(zz)
-      const bend = sin(z) * 11
-      const m = (x: number, u: number) => {
-        let v = clamp((u - 30) / 75),
-          g = clamp((u - 40) / 88)
-        return [
-          x + (u / 125) * sign * 27 + bend * (u / 135) * sign - 15 * g * g * (sin(zz) - sin(z)),
-          y + sign * (elbow * u + (tip - elbow) * v * v * (u - 26)) - 0.065 * x * v + sin(z * 2) * 5 * g,
-        ]
-      }
-      const path = (arr: number[][], k: number) =>
-        curve(
-          arr.map((row) => {
-            let pts = []
-            for (let i = 0; i < row.length; i += 2) pts.push(...m(row[i], row[i + 1]))
-            return pts
-          }),
-          k,
-        )
-      // The pinions open into a fan. The shafts stay attached to the wrist.
-      const tone = side ? 1 : 0.92
-      const base = [
-        [-40, -3],
-        [29, -9],
-        [42, 20, 14, 69, -11, 81],
-        [-47, 58, -58, 23, -40, -3],
-      ]
-      path(base, tone * 0.69)
-      const vanes = [
-        // root, raised leading curve, tip, trailing curve
-        [
-          [7, 36],
-          [22, 83, -53, 117, -102, 132],
-          [-60, 107, -22, 70, -16, 46],
-        ],
-        [
-          [1, 34],
-          [3, 75, -67, 112, -104, 118],
-          [-51, 91, -53, 78, -24, 40],
-        ],
-        [
-          [-7, 30],
-          [-1, 61, -73, 104, -99, 102],
-          [-61, 82, -52, 64, -30, 37],
-        ],
-        [
-          [-10, 26],
-          [-12, 64, -68, 86, -88, 83],
-          [-52, 65, -57, 61, -35, 31],
-        ],
-        [
-          [-16, 17],
-          [-19, 58, -67, 74, -80, 68],
-          [-62, 53, -50, 45, -32, 24],
-        ],
-        [
-          [-24, 14],
-          [-23, 38, -56, 59, -70, 53],
-          [-61, 35, -42, 31, -35, 20],
-        ],
-        [
-          [-26, 10],
-          [-36, 35, -54, 46, -64, 39],
-          [-52, 24, -52, 18, -43, 8],
-        ],
-        [
-          [-31, 4],
-          [-42, 29, -57, 32, -59, 26],
-          [-47, 9, -50, 5, -39, 0],
-        ],
-      ]
-      for (let i = vanes.length - 1; i >= 0; i--) {
-        const v = vanes[i]
-        path(v, tone * (0.98 - 0.055 * i + 0.035 * cos(2 * i)))
-        const [x, y] = v[0],
-          [a, b, c, d, e, f] = v[1]
-        path(
-          [
-            [x - 4, y],
-            [a - 7, b, c, d, e + 6, f - 2],
-            [c + 5, d - 4, a - 6, b - 10, x - 8, y],
-          ],
-          0.23,
-        )
-      }
-      path(
-        [
-          [-37, -5],
-          [32, -10],
-          [42, 36, 2, 81, -61, 109],
-          [-33, 86, -29, 65, -37, -5],
-        ],
-        tone * 0.53,
-      )
-      path(
-        [
-          [4, -4],
-          [33, -7],
-          [37, 29, 18, 64, -29, 90],
-          [6, 51, 1, 31, 4, -4],
-        ],
-        tone,
-      )
-      path(
-        [
-          [-35, -5],
-          [23, -8],
-          [22, 30, 1, 58, -40, 67],
-          [-27, 49, -35, 18, -35, -5],
-        ],
-        tone * 0.94,
-      )
-      path(
-        [
-          [-44, 0],
-          [3, -8],
-          [10, 19, -19, 53, -47, 49],
-          [-38, 28, -44, 0],
-        ],
-        tone * 0.38,
-      )
-      path(
-        [
-          [-44, -3],
-          [20, -8],
-          [9, 15, -17, 37, -48, 32],
-          [-43, 18, -44, -3],
-        ],
-        tone * 0.73,
-      )
-      path(
-        [
-          [-39, -1],
-          [27, -12],
-          [19, 9, -6, 27, -36, 28],
-          [-16, 11, -39, -1],
-        ],
-        tone * 0.98,
-      )
-      path(
-        [
-          [11, 38],
-          [8, 55, -23, 76, -43, 78],
-          [-20, 63, -12, 64, 11, 38],
-        ],
-        0.18,
-      )
-    }
-    function body(twirl: number, tail: number) {
-      // forked streamers
-      curve(
-        [
-          [-42, -10],
-          [-85, -3, -139, -29 - twirl, -170, -43 - twirl - tail],
-          [-139, -16 - twirl, -101, -5, -85, 0],
-          [-108, 6, -146, 22, -166, 47 + tail - twirl],
-          [-126, 25 - twirl, -86, 15, -40, 10],
-        ],
-        0.96,
-      )
-      curve(
-        [
-          [-56, -5],
-          [-78, -5, -111, -14, -125, -18],
-          [-103, -9, -81, -1, -56, -1],
-        ],
-        0.48,
-      )
-      curve(
-        [
-          [-55, 5],
-          [-95, 8, -110, 16, -127, 23],
-          [-105, 10, -66, 0, -55, 2],
-        ],
-        0.54,
-      )
-      silhouette(
-        'M-87 0 Q-62 -12 -28 -16 C-7 -21 14 -22 41 -19 C55 -23 70 -27 82 -13 L107 -9 L82 -4 Q79 5 64 9 C43 26 12 25 -14 18 Q-51 11 -87 0',
-        1,
-      )
-      silhouette('M-61 -3 Q-20 -21 44 -16 Q3 -15 -23 -8 L-75 0Z', 0.74)
-      silhouette('M-42 8 Q-16 8 16 6 C30 8 44 2 55 -2 L69 3 Q49 23 24 20 Q-13 19 -42 8Z', 0.42)
-      silhouette('M-25 12 Q26 22 51 10 Q20 18 -25 12', 0.74)
-      silhouette('M43 -17 Q65 -25 79 -14 L51 -13Z', 0.7)
-      // face and throat
-      silhouette('M49 -3 L58 -9 L78 -5 Q67 10 47 9Z', 0.77)
-      silhouette('M59 -11 A5.4 5.4 0 1 1 70 -11 A5.4 5.4 0 1 1 59 -11', 0.06)
-      silhouette('M62 -11 A3 3 0 1 1 68 -11 A3 3 0 1 1 62 -11', 1)
-    }
-    function bird(
-      cx: number,
-      cy: number,
-      scale: number,
-      angle: number,
-      time: number,
-      id: number,
-      opacity = 1,
-      samples: Cell[] | null = null,
-    ) {
-      if (samples) return __rawBird(cx, cy, scale, angle, time, id, opacity, samples)
-      const adjT = time + scene.wingOffset
-      if (opacity > 0.02) scene.reportBird(cx, cy, scale, angle, adjT, opacity, false)
-      if (scene.suppressBird) return
-      return __rawBird(cx, cy, scale, angle, adjT, id, opacity, null)
-    }
-    function __rawBird(
-      cx: number,
-      cy: number,
-      scale: number,
-      angle: number,
-      time: number,
-      id: number,
-      opacity = 1,
-      samples: Cell[] | null = null,
-    ) {
-      pen = masks[id]
-      const sample = pen.canvas
-      const phase = (tau * time) / period
-      const beat = stroke(time)
-      const flap = cos(beat),
-        flex = 0.08 + (0.61 + 0.22 * cos(phase * 3)) * flap
-      const tipFlex = 0.08 + (0.69 + 0.19 * cos(phase * 3)) * cos(beat - 0.63)
-      const bank = 0.54 + 0.25 * sin(phase * 2) + 0.07 * cos(beat - 0.5) + 0.3 * sin(angle * angle * 0.85)
-      const sz = lerp(1.54, 3.9, ease(0.22, 0.95, scale)),
-        sy = sz * 1.17
-      const gw = Math.ceil((224 * scale) / sz),
-        gh = Math.ceil((188 * scale) / sy)
-      const gx = floor(cx / sz),
-        gy = floor(cy / sy)
-      if (sample.width !== 2 * gw || sample.height !== 2 * gh) {
-        sample.width = 2 * gw
-        sample.height = 2 * gh
-      } else {
-        pen.setTransform(1, 0, 0, 1, 0, 0)
-        pen.clearRect(0, 0, gw * 2, gh * 2)
-      }
-      pen.setTransform(scale / sz, 0, 0, scale / sy, gw + cx / sz - gx, gh + cy / sy - gy)
-      pen.rotate(angle)
-      wing(-1, flex, tipFlex, bank)
-      body(6 * sin(beat - 0.5), 7 * cos(phase * 4 + id))
-      wing(1, flex, tipFlex, bank)
-      const pixels = pen.getImageData(0, 0, 2 * gw, 2 * gh).data
-      let offset = 0
-      const margin = id === 0 ? 12 : 7
-      const top = 1,
-        bot = height - 1
 
-      for (let j = -gh; j < gh; j++) {
-        for (let i = -gw; i < gw; i++, offset += 4) {
-          const a = pixels[offset + 3] / 255,
-            shade = pixels[offset] / 255
-          if (a < 0.07 || shade < 0.1) continue
-          const x = (gx + i + 0.5) * sz,
-            y = (gy + j + 0.5) * sy
-          if (x < -sz || x > 390 + sz) continue
-          const rand = hash(401 * (gx + i) + (gy + j) * 19087 + id * 97)
-          const ink = shade * (0.76 + 0.23 * rand) + 0.1 * cos(0.09 * x + 0.04 * y - 3 * phase)
-          const flicker = hash(53 * (gx + i) + 926 * (gy + j) + floor((time * 3 + rand) % (period * 3)))
-          const key = min(letters.length - 1, max(0, floor((ink * 0.78 + 0.27 * flicker) * letters.length)))
-          const band = ink > 0.73 ? 2 : ink < 0.45 ? 1 : 0
-          const alpha =
-            a * opacity * min(1, 0.02 + ink * 1.32) * ease(top, top + margin, y) * ease(bot, bot - margin, y)
-          if (samples) {
-            if (alpha > 0.42) samples.push({ x, y, key, band })
-          } else if (alpha > 0.015) mark(key, band, x, y, sz * 1.24, sy * 1.31, alpha)
-        }
-      }
-    }
+    const atlas = scene.atlas
+    const mark = createMark(sky, atlas)
+
+    const bird = createGridFlight(scene, () => height, mark, {
+      beats: 11,
+      clipX: true,
+      cellSize: (scale) => lerp(1.54, 3.9, ease(0.22, 0.95, scale)),
+    })
 
     // =====================================================================
     // Manuscript Page Glyph Pools & Constants (方向 1 · 一页稿纸的诞生)
