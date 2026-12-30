@@ -9,6 +9,8 @@ export interface SceneActions {
   autoplayStep?(): void;
   /** Handle an internal forward (+1) or backward (-1) step; return true if consumed. */
   step?(dir: 1 | -1): boolean;
+  openWriteForNote?(): void;
+  captureSeal?(note: string): void;
   getState?(): Record<string, unknown>;
 }
 
@@ -34,6 +36,7 @@ export interface SceneContext<Id extends SceneId> {
   readonly atlas: HTMLImageElement | HTMLCanvasElement;
   readonly wingOffset: number;
   readonly suppressBird: boolean;
+  readonly staticCapture: boolean;
   /** Look up a required element inside this instance, never the outgoing scene. */
   query<T extends Element = HTMLElement>(selector: string): T;
   on<K extends keyof SceneEventMap>(
@@ -48,5 +51,7 @@ export interface SceneContext<Id extends SceneId> {
   clearTimeout(id: number): void;
   navigate(dir: 1 | -1): void;
   savePng(dataUrl: string, filename: string): void;
+  setUserNote(note: string): void;
+  openShareStudio(opts?: { note?: string; preferredScene?: SceneId }): void;
   reportBird(cx: number, cy: number, scale: number, angle: number, phase: number, alpha: number, white: boolean): void;
 }

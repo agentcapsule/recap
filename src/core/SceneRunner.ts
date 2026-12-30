@@ -24,6 +24,9 @@ export interface SceneRunnerHooks {
   onPhaseChange?: (phase: string) => void;
   onRequestNav: (dir: 1 | -1) => void;
   onSavePng: (dataUrl: string, filename: string) => void;
+  staticCapture?: boolean;
+  onUserNoteChange?: (note: string) => void;
+  onOpenShareStudio?: (opts?: { note?: string; preferredScene?: SceneId }) => void;
 }
 
 function ensureSceneStyle(def: SceneDefinition<SceneId>): void {
@@ -50,13 +53,13 @@ export class SceneRunner<Id extends SceneId = SceneId> {
 
   constructor(def: SceneDefinition<Id>, parentEl: HTMLElement, hooks: SceneRunnerHooks) {
     this.id = def.id;
-    this.reducedMotion = hooks.reducedMotion;
+    this.reducedMotion = hooks.staticCapture ? true : hooks.reducedMotion;
     const story = mapReportToSceneStory(def.id, hooks.report);
     if (!story) throw new Error(`Missing data for scene ${def.id}`);
     ensureSceneStyle(def);
 
     const host = document.createElement('div');
-    host.className = 'scene-host';
+    host.className = hooks.staticCapture ? 'scene-host is-share-capture' : 'scene-host';
     host.dataset.sid = def.id;
     if (def.initialPhase) {
       host.setAttribute('data-phase', def.initialPhase);
@@ -97,6 +100,7 @@ export class SceneRunner<Id extends SceneId = SceneId> {
       wingOffset: hooks.wingOffset,
       get disposed() { return self.disposed; },
       get suppressBird() { return self.suppressBird; },
+      staticCapture: !!hooks.staticCapture,
       get width() { return host.clientWidth || hooks.stackEl.clientWidth || 390; },
       get height() { return host.clientHeight || hooks.stackEl.clientHeight || 844; },
       query<T extends Element>(selector: string) {
@@ -105,6 +109,7 @@ export class SceneRunner<Id extends SceneId = SceneId> {
         return element;
       },
       on(target, type, listener, options) {
+        if (hooks.staticCapture && (target === window || target === document)) return;
         const opts = typeof options === 'boolean' ? { capture: options } : options;
         target.addEventListener(type, listener as EventListener, { ...opts, signal });
       },
@@ -133,10 +138,16 @@ export class SceneRunner<Id extends SceneId = SceneId> {
         if (self.timeoutIds.delete(id)) window.clearTimeout(id);
       },
       navigate(dir) {
-        if (!signal.aborted) hooks.onRequestNav(dir);
+        if (!signal.aborted && !hooks.staticCapture) hooks.onRequestNav(dir);
       },
       savePng(dataUrl, filename) {
-        if (!signal.aborted) hooks.onSavePng(dataUrl, filename);
+        if (!signal.aborted && !hooks.staticCapture) hooks.onSavePng(dataUrl, filename);
+      },
+      setUserNote(note) {
+        if (!signal.aborted && !hooks.staticCapture) hooks.onUserNoteChange?.(note);
+      },
+      openShareStudio(opts) {
+        if (!signal.aborted && !hooks.staticCapture) hooks.onOpenShareStudio?.(opts);
       },
       reportBird(cx, cy, scale, angle, adjT, alpha, useWhite) {
         if (signal.aborted) return;
@@ -174,9 +185,9 @@ export class SceneRunner<Id extends SceneId = SceneId> {
     if (b.alpha <= 0.06) return null;
     // Ignore bird if it already naturally exited off-screen right/left (e.g., 03/04/05/06/07 settled!)
     if (b.stageX < -24 || b.stageX > 410) return null;
-    // Ignore white bird locked inside the closed dark sealed 3D capsule on 01 / 10
+    // Ignore white bird locked inside the closed 3D capsule on 01 / 10
     const phase = this.hostEl.getAttribute('data-phase') || '';
-    if ((this.id === '01' || this.id === '10') && phase === 'sealed' && b.useWhite) {
+    if ((this.id === '01' || this.id === '10') && phase !== 'opened' && b.useWhite) {
       return null;
     }
     return b;
@@ -209,6 +220,14 @@ export class SceneRunner<Id extends SceneId = SceneId> {
   step(dir: 1 | -1): boolean {
     if (this.events.signal.aborted || this.disposed) return false;
     return this.actions.step?.(dir) === true;
+  }
+
+  openWriteForNote(): void {
+    this.actions.openWriteForNote?.();
+  }
+
+  captureSeal(note: string): void {
+    this.actions.captureSeal?.(note);
   }
 
   getQAState(): Record<string, unknown> {

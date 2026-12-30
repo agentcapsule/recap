@@ -1,4 +1,4 @@
-import { createCanvasText, wrapCanvasLine } from '../shared/canvasText'
+import { createCanvasText } from '../shared/canvasText'
 import {
   clamp,
   ease,
@@ -31,7 +31,6 @@ export const sealScene: SceneDefinition<'10'> = {
   mount(scene) {
     const { story, requestAnimationFrame, cancelAnimationFrame, setTimeout, clearTimeout } = scene
     const yr = story.year
-    const nextYr = String(Number(yr) + 1)
     scene.query('main').setAttribute('aria-label', `10 · 封存 ${yr}`)
     const { sin, cos, abs, floor, round, min, max, sqrt, pow, hypot, PI } = Math
 
@@ -54,7 +53,6 @@ export const sealScene: SceneDefinition<'10'> = {
     const peekBtn = $('#peek-btn')
     const notePeek = $('#note-peek')
     const peekQuote = $('#peek-quote')
-    const includeNoteCb = $<HTMLInputElement>('#include-note-cb')
     const toastEl = $('#seal-toast')
     const sealedActions = $('#sealed-actions')
     const exportBtn = $('#export-btn')
@@ -269,7 +267,7 @@ export const sealScene: SceneDefinition<'10'> = {
         .replace(/\r?\n+/g, ' ')
         .replace(/\s{2,}/g, ' ')
         .trim()
-        .slice(0, 48)
+        .slice(0, 120)
     }
 
     function tokenizeNote(note: string) {
@@ -644,7 +642,7 @@ export const sealScene: SceneDefinition<'10'> = {
       const noteStep = noteSize * 1.74
       const noteH = noteStep * 2
       // Reserve room beneath closing lines for the optional peek toggle + expanded strip with >=14px clearance
-      const reservePeek = isCompact ? 112 : 128
+      const reservePeek = isCompact ? 78 : 92
       const hasNote = sealedNote.length > 0
       const bottomBlockH = noteH + (hasNote ? reservePeek : 12)
       closingY = sealedActionsY - bottomBlockH - (isCompact ? 18 : 24)
@@ -714,10 +712,10 @@ export const sealScene: SceneDefinition<'10'> = {
 
     function updateInputUi() {
       const len = [...noteInput.value].length
-      charCount.textContent = len + ' / 48'
+      charCount.textContent = len + ' / 120'
       const has = sanitizeNote(noteInput.value).length > 0
       sampleBtn.textContent = len > 0 ? '清空' : '填入一句示例 ›'
-      sealLabel.textContent = has ? `把这句话封进 ${yr}` : `封存进 ${yr}`
+      sealLabel.textContent = has ? '封存并生成分享图' : `封存 ${yr}`
       noteInput.style.height = 'auto'
       noteInput.style.height = max(isCompact ? 28 : 30, noteInput.scrollHeight) + 'px'
       syncKeyboardLift()
@@ -726,9 +724,8 @@ export const sealScene: SceneDefinition<'10'> = {
     function updatePeekUi() {
       const has = sealedNote.length > 0
       noteSummary.hidden = !(phase === 'sealed' && has)
-      peekBtn.setAttribute('aria-expanded', String(peekOpen))
-      peekBtn.textContent = peekOpen ? '收起字条 ‹' : `已封入 ${nextYr} 字条 · 查看 ›`
-      notePeek.hidden = !peekOpen
+      peekBtn.hidden = true
+      notePeek.hidden = !has
       peekQuote.textContent = has ? '「' + sealedNote + '」' : ''
     }
 
@@ -909,6 +906,7 @@ export const sealScene: SceneDefinition<'10'> = {
       sealedNote = sanitizeNote(raw)
       peekOpen = false
       noteInput.blur()
+      scene.setUserNote(sealedNote)
       inhaleTokens = tokenizeNote(sealedNote)
       layout()
 
@@ -934,7 +932,6 @@ export const sealScene: SceneDefinition<'10'> = {
       phase = 'write'
       sealT = 0
       peekOpen = false
-      includeNoteCb.checked = false
       layout()
       updateInputUi()
       syncDom()
@@ -950,227 +947,11 @@ export const sealScene: SceneDefinition<'10'> = {
       sealT = 0
       peekOpen = false
       sealedNote = ''
-      includeNoteCb.checked = false
       layout()
       updateInputUi()
       syncDom()
       compose()
       ensureLoop()
-    }
-
-    // High-res 1080×1440 matte dark-capsule 3D keepsake card (mirrors 01-开场胶囊 Scheme A)
-    function buildExportCanvas() {
-      const W = 1080,
-        H = 1440
-      const cv = document.createElement('canvas')
-      cv.width = W
-      cv.height = H
-      const ctx = cv.getContext('2d')!
-
-      // Unified paper-white background + subtle ink micro-dots (Scheme A)
-      ctx.fillStyle = paperColor
-      ctx.fillRect(0, 0, W, H)
-      ctx.fillStyle = 'rgba(65,72,84,.06)'
-      ctx.beginPath()
-      for (let y = 22; y < H; y += 30) {
-        for (let x = 22; x < W; x += 30) {
-          ctx.moveTo(x + 1.9, y)
-          ctx.arc(x, y, 1.9, 0, tau)
-        }
-      }
-      ctx.fill()
-
-      // Subtle hairline frame
-      ctx.strokeStyle = 'rgba(24,26,32,.16)'
-      ctx.lineWidth = 2
-      ctx.strokeRect(48, 48, W - 96, H - 96)
-
-      // Top bar
-      ctx.textBaseline = 'middle'
-      ctx.font = '500 19px "Archivo Expanded",sans-serif'
-      ctx.fillStyle = '#5a606d'
-      ctx.textAlign = 'left'
-      ctx.fillText(`AGENT CAPSULE · ${yr}`, 92, 108)
-      ctx.textAlign = 'right'
-      ctx.fillStyle = '#181a20'
-      ctx.fillText('SEALED', W - 92, 108)
-      ctx.fillStyle = blueColor
-      ctx.fillRect(W - 212, 102, 12, 12)
-
-      // Render authentic 3D Bayer-dithered blue glass capsule on paper white
-      const exPose = {
-        sep: 0,
-        rx: 0.46,
-        ry: -0.22,
-        rz: 0.56,
-        M_top: makeRotMatrix(0.46, -0.22, 0.56),
-        M_bot: makeRotMatrix(0.46, -0.22, 0.56),
-        M_mid: makeRotMatrix(0.46, -0.22, 0.56),
-        topShiftX: 0,
-        botShiftX: 0,
-      }
-      const exViewSpan = renderCapsuleBuffers(exPose, 1, 1, true, 1, 0)
-      const cx = W / 2,
-        cy = 490,
-        drawSz = 640,
-        halfSz = drawSz / 2
-      ctx.save()
-      ctx.imageSmoothingEnabled = true
-      ctx.drawImage(capBackCv, cx - halfSz, cy - halfSz, drawSz, drawSz)
-      ctx.restore()
-
-      // Clipped interior softer white ASCII + enlarged white bird
-      ctx.save()
-      traceCapsuleInterior(ctx, cx, cy, drawSz, exViewSpan, exPose, false)
-      ctx.clip()
-      for (let i = 0; i < 50; i++) {
-        const gx = cx + (hash(i * 37 + 11) - 0.5) * 220
-        const gy = lerp(cy - 188, cy + 188, hash(i * 53 + 19))
-        const p = hash(i * 71 + 23)
-        const gIdx = scrambleGlyphs[floor(p * scrambleGlyphs.length)] || 6
-        markOn(
-          ctx,
-          whiteAtlas || atlas,
-          gIdx,
-          p > 0.62 ? 2 : 1,
-          gx,
-          gy,
-          20 + p * 8,
-          24 + p * 9,
-          0.26 + 0.34 * p,
-        )
-      }
-      // Render enlarged interior bird on a 390-wide scratch canvas so bird()'s 390px cull bounds never drop pixels at cx=540
-      const bCv = document.createElement('canvas')
-      bCv.width = 390
-      bCv.height = 390
-      const bCtx = bCv.getContext('2d')!
-      bird(195, 190, 0.66, -0.46, 1.2, 1.0, { lightAtlas: whiteAtlas ?? atlas, target: bCtx })
-      const bScale = drawSz / 282
-      ctx.drawImage(bCv, cx - 195 * bScale, cy - 195 * bScale, 390 * bScale, 390 * bScale)
-      ctx.restore()
-
-      ctx.save()
-      ctx.imageSmoothingEnabled = true
-      ctx.drawImage(capFrontCv, cx - halfSz, cy - halfSz, drawSz, drawSz)
-      ctx.restore()
-
-      // Subtle blue orbiting motes
-      for (let i = 0; i < 18; i++) {
-        const ang = hash(i * 37 + 5) * tau + 0.5
-        const r = 245 + hash(i * 53 + 9) * 95
-        const px = cx + cos(ang) * r,
-          py = cy + sin(ang) * r * 0.92
-        markOn(
-          ctx,
-          atlas,
-          i % 3 === 0 ? idxOf('+') : idxOf('.'),
-          i % 2 ? 2 : 0,
-          px,
-          py,
-          16,
-          20,
-          0.46 + 0.36 * hash(i * 19),
-        )
-      }
-      ctx.globalAlpha = 1
-
-      // SEALED badge + range/days
-      const bw = 260,
-        bh = 48,
-        bx = (W - bw) / 2,
-        by = 818
-      ctx.fillStyle = 'rgba(36,79,255,.08)'
-      ctx.fillRect(bx, by, bw, bh)
-      ctx.strokeStyle = '#244fff'
-      ctx.lineWidth = 2
-      ctx.strokeRect(bx, by, bw, bh)
-      ctx.font = '500 19px "Archivo Expanded",sans-serif'
-      ctx.fillStyle = '#244fff'
-      ctx.textAlign = 'center'
-      ctx.fillText(`SEALED · ${yr}`, W / 2, by + bh / 2 + 1)
-
-      ctx.font = '500 20px "Archivo Expanded",sans-serif'
-      ctx.fillStyle = '#244fff'
-      ctx.fillText(
-        story.activeDays > 0 ? story.range + '  ·  ' + story.activeDays + ' DAYS' : story.range,
-        W / 2,
-        908,
-      )
-
-      // Archetype title + public quote (auto-shrink and wrap cleanly inside 900px safe width)
-      const cardSafeW = 900
-      let archSz = 48
-      ctx.fillStyle = '#181a20'
-      ctx.textAlign = 'center'
-      ctx.font = `600 ${archSz}px "Glow Sans SC Extended",sans-serif`
-      while (archSz > 36 && ctx.measureText(story.archetype).width > cardSafeW) {
-        archSz -= 2
-        ctx.font = `600 ${archSz}px "Glow Sans SC Extended",sans-serif`
-      }
-      const archLines = wrapCanvasLine(ctx, story.archetype, cardSafeW, 0)
-      const archLH = round(archSz * 1.32)
-      let cyCard = archLines.length > 1 ? 986 : 1018
-      for (const ln of archLines) {
-        ctx.fillText(ln, W / 2, cyCard)
-        cyCard += archLH
-      }
-
-      let pqSz = 28
-      ctx.fillStyle = '#5a606d'
-      ctx.font = `400 ${pqSz}px "Glow Sans SC Extended",sans-serif`
-      let pqLines = wrapCanvasLine(ctx, story.posterQuote, 880, 0)
-      while (pqLines.length > 2 && pqSz > 22) {
-        pqSz -= 2
-        ctx.font = `400 ${pqSz}px "Glow Sans SC Extended",sans-serif`
-        pqLines = wrapCanvasLine(ctx, story.posterQuote, 880, 0)
-      }
-      cyCard = max(cyCard + 12, archLines.length > 1 ? 1090 : 1098)
-      const pqLH = round(pqSz * 1.48)
-      for (const ln of pqLines) {
-        ctx.fillText(ln, W / 2, cyCard)
-        cyCard += pqLH
-      }
-
-      // Opt-in note strip (default OFF for privacy-safe sharing)
-      if (includeNoteCb.checked && sealedNote.length > 0) {
-        const nw = 820,
-          nx = (W - nw) / 2
-        ctx.font = '400 21px "Glow Sans SC Extended",sans-serif'
-        const noteLines = wrapCanvasLine(ctx, `给 ${nextYr}：「${sealedNote}」`, nw - 56, 0).slice(0, 2)
-        const nh = noteLines.length > 1 ? 104 : 84
-        const ny = max(1168, cyCard + 12)
-        ctx.fillStyle = 'rgba(36,79,255,.06)'
-        ctx.fillRect(nx, ny, nw, nh)
-        ctx.strokeStyle = 'rgba(36,79,255,.28)'
-        ctx.lineWidth = 2
-        ctx.strokeRect(nx, ny, nw, nh)
-        ctx.fillStyle = '#244fff'
-        ctx.fillRect(nx, ny, 6, nh)
-        ctx.fillStyle = '#181a20'
-        ctx.textAlign = 'left'
-        const lh = 32
-        const startY = ny + (nh - (noteLines.length - 1) * lh) / 2 + 2
-        noteLines.forEach((ln, idx) => {
-          ctx.fillText(ln, nx + 28, startY + idx * lh)
-        })
-      }
-
-      // Footer
-      ctx.font = '400 20px "Glow Sans SC Extended",sans-serif'
-      ctx.fillStyle = '#5a606d'
-      ctx.textAlign = 'left'
-      ctx.fillText('FOR ' + story.name, 92, 1346)
-      ctx.font = '500 19px "Archivo Expanded",sans-serif'
-      ctx.textAlign = 'right'
-      ctx.fillText('PAGE 10 / 10', W - 92, 1346)
-      return cv
-    }
-
-    function exportSealPng() {
-      const c = buildExportCanvas()
-      scene.savePng(c.toDataURL('image/png'), `agent-capsule-${yr}-sealed-${story.id}.png`)
-      $('#live').textContent = '已保存封存卡'
     }
 
     scene.on(noteInput, 'compositionstart', () => {
@@ -1219,7 +1000,9 @@ export const sealScene: SceneDefinition<'10'> = {
       peekOpen = !peekOpen
       updatePeekUi()
     })
-    scene.on(exportBtn, 'click', exportSealPng)
+    scene.on(exportBtn, 'click', () => {
+      scene.openShareStudio({ note: sealedNote, preferredScene: '10' })
+    })
     scene.on(unsealBtn, 'click', unseal)
     scene.on(replayBtn, 'click', replayAll)
 
@@ -1290,7 +1073,22 @@ export const sealScene: SceneDefinition<'10'> = {
       autoplayStep: () => {
         if (phase === 'write' && typeof startSeal === 'function') startSeal(story.sampleNote)
       },
-      getState: () => ({ ready, phase, sealT, capX, capY, skyMidY }),
+      openWriteForNote: () => {
+        if (phase !== 'write') unseal()
+        setTimeout(() => { try { noteInput.focus() } catch {} }, 80)
+      },
+      captureSeal: (note: string) => {
+        sealedNote = sanitizeNote(note || '')
+        noteInput.value = sealedNote
+        inhaleTokens = tokenizeNote(sealedNote)
+        phase = 'sealed'
+        sealT = SEAL_DUR
+        peekOpen = false
+        layout()
+        syncDom()
+        compose()
+      },
+      getState: () => ({ ready, phase, sealT, capX, capY, skyMidY, sealedNote }),
     }
   },
 }

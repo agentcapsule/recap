@@ -1,7 +1,7 @@
 import { clamp, ease, easeIO, hash, lerp, LETTERS as letters } from '../../core/AsciiEffects'
 import { createMark, createFlight } from '../shared/flight'
 import type { SceneDefinition } from '../../core/SceneTypes'
-import { layoutCard, drawCardLogo, createCardExport } from '../shared/cardCanvas'
+import { layoutCard } from '../shared/cardCanvas'
 import { escapeHtml, scrambleLetter } from '../shared/cardText'
 import html from './template.html?raw'
 import css from './style.css?raw'
@@ -11,8 +11,6 @@ interface LetterBlock {
   text: string
   emphasis?: string
 }
-
-type StyledLine = Array<{ ch: string; isEm: boolean; w: number }>
 
 export const letterScene: SceneDefinition<'09'> = {
   id: '09',
@@ -46,7 +44,6 @@ export const letterScene: SceneDefinition<'09'> = {
     const dividerSlot = $('#divider-slot'),
       pPs = $('#p-ps')
     const scrollCue = $('#scroll-cue')
-    const exportBtn = $('#export-btn')
 
     let height = 844,
       ratio = 1
@@ -218,9 +215,9 @@ export const letterScene: SceneDefinition<'09'> = {
       const card = layoutCard(scene, paper, sky, 0.042)
       ratio = card.ratio
       height = card.height
-      const { isCompact, headBottom, btnTop } = card
+      const { isCompact, headBottom } = card
       const availTop = round(headBottom + (isCompact ? 14 : 22))
-      const availBot = round(btnTop - (isCompact ? 14 : 20))
+      const availBot = round(height - (isCompact ? 48 : 62))
       const maxCardH = max(260, availBot - availTop)
 
       noteEl.style.height = 'auto'
@@ -312,11 +309,9 @@ export const letterScene: SceneDefinition<'09'> = {
         })
         setHtml('sign', signText, escapeHtml(COPY.sign))
         if (hasPs) setHtml('ps', pPs, `<span class="ps-label">P.S.</span>${nlToBr(postscript)}`)
-        exportBtn.hidden = false
         return
       }
 
-      exportBtn.hidden = true
 
       const pSal = ease(0.18, 0.55, sec)
       setHtml(
@@ -428,241 +423,6 @@ export const letterScene: SceneDefinition<'09'> = {
       tickLoop()
     }
 
-    // Wrap styled segments cleanly for arbitrary-length 1080px letter PNG export
-    function layoutStyledLines(ctx: CanvasRenderingContext2D, text: string, emphasis: string, maxW: number) {
-      const noLineStart = /[，。！？、》」』）】.,;:!?]/
-      const emIdx = emphasis && text.includes(emphasis) ? text.indexOf(emphasis) : -1
-      const emEnd = emIdx >= 0 ? emIdx + emphasis.length : -1
-      const lines = []
-      let cur: StyledLine = []
-      let curW = 0
-      let gPos = 0
-      const chars = [...text]
-      for (let i = 0; i < chars.length; i++) {
-        const ch = chars[i]
-        const isEm = emIdx >= 0 && gPos >= emIdx && gPos < emEnd
-        gPos += ch.length
-        if (ch === '\n') {
-          lines.push(cur)
-          cur = []
-          curW = 0
-          continue
-        }
-        const cw = ctx.measureText(ch).width
-        if (curW + cw > maxW && cur.length && !noLineStart.test(ch)) {
-          lines.push(cur)
-          cur = [{ ch, isEm, w: cw }]
-          curW = cw
-        } else {
-          cur.push({ ch, isEm, w: cw })
-          curW += cw
-        }
-      }
-      if (cur.length) lines.push(cur)
-      return lines
-    }
-
-    function buildExportCanvas() {
-      const cx = 84,
-        cy = 110,
-        cw = 912
-      const tx = cx + 74,
-        tw = cw - 130
-      const lhBody = 66,
-        lhQuote = 58,
-        lhPs = 52
-
-      // Pass 1: measure total card height dynamically
-      const probe = document.createElement('canvas').getContext('2d')!
-      let contentH = 134 // draft header + top padding + salutation
-      contentH += 68 // salutation spacing
-
-      const measuredBlocks = paraBlocks.map((b) => {
-        if (b.kind === 'rule') {
-          contentH += 48
-          return { kind: 'rule', lines: [] }
-        }
-        if (b.kind === 'quote') {
-          probe.font = '400 31px "Glow Sans SC Extended",sans-serif'
-          const lines = layoutStyledLines(probe, b.text, '', tw - 36)
-          contentH += lines.length * lhQuote + 28
-          return { kind: 'quote', lines }
-        }
-        if (b.kind === 'strong') {
-          probe.font = '600 35px "Glow Sans SC Extended",sans-serif'
-          const lines = layoutStyledLines(probe, b.text, '', tw)
-          contentH += lines.length * lhBody + 28
-          return { kind: 'strong', lines }
-        }
-        probe.font = '400 34px "Glow Sans SC Extended",sans-serif'
-        const lines = layoutStyledLines(probe, b.text, b.emphasis || '', tw)
-        contentH += lines.length * lhBody + 28
-        return { kind: 'body', lines }
-      })
-
-      contentH += 76 // signature row
-      let psLines: StyledLine[] = []
-      if (hasPs) {
-        probe.font = '400 28px "Glow Sans SC Extended",sans-serif'
-        psLines = layoutStyledLines(probe, postscript, '', tw - 86)
-        contentH += 54 + psLines.length * lhPs + 30
-      }
-      contentH += 44 // bottom padding
-
-      const ch = max(1120, contentH)
-      const H = min(12000, max(1440, cy + ch + 150))
-
-      const ctx = createCardExport('letter', H)
-
-      // Warm draft sheet card
-      ctx.fillStyle = '#f4f0e6'
-      ctx.fillRect(cx + 11, cy + 11, cw, ch)
-      ctx.strokeStyle = 'rgba(24,26,32,.14)'
-      ctx.lineWidth = 2.5
-      ctx.strokeRect(cx + 11, cy + 11, cw, ch)
-
-      ctx.fillStyle = '#fbf8f1'
-      ctx.fillRect(cx, cy, cw, ch)
-      ctx.strokeStyle = 'rgba(24,26,32,.28)'
-      ctx.lineWidth = 2.5
-      ctx.strokeRect(cx, cy, cw, ch)
-
-      // Header bar
-      ctx.fillStyle = 'rgba(24,26,32,.025)'
-      ctx.fillRect(cx + 1, cy + 1, cw - 2, 64)
-      ctx.beginPath()
-      ctx.moveTo(cx, cy + 65)
-      ctx.lineTo(cx + cw, cy + 65)
-      ctx.strokeStyle = 'rgba(24,26,32,.16)'
-      ctx.lineWidth = 2
-      ctx.stroke()
-
-      ctx.textBaseline = 'middle'
-      ctx.font = '500 19px "Archivo Expanded",sans-serif'
-      ctx.fillStyle = '#5a606d'
-      ctx.textAlign = 'left'
-      ctx.fillText(dateLabel, cx + 28, cy + 33)
-      ctx.textAlign = 'right'
-      ctx.font = '400 21px "Glow Sans SC Extended",sans-serif'
-      ctx.fillText(toLabel, cx + cw - 54, cy + 33)
-      const toW = ctx.measureText(toLabel).width
-      ctx.font = '400 21px monospace'
-      ctx.fillStyle = 'rgba(36,79,255,.38)'
-      ctx.fillText('-~::^-~', cx + cw - 54 - toW - 16, cy + 33)
-      ctx.fillStyle = '#244fff'
-      ctx.fillRect(cx + cw - 36, cy + 26, 13, 13)
-
-      // Left margin rule
-      ctx.beginPath()
-      ctx.moveTo(cx + 40, cy + 98)
-      ctx.lineTo(cx + 40, cy + ch - 34)
-      ctx.strokeStyle = 'rgba(36,79,255,.16)'
-      ctx.lineWidth = 2.5
-      ctx.stroke()
-
-      let y = cy + 134
-      ctx.textAlign = 'left'
-      ctx.textBaseline = 'alphabetic'
-
-      // Salutation
-      ctx.font = '400 37px "Glow Sans SC Extended",sans-serif'
-      ctx.fillStyle = '#181a20'
-      ctx.fillText(COPY.salut, tx, y)
-      y += 68
-
-      // Paragraphs
-      for (const mb of measuredBlocks) {
-        if (mb.kind === 'rule') {
-          ctx.textAlign = 'center'
-          ctx.font = '400 24px monospace'
-          ctx.fillStyle = 'rgba(36,79,255,.45)'
-          ctx.fillText('·   ·   ·', cx + cw * 0.5, y - 8)
-          ctx.textAlign = 'left'
-          y += 48
-          continue
-        }
-        if (mb.kind === 'quote') {
-          const qTop = y - 30,
-            qH = mb.lines.length * lhQuote - 14
-          ctx.fillStyle = 'rgba(36,79,255,.48)'
-          ctx.fillRect(tx, qTop, 5, max(24, qH))
-          ctx.font = '400 31px "Glow Sans SC Extended",sans-serif'
-          ctx.fillStyle = '#5a606d'
-          for (const line of mb.lines) {
-            ctx.fillText(line.map((c) => c.ch).join(''), tx + 26, y)
-            y += lhQuote
-          }
-          y += 28
-          continue
-        }
-        ctx.font = (mb.kind === 'strong' ? '600 35px' : '400 34px') + ' "Glow Sans SC Extended",sans-serif'
-        for (const line of mb.lines) {
-          let ux = tx
-          for (const item of line) {
-            ctx.fillStyle = item.isEm ? '#244fff' : '#181a20'
-            ctx.fillText(item.ch, ux, y)
-            if (item.isEm) {
-              ctx.beginPath()
-              ctx.moveTo(ux, y + 9)
-              ctx.lineTo(ux + item.w, y + 9)
-              ctx.strokeStyle = 'rgba(36,79,255,.82)'
-              ctx.lineWidth = 3.4
-              ctx.stroke()
-            }
-            ux += item.w
-          }
-          y += lhBody
-        }
-        y += 28
-      }
-
-      // Signature
-      y += 12
-      ctx.textAlign = 'right'
-      ctx.font = '400 30px "Glow Sans SC Extended",sans-serif'
-      ctx.fillStyle = '#5a606d'
-      ctx.fillText(COPY.sign, cx + cw - 92, y)
-      y += 56
-
-      // Optional P.S.
-      if (hasPs) {
-        ctx.textAlign = 'center'
-        ctx.font = '400 22px monospace'
-        ctx.fillStyle = 'rgba(36,79,255,.36)'
-        ctx.fillText('- ~ = : / | - ~ = : / | - ~ = : / | - ~ = : / | - ~ = :', cx + cw * 0.5, y)
-        y += 54
-        ctx.textAlign = 'left'
-        ctx.font = '500 22px "Archivo Expanded",sans-serif'
-        ctx.fillStyle = 'rgba(36,79,255,.82)'
-        ctx.fillText('P.S.', tx, y)
-        const psw = ctx.measureText('P.S.').width + 16
-        ctx.font = '400 28px "Glow Sans SC Extended",sans-serif'
-        ctx.fillStyle = '#5a606d'
-        for (const line of psLines) {
-          ctx.fillText(line.map((c) => c.ch).join(''), tx + psw, y)
-          y += lhPs
-        }
-      }
-
-      // Footer outside sheet
-      const footY = cy + ch + 76
-      drawCardLogo(ctx, 'letter', 114, footY)
-      ctx.textAlign = 'left'
-      ctx.textBaseline = 'middle'
-      ctx.font = '500 19px "Archivo Expanded",sans-serif'
-      ctx.fillStyle = '#5a606d'
-      ctx.fillText(`${COPY.year} AGENT CAPSULE`, 156, footY)
-      ctx.textAlign = 'right'
-      ctx.fillText('ANNUAL LETTER', ctx.canvas.width - 84, footY)
-      return ctx.canvas
-    }
-
-    function exportLetterPng() {
-      const c = buildExportCanvas()
-      scene.savePng(c.toDataURL('image/png'), `agent-capsule-${COPY.year}-letter.png`)
-      $('#live').textContent = '已保存信件长图'
-    }
-
     scene.on(
       noteBody,
       'scroll',
@@ -673,7 +433,6 @@ export const letterScene: SceneDefinition<'09'> = {
       { passive: true },
     )
     scene.on(replayBtn, 'click', play)
-    scene.on(exportBtn, 'click', exportLetterPng)
     scene.on(window, 'keydown', (e) => {
       if (e.key === 'r' || e.key === 'R') play()
     })

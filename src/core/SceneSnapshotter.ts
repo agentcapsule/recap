@@ -1,0 +1,314 @@
+import glowRegularUrl from '../assets/fonts/GlowSansSC-Extended-Regular.woff2?url';
+import glowBoldUrl from '../assets/fonts/GlowSansSC-Extended-Bold.woff2?url';
+import archivoMediumUrl from '../assets/fonts/ArchivoExpanded-Medium.woff2?url';
+import archivoSemiBoldUrl from '../assets/fonts/ArchivoExpanded-SemiBold.woff2?url';
+import type { SceneId } from '../data/adapter';
+import type { RecapReportV3 } from '../data/schema';
+import { SceneRunner } from './SceneRunner';
+import type { SceneDefinition } from './SceneTypes';
+
+const BASE_W = 390;
+const BASE_H = 844;
+const PAPER_BG = '#fafaf6';
+
+const CAPTURE_HIDE_CSS = `
+.scene-host.is-share-capture #replay,
+.scene-host.is-share-capture #replay-unified,
+.scene-host.is-share-capture #toggle-view,
+.scene-host.is-share-capture #skip-btn,
+.scene-host.is-share-capture #skip,
+.scene-host.is-share-capture #memory,
+.scene-host.is-share-capture #actions,
+.scene-host.is-share-capture #opened-actions,
+.scene-host.is-share-capture #sealed-actions,
+.scene-host.is-share-capture #write-actions,
+.scene-host.is-share-capture #composer,
+.scene-host.is-share-capture #capsule-hit,
+.scene-host.is-share-capture #open-btn,
+.scene-host.is-share-capture #open-hint,
+.scene-host.is-share-capture #clock-hint,
+.scene-host.is-share-capture #peak-btn,
+.scene-host.is-share-capture #peek-btn,
+.scene-host.is-share-capture .print-toggle,
+.scene-host.is-share-capture #scroll-cue,
+.scene-host.is-share-capture #action-bar,
+.scene-host.is-share-capture #step-cta,
+.scene-host.is-share-capture #intro-hit,
+.scene-host.is-share-capture #frame-hit,
+.scene-host.is-share-capture #bubble-hit,
+.scene-host.is-share-capture #graphic,
+.scene-host.is-share-capture #toast,
+.scene-host.is-share-capture #seal-toast,
+.scene-host.is-share-capture footer {
+  display: none !important;
+}
+.scene-host.is-share-capture,
+.scene-host.is-share-capture main,
+.scene-host.is-share-capture #sheet {
+  background: transparent !important;
+}
+.scene-host.is-share-capture {
+  position: relative !important;
+  width: ${BASE_W}px !important;
+  height: ${BASE_H}px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  font-family: "Glow Sans SC Extended", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+`;
+
+let fontCssPromise: Promise<string> | null = null;
+
+async function toDataUri(url: string): Promise<string> {
+  if (url.startsWith('data:')) return url;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`Font fetch failed: ${resp.status}`);
+  const buf = await resp.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return `data:font/woff2;base64,${btoa(binary)}`;
+}
+
+function getEmbeddedFontCss(): Promise<string> {
+  if (fontCssPromise) return fontCssPromise;
+  fontCssPromise = (async () => {
+    const [glow400, glow700, arch500, arch600] = await Promise.all([
+      toDataUri(glowRegularUrl),
+      toDataUri(glowBoldUrl),
+      toDataUri(archivoMediumUrl),
+      toDataUri(archivoSemiBoldUrl),
+    ]);
+    return `
+@font-face {
+  font-family: "Glow Sans SC Extended";
+  font-style: normal;
+  font-weight: 400;
+  src: url("${glow400}") format("woff2");
+}
+@font-face {
+  font-family: "Glow Sans SC Extended";
+  font-style: normal;
+  font-weight: 600;
+  src: url("${glow700}") format("woff2");
+}
+@font-face {
+  font-family: "Glow Sans SC Extended";
+  font-style: normal;
+  font-weight: 700;
+  src: url("${glow700}") format("woff2");
+}
+@font-face {
+  font-family: "Archivo Expanded";
+  font-style: normal;
+  font-weight: 400;
+  src: url("${arch500}") format("woff2");
+}
+@font-face {
+  font-family: "Archivo Expanded";
+  font-style: normal;
+  font-weight: 500;
+  src: url("${arch500}") format("woff2");
+}
+@font-face {
+  font-family: "Archivo Expanded";
+  font-style: normal;
+  font-weight: 600;
+  src: url("${arch600}") format("woff2");
+}
+:root {
+  --paper: #fafaf6;
+  --paper-soft: #f2f2ee;
+  --warm-paper: #fbf8f1;
+  --warm-edge: #f4f0e6;
+  --ink: #181a20;
+  --muted: rgba(24, 26, 32, 0.56);
+  --line: rgba(24, 26, 32, 0.14);
+  --accent: #244fff;
+  --accent-soft: rgba(36, 79, 255, 0.08);
+  --sealed: #14161b;
+}
+*, *::before, *::after { box-sizing: border-box; }
+`;
+  })().catch(err => {
+    fontCssPromise = null;
+    throw err;
+  });
+  return fontCssPromise;
+}
+
+function nextFrame(): Promise<void> {
+  return new Promise(resolve => requestAnimationFrame(() => resolve()));
+}
+
+async function waitSceneReady(runner: SceneRunner, timeoutMs = 850): Promise<void> {
+  const start = performance.now();
+  while (performance.now() - start < timeoutMs) {
+    const st = runner.getQAState();
+    if (!('ready' in st) || st.ready === true) break;
+    await nextFrame();
+  }
+  await nextFrame();
+  await nextFrame();
+}
+
+function loadSvgImage(svgMarkup: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('SVG foreignObject render failed'));
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+  });
+}
+
+function escapeCdata(css: string): string {
+  return css.replace(/\]\]>/g, ']]]]><![CDATA[>');
+}
+
+export interface CaptureSceneOptions {
+  sid: SceneId;
+  def: SceneDefinition<SceneId>;
+  report: RecapReportV3;
+  birdAtlas: HTMLImageElement | HTMLCanvasElement;
+  userNote: string;
+  scale?: number;
+}
+
+/**
+ * Renders the authentic original 390×844 scene layout into a crisp high-resolution PNG
+ * by compositing underlay canvases -> cloned XHTML DOM overlay -> overlay canvases.
+ */
+export async function captureOriginalScenePng(opts: CaptureSceneOptions): Promise<string> {
+  const { sid, def, report, birdAtlas, userNote, scale = 2.5 } = opts;
+
+  const container = document.createElement('div');
+  container.setAttribute('aria-hidden', 'true');
+  container.style.cssText =
+    `position:fixed;left:-9999px;top:0;width:${BASE_W}px;height:${BASE_H}px;` +
+    `overflow:hidden;pointer-events:none;background:${PAPER_BG};z-index:-1;`;
+  document.body.appendChild(container);
+
+  let runner: SceneRunner | null = null;
+  try {
+    if (document.fonts?.ready) {
+      await document.fonts.ready;
+    }
+
+    runner = new SceneRunner(def, container, {
+      report,
+      reducedMotion: true,
+      sharedBirdAtlas: birdAtlas,
+      stackEl: container,
+      wingOffset: 0,
+      staticCapture: true,
+      onSurfaceChange() {},
+      onRequestNav() {},
+      onSavePng() {},
+    });
+
+    await waitSceneReady(runner);
+
+    // Ensure settled showcase state for multi-stage scenes
+    if (sid === '06') {
+      const stageCount = report.project?.stages.length ?? 3;
+      for (let i = 0; i < stageCount; i++) {
+        runner.step(1);
+      }
+      await nextFrame();
+      await nextFrame();
+    } else if (sid === '07') {
+      runner.step(1);
+      runner.step(1);
+      await nextFrame();
+      await nextFrame();
+    } else if (sid === '10') {
+      runner.captureSeal(userNote);
+      await nextFrame();
+      await nextFrame();
+    }
+
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = Math.round(BASE_W * scale);
+    outCanvas.height = Math.round(BASE_H * scale);
+    const outCtx = outCanvas.getContext('2d');
+    if (!outCtx) throw new Error('2D context unavailable');
+
+    outCtx.fillStyle = PAPER_BG;
+    outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+
+    const rootEl = (runner.hostEl.querySelector('#sheet') as HTMLElement | null) || runner.hostEl;
+    const rootRect = rootEl.getBoundingClientRect();
+
+    const canvases = Array.from(runner.hostEl.querySelectorAll('canvas'));
+    const underCanvases: HTMLCanvasElement[] = [];
+    const overCanvases: HTMLCanvasElement[] = [];
+    for (const cv of canvases) {
+      const z = parseInt(window.getComputedStyle(cv).zIndex, 10) || 0;
+      if (z >= 10) overCanvases.push(cv);
+      else underCanvases.push(cv);
+    }
+
+    const drawCanvasLayer = (list: HTMLCanvasElement[]) => {
+      for (const cv of list) {
+        if (cv.width <= 0 || cv.height <= 0) continue;
+        const r = cv.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) continue;
+        const dx = (r.left - rootRect.left) * scale;
+        const dy = (r.top - rootRect.top) * scale;
+        const dw = r.width * scale;
+        const dh = r.height * scale;
+        try {
+          outCtx.drawImage(cv, dx, dy, dw, dh);
+        } catch {
+          // Ignore tainted/unready canvas slices gracefully
+        }
+      }
+    };
+
+    // Layer 1: Underlay canvases (#paper, #field, #bg, etc.)
+    drawCanvasLayer(underCanvases);
+
+    // Layer 2: Authentic HTML/DOM typography & cards via SVG <foreignObject>
+    const isCanvasOnly = sid === '01' || sid === '04' || sid === '07';
+    if (!isCanvasOnly) {
+      const embeddedCss = await getEmbeddedFontCss();
+      const clone = runner.hostEl.cloneNode(true) as HTMLElement;
+      clone.classList.add('is-share-capture');
+      clone.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+      for (const cv of Array.from(clone.querySelectorAll('canvas'))) {
+        cv.remove();
+      }
+      const xhtml = new XMLSerializer().serializeToString(clone);
+      const styleText = escapeCdata(`${embeddedCss}\n${def.css}\n${CAPTURE_HIDE_CSS}`);
+      const svgMarkup =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${BASE_W}" height="${BASE_H}" viewBox="0 0 ${BASE_W} ${BASE_H}">` +
+        `<style><![CDATA[${styleText}]]></style>` +
+        `<foreignObject x="0" y="0" width="${BASE_W}" height="${BASE_H}">${xhtml}</foreignObject>` +
+        `</svg>`;
+
+      try {
+        const img = await loadSvgImage(svgMarkup);
+        if (typeof img.decode === 'function') {
+          await img.decode().catch(() => {});
+        }
+        outCtx.drawImage(img, 0, 0, outCanvas.width, outCanvas.height);
+      } catch (err) {
+        console.warn(`[SceneSnapshotter] DOM layer skipped for scene ${sid}:`, err);
+      }
+    }
+
+    // Layer 3: Overlay canvases (e.g. Scene 08/09/10 #sky swallow & ASCII effects)
+    drawCanvasLayer(overCanvases);
+
+    return outCanvas.toDataURL('image/png');
+  } finally {
+    runner?.unmount();
+    container.remove();
+  }
+}

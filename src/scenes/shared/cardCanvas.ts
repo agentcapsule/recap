@@ -36,7 +36,8 @@ export function layoutCard(
   heading.style.fontSize = headSize + 'px'
   query('#replay').style.top = headY - 6 + 'px'
   const btnTop = height - (isCompact ? 50 : 62)
-  query('#actions').style.top = btnTop + 'px'
+  const actions = scene.root.querySelector<HTMLElement>('#actions')
+  if (actions) actions.style.top = btnTop + 'px'
 
   paper.clearRect(0, 0, 390, height)
   paper.fillStyle = '#fafaf6'

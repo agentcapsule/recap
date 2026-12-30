@@ -5,6 +5,7 @@ import { SceneRunner, type LiveBirdSnapshot } from './SceneRunner';
 import type { SceneRegistry, SurfaceMode } from './SceneTypes';
 import { computeMetrics, type StageMetrics } from './Viewport';
 import { exportPngDataUrl } from './ShareExporter';
+import { ShareStudio } from './ShareStudio';
 import type { RecapReportV3 } from '../data/schema';
 import { encodeV3ShareUrl, getSceneLabel, parseImportedJson, type SceneId } from '../data/adapter';
 
@@ -43,15 +44,13 @@ export class Director {
   private fxCtx: CanvasRenderingContext2D;
   private birdCtx: CanvasRenderingContext2D;
   private swipeCueBtn: HTMLButtonElement;
+  private shareEntryBtn: HTMLButtonElement;
   private drawerEl: HTMLElement;
   private drawerTitleEl: HTMLElement;
   private chapterListEl: HTMLElement;
   private toastEl: HTMLElement;
   private liveEl: HTMLElement;
-  private shareModalEl: HTMLElement;
-  private shareTitleEl: HTMLElement;
-  private shareImgEl: HTMLImageElement;
-  private shareDlEl: HTMLAnchorElement;
+  private shareStudio: ShareStudio;
   private metaTheme: HTMLMetaElement | null;
 
   readonly bird = new BirdActor();
@@ -69,6 +68,7 @@ export class Director {
   private currentSurface: SurfaceMode = 'paper';
   private currentScenePhase = '';
   private drawerOpen = false;
+  private userNote = '';
   private autoplayOn = false;
   private autoplayTimers: number[] = [];
   private toastTimer = 0;
@@ -108,16 +108,22 @@ export class Director {
     this.fxCtx = this.fxCanvas.getContext('2d')!;
     this.birdCtx = this.birdCanvas.getContext('2d')!;
     this.swipeCueBtn = get('#swipe-cue');
+    this.shareEntryBtn = get('#share-entry');
     this.drawerEl = get('#chapter-drawer');
     this.drawerTitleEl = get('#drawer-title');
     this.chapterListEl = get('#chapter-list');
     this.toastEl = get('#toast');
     this.liveEl = get('#live');
-    this.shareModalEl = get('#share-modal');
-    this.shareTitleEl = get('#share-title');
-    this.shareImgEl = get('#share-img');
-    this.shareDlEl = get('#share-dl');
     this.metaTheme = document.querySelector('meta[name="theme-color"]');
+    this.shareStudio = new ShareStudio({
+      getReport: () => this.report,
+      getSceneIds: () => this.sceneIds,
+      getScenes: () => this.scenes,
+      getBirdAtlas: () => this.bird.blueAtlas,
+      getUserNote: () => this.userNote,
+      showToast: msg => this.toast(msg),
+      onVisibilityChange: () => this.syncSwipeCue(),
+    });
 
     this.bindHostEvents();
     this.rebuildNav();
@@ -148,10 +154,15 @@ export class Director {
       this.stopAutoplay();
       this.navigateBy(1);
     }, { signal });
+    this.shareEntryBtn.addEventListener('click', () => {
+      this.openShareStudio(this.sceneIds[this.currentIdx]);
+    }, { signal });
     document.getElementById('drawer-backdrop')?.addEventListener('click', () => this.closeDrawer(), { signal });
     document.getElementById('drawer-close')?.addEventListener('click', () => this.closeDrawer(), { signal });
-    document.getElementById('share-backdrop')?.addEventListener('click', () => this.closeShareModal(), { signal });
-    document.getElementById('share-close')?.addEventListener('click', () => this.closeShareModal(), { signal });
+    document.getElementById('btn-open-share')?.addEventListener('click', () => {
+      this.closeDrawer();
+      this.openShareStudio(this.sceneIds[this.currentIdx]);
+    }, { signal });
 
     const personaBtn = document.getElementById('btn-toggle-persona');
     if (personaBtn) {
@@ -217,7 +228,7 @@ export class Director {
     }, { capture: true, passive: true, signal });
     this.stackEl.addEventListener('pointercancel', () => { this.swipeStart = null; }, { passive: true, signal });
     this.stackEl.addEventListener('pointerup', e => {
-      if (!this.swipeStart || this.swipeStart.blocked || this.drawerOpen || !this.shareModalEl.hidden) {
+      if (!this.swipeStart || this.swipeStart.blocked || this.drawerOpen || this.shareStudio.isOpen()) {
         this.swipeStart = null;
         return;
       }
@@ -238,7 +249,7 @@ export class Director {
 
     // Wheel navigation (yield to internal scrollable containers such as the long letter)
     this.stageEl.addEventListener('wheel', e => {
-      if (this.drawerOpen || !this.shareModalEl.hidden || this.activeTransition) return;
+      if (this.drawerOpen || this.shareStudio.isOpen() || this.activeTransition) return;
       const scrollable = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-scrollable]');
       if (scrollable && scrollable.scrollHeight > scrollable.clientHeight + 1) return;
       const now = performance.now();
@@ -254,8 +265,13 @@ export class Director {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag && /^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
 
+      if (this.shareStudio.isOpen()) {
+        if (this.shareStudio.handleKey(e.key)) {
+          e.preventDefault();
+        }
+        return;
+      }
       if (e.key === 'Escape') {
-        if (!this.shareModalEl.hidden) { this.closeShareModal(); e.preventDefault(); return; }
         if (this.drawerOpen) { this.closeDrawer(); e.preventDefault(); return; }
         return;
       }
@@ -349,9 +365,12 @@ export class Director {
   }
 
   private syncSwipeCue(): void {
+    const id = this.sceneIds[this.currentIdx] ?? '01';
     const isLast = this.currentIdx >= this.sceneIds.length - 1;
-    const shouldHide = this.activeTransition !== null || this.drawerOpen || !this.shareModalEl.hidden || isLast;
-    this.swipeCueBtn.hidden = shouldHide;
+    const hideOnOpening = id === '01' && this.currentScenePhase !== 'opened';
+    const overlayActive = this.activeTransition !== null || this.drawerOpen || this.shareStudio.isOpen();
+    this.swipeCueBtn.hidden = overlayActive || isLast || hideOnOpening;
+    this.shareEntryBtn.hidden = overlayActive || hideOnOpening;
   }
 
   private navigateBy(dir: 1 | -1): void {
@@ -415,8 +434,18 @@ export class Director {
       onSavePng: (dataUrl, filename) => {
         void exportPngDataUrl(dataUrl, filename, '保存纪念图片', {
           showToast: msg => this.toast(msg),
-          openModal: (url, name, title) => this.openShareModal(url, name, title),
+          openModal: () => this.openShareStudio(this.sceneIds[this.currentIdx]),
         });
+      },
+      onUserNoteChange: note => {
+        this.userNote = note;
+        this.shareStudio.invalidate();
+      },
+      onOpenShareStudio: opts => {
+        if (typeof opts?.note === 'string') {
+          this.userNote = opts.note;
+        }
+        this.openShareStudio(opts?.preferredScene ?? this.sceneIds[this.currentIdx]);
       },
     });
 
@@ -665,17 +694,9 @@ export class Director {
     if (this.drawerOpen) this.closeDrawer(); else this.openDrawer();
   }
 
-  private openShareModal(dataUrl: string, filename: string, title: string): void {
-    this.shareTitleEl.textContent = title;
-    this.shareImgEl.src = dataUrl;
-    this.shareDlEl.href = dataUrl;
-    this.shareDlEl.download = filename;
-    this.shareModalEl.hidden = false;
-    this.syncSwipeCue();
-  }
-  private closeShareModal(): void {
-    this.shareModalEl.hidden = true;
-    this.syncSwipeCue();
+  private openShareStudio(preferredScene?: SceneId): void {
+    this.stopAutoplay();
+    this.shareStudio.open({ preferredScene });
   }
 
   private toast(msg: string): void {
@@ -726,9 +747,12 @@ export class Director {
     };
 
     if (id === '01') {
-      this.schedule(5600, () => {
+      this.schedule(2800, () => {
         this.activeRunner?.triggerAutoplayStep();
-        this.schedule(4600, advance);
+        this.schedule(2800, () => {
+          this.activeRunner?.triggerAutoplayStep();
+          this.schedule(7200, advance);
+        });
       });
     } else if (id === '02') {
       this.schedule(4800, () => {
@@ -801,6 +825,13 @@ export class Director {
       startAutoplay: () => this.startAutoplay(),
       openDrawer: () => this.openDrawer(),
       closeDrawer: () => this.closeDrawer(),
+      openShareStudio: (opts?: { note?: string; preferredScene?: SceneId }) => {
+        if (typeof opts?.note === 'string') this.userNote = opts.note;
+        this.openShareStudio(opts?.preferredScene ?? this.sceneIds[this.currentIdx]);
+      },
+      closeShareStudio: () => this.shareStudio.close(),
+      getShareState: () => this.shareStudio.getState(),
+      selectShareCard: (id: SceneId) => this.shareStudio.selectScene(id),
     };
   }
 
