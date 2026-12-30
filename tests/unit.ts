@@ -111,21 +111,11 @@ test('web and standalone link validation agree on all Capsule v3 cross-field rul
         ],
       },
     },
-    {
-      portrait: {
-        ...doc.portrait!,
-        tags: [
-          { label: '敏锐', evidence: '一' },
-          { label: ' intj ', evidence: '不应放在标签里' },
-        ],
-      },
-    },
     { letter: { ...doc.letter, emphasis: ['没有这句话'] } },
-    { letter: { date: '2026-12-26', paragraphs: ['试试看，再试试看。'], emphasis: ['试试'] } },
-    { letter: { date: '2026-12-26', paragraphs: ['> 引用段落'], emphasis: ['引用段落'] } },
-    { letter: { date: '2026-12-26', paragraphs: ['**加粗段落**'], emphasis: ['加粗段落'] } },
-    { letter: { date: '2026-12-26', paragraphs: ['第一句，第二句。'], emphasis: ['第一句', '第二句'] } },
-    { letter: { date: '2026-12-26', paragraphs: ['第一整段', '第二整段'], emphasis: ['第一整段', '第二整段'] } },
+    { letter: { paragraphs: ['试试看，再试试看。'], emphasis: ['试试'] } },
+    { letter: { paragraphs: ['> 引用段落'], emphasis: ['引用段落'] } },
+    { letter: { paragraphs: ['**加粗段落**'], emphasis: ['加粗段落'] } },
+    { letter: { paragraphs: ['第一句，第二句。'], emphasis: ['第一句', '第二句'] } },
   ]
 
   for (const fields of cases) {
@@ -141,7 +131,14 @@ test('web and standalone link validation agree on all Capsule v3 cross-field rul
     )
   }
 
-  const valid = { ...doc, recipient: '  ' + '文'.repeat(36) }
+  const valid = {
+    ...doc,
+    recipient: '  ' + '文'.repeat(36),
+    letter: {
+      paragraphs: ['第一整段', '第二整段', '第三段里有一句想让你多看一眼的话。'],
+      emphasis: ['第一整段', '第二整段', '想让你多看一眼的话'],
+    },
+  }
   const link = reportLink(JSON.stringify(valid))
   assert.deepEqual(decode(new URL(link).hash), model.parse(valid))
 })
@@ -170,11 +167,20 @@ test('unsupported versions, truncation, damaged gzip, legacy v2 fields and overs
     assert.throws(() => decode(h))
   }
 
-  // Reject legacy v2 structure and unknown fields
+  // Reject legacy v2 structure, removed fields (mbti / letter.date), and unknown fields
   assert.throws(() => model.parse({ version: 2, year: 2026, chapters: [], letter: { date: '2026-12-31', paragraphs: ['hi'] } }))
   assert.throws(() => model.parse({ ...sample, pushback: { paragraphs: ['不再支持'] } }))
   assert.throws(() => model.parse({ ...sample, refs: ['s1:1'] }))
   assert.throws(() => model.parse({ ...sample, posters: ['旧海报字段'] }))
+  assert.throws(() => model.parse({ ...sample, portrait: { ...sample.portrait, mbti: { code: 'ISFP', evidence: '旧字段' } } }))
+  assert.throws(() => model.parse({ ...sample, letter: { ...sample.letter, date: '2026-12-23' } }))
+  assert.throws(() => model.parse({
+    ...sample,
+    letter: {
+      paragraphs: ['一', '二', '三', '四'],
+      emphasis: ['一', '二', '三', '四'],
+    },
+  }))
   assert.throws(() => parseJson(' '.repeat(MAX_BYTES + 1)))
 })
 
@@ -189,7 +195,7 @@ test('derived helpers compute peak months, peak hours, active days and defaults'
   const minimal = model.parse({
     version: 3,
     year: 2026,
-    letter: { date: '2026-12-26', paragraphs: ['年末问好，愿你安然。'] },
+    letter: { paragraphs: ['年末问好，愿你安然。'] },
   })
   assert.equal(getActiveDays(minimal), null)
   assert.equal(getRecipientName(minimal), '你')
@@ -222,7 +228,6 @@ test('hydrator resolves all 10 screens for sample/azhou and skips omitted option
   assert.deepEqual(resolveSceneIds(full), ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'])
   assert.equal(full.project?.hasCuts, true)
   assert.equal(full.project?.stages.length, 3)
-  assert.equal(full.letter.date, '2026.12.23')
   assert.equal(full.letter.to, '小满')
   assert.equal(full.letter.year, '2026')
   assert.equal(full.letter.paragraphs.length, 6)
@@ -239,14 +244,31 @@ test('hydrator resolves all 10 screens for sample/azhou and skips omitted option
   const minimal = hydrateCapsule({
     version: 3,
     year: 2027,
-    letter: { date: '2027-12-30', paragraphs: ['这一年的信，短短几句也算数。'] },
+    letter: { paragraphs: ['这一年的信，短短几句也算数。'] },
   })
   assert.deepEqual(resolveSceneIds(minimal), ['01', '09', '10'])
   assert.equal(minimal.seal.writeTitle, '留给 2028')
   assert.equal(minimal.seal.sealedTitle, '2027 年度胶囊')
   assert.equal(minimal.letter.ps, undefined)
 
-  // Additive / progressive project (no cut items -> hasCuts: false)
+  // Clock evening fallback counts strictly 18:00-23:59 (excluding 00:00-04:59 late night)
+  const clockHours = Array(24).fill(0)
+  clockHours[1] = 10
+  clockHours[20] = 25
+  const clockFallback = hydrateCapsule({
+    version: 3,
+    year: 2026,
+    clock: {
+      hours: clockHours,
+      night: { days: 2, latest: { date: '2026-08-01', time: '01:20' } },
+      busiestDay: null,
+    },
+    letter: { paragraphs: ['夜深了，早点休息。'] },
+  })
+  assert.ok(clockFallback.clock?.bands.evening.lines.join('').includes('25 条'))
+  assert.equal(clockFallback.clock?.bands.evening.lines.join('').includes('35'), false)
+
+  // Additive / progressive project (no cut items -> hasCuts: false, default universal title)
   const additive = hydrateCapsule({
     version: 3,
     year: 2026,
@@ -264,8 +286,9 @@ test('hydrator resolves all 10 screens for sample/azhou and skips omitted option
         { label: '跑通', period: '07–10 月', text: '一条条把自动化脚本接起来，最后真的每天都在顺手用。', highlight: '每天都在顺手用' },
       ],
     },
-    letter: { date: '2026-12-20', paragraphs: ['慢慢搭起来的体系，最后替你省下很多心力。'] },
+    letter: { paragraphs: ['慢慢搭起来的体系，最后替你省下很多心力。'] },
   })
+  assert.equal(additive.project?.title, '今年，最上心的一件事')
   assert.equal(additive.project?.hasCuts, false)
   assert.equal(additive.project?.stamp, '落地')
   assert.equal(additive.project?.stages[0].cta, '下一步：跑通')

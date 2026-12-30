@@ -101,16 +101,12 @@ export function reportIssues(doc) {
       } else {
         labels.set(label, i)
       }
-      if (/^[EI][NS][TF][JP]$/.test(label)) {
-        issues.push({ path: field, message: 'MBTI 猜测请放在单独的 mbti 字段' })
-      }
     }
   }
 
   if (doc.letter?.emphasis) {
     const paragraphs = doc.letter.paragraphs
     const used = new Set()
-    let hasFullLine = false
     for (const [i, text] of doc.letter.emphasis.entries()) {
       const path = ['letter', 'emphasis', i]
       if (/[\r\n]/.test(text)) {
@@ -132,12 +128,6 @@ export function reportIssues(doc) {
         continue
       }
       used.add(p)
-      if (text === p) {
-        if (hasFullLine) {
-          issues.push({ path, message: 'letter.emphasis 整封信至多一个完整短段' })
-        }
-        hasFullLine = true
-      }
     }
   }
 

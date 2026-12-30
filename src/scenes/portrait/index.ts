@@ -68,29 +68,15 @@ export const portraitScene: SceneDefinition<'08'> = {
     const forceStatic = params.get('static') === '1'
 
     function buildItems(st: typeof story) {
-      const arr = st.tags.map((t, i) => ({
+      return st.tags.map((t, i) => ({
         key: t.id,
         idx: i,
-        isMbti: false,
         code: `0${i + 1}`,
         label: t.label,
         hash: t.label,
         sec: `SECTION · 0${i + 1} ${t.label}`,
         evidence: t.evidence,
       }))
-      if (st.mbti) {
-        arr.push({
-          key: 'mbti',
-          idx: arr.length,
-          isMbti: true,
-          code: '猜测',
-          label: `猜测·${st.mbti.code}`,
-          hash: st.mbti.code,
-          sec: `SECTION · 猜测 ${st.mbti.code}`,
-          evidence: st.mbti.evidence,
-        })
-      }
-      return arr
     }
 
     const items = buildItems(story)
@@ -125,23 +111,16 @@ export const portraitScene: SceneDefinition<'08'> = {
       navTagsEl.innerHTML = ''
       items.forEach((it, i) => {
         const btn = document.createElement('button')
-        btn.className =
-          'web-link' +
-          (it.isMbti ? ' is-mbti' : '') +
-          (mode === 'browse' && i === activeIdx ? ' is-active' : '')
+        btn.className = 'web-link' + (mode === 'browse' && i === activeIdx ? ' is-active' : '')
         btn.type = 'button'
         btn.dataset.idx = String(i)
         btn.setAttribute('aria-pressed', mode === 'browse' && i === activeIdx ? 'true' : 'false')
-        if (it.isMbti) {
-          btn.textContent = `#${it.label}`
-        } else {
-          const s1 = document.createElement('span')
-          s1.className = 'idx'
-          s1.textContent = `#${it.code}`
-          const s2 = document.createElement('span')
-          s2.textContent = it.label
-          btn.append(s1, s2)
-        }
+        const s1 = document.createElement('span')
+        s1.className = 'idx'
+        s1.textContent = `#${it.code}`
+        const s2 = document.createElement('span')
+        s2.textContent = it.label
+        btn.append(s1, s2)
         scene.on(btn, 'click', () => selectItem(i, true))
         navTagsEl.appendChild(btn)
       })
@@ -543,16 +522,16 @@ export const portraitScene: SceneDefinition<'08'> = {
       let ux = vx,
         uy = vy + 446
       items.forEach((it) => {
-        const txt = it.isMbti ? `#${it.label}` : `#${it.code} ${it.label}`
+        const txt = `#${it.code} ${it.label}`
         ctx.font = '400 28px "Glow Sans SC Extended",sans-serif'
         const tw = ctx.measureText(txt).width + 18
         if (ux + tw > bx + bw - 56) {
           ux = vx
           uy += 64
         }
-        ctx.fillStyle = it.isMbti ? '#244fff' : '#181a20'
+        ctx.fillStyle = '#181a20'
         ctx.fillText(txt, ux, uy)
-        ctx.strokeStyle = it.isMbti ? 'rgba(36,79,255,.6)' : 'rgba(24,26,32,.4)'
+        ctx.strokeStyle = 'rgba(24,26,32,.4)'
         ctx.setLineDash([6, 5])
         ctx.lineWidth = 3
         ctx.beginPath()

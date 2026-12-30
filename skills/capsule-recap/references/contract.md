@@ -36,15 +36,15 @@ node "$S/scripts/history.mjs" "$SRC" --prepare "$RUN" --year 2026 --zone Asia/Sh
 
 | 文件 | 对应屏幕 | 脚本自动注入（模型不用手抄） | 模型只需输出的语义字段 |
 | --- | --- | --- | --- |
-| `opening.json` | 01 · 今年的第一声 | `firstDate`（来自 `facts.firstTurn.date`） | `quote`（≤56）、可选 `highlight`（≤18，须在 `quote` 内）、`echo`（≤56）、可选 `fragments`（3–10 个 ≤8 字短词） |
+| `opening.json` | 01 · 今年的第一声 | `firstDate`（省略时默认取 `facts.firstTurn.date`） | 可选 `firstDate`（顺延选后日原话时填实际日期，须在统计可见范围内）、`quote`（≤56）、可选 `highlight`（≤18，须在 `quote` 内）、`echo`（≤56）、可选 `fragments`（3–10 个，推荐 6–10 个，每个 ≤8 字、无隐私） |
 | `rhythm.json` | 02 · 相处的日子 | `activeDays`、`sessions`、`turns`、`streak`、`gap`、`monthDays` | 可选 `note`（≤96 字，适配 3–4 短行）；无可写内容时直接输出 `{}` |
-| `clock.json` | 03 · 生物钟表盘 | `hours`、`night.days`、`night.latest.{date,time}`、`busiestDay.{date,turns}` | 可选 `nightStory`（≤48，深夜最晚那条在聊什么）、可选 `bands: { peak?, morning?, afternoon?, evening? }`（每条 ≤72） |
+| `clock.json` | 03 · 生物钟表盘 | `hours`、`night.days`、`night.latest.{date,time}`、`busiestDay.{date,turns}` | 可选 `nightStory`（≤48，对应 00:00–04:59 最晚那条）、可选 `bands: { peak?, morning?, afternoon?, evening? }`（每条 ≤56，`morning` 05–11、`afternoon` 12–17、`evening` 18–23） |
 | `tracks.json` | 04 · 念头的变化 | — | `early`（≤40）、`middle`（≤40）、`later`（≤36）、可选 `accent`（≤14，须在 `later` 内）、`note`（≤48） |
 | `phrases.json` | 05 · 听见你的口头禅 | — | `items`（1–3 项 `{ text ≤32, highlight? ≤12 }`）、`note`（≤90）、可选 `emphasis`（≤28，须在 `note` 内） |
-| `project.json` | 06 · 最在意的项目 | — | 可选 `title`（≤16）、`name`（≤28）、`span`（≤20）、可选 `stamp`（2 字印章词如「定稿/上线/成形/在途」）、`items`（3–5 项 `{ text ≤18, cut? }`）、`stages`（2–4 项 `{ label ≤6, period ≤18, text ≤72, highlight? ≤22 }`）、可选 `summary`（≤68） |
-| `shift.json` | 07 · 年初与现在 | — | `before: { period, code, quote ≤64, echo ≤18 }`、`after: { period, code, quote ≤64, highlight? ≤20, echo ≤18 }`、`headline`（≤40）、`reflection`（≤56） |
-| `portrait.json` | 08 · 我眼里的你 | — | `titleLines`（2 项数组，显式两行称呼，如 `["给日常留声的", "收藏家"]`）、`subtitle`（≤40）、`tags`（2–4 项不重复 `{ label ≤8, evidence ≤160 }`）、可选 `mbti: { code, evidence ≤160 }` |
-| `letter.json` | 09 · 写给你的一封长信 | `date`（省略时默认取 `facts.last`） | 可选 `date`（`YYYY-MM-DD`）、可选 `salutation`（≤36）、`paragraphs`（1–200 段，每段 ≤3000，支持 `> ` 引用、`***` 分隔、`**加粗**`）、可选 `emphasis`（1–2 处普通正文单行原文，各 ≤36 字且在正文恰好出现一次、每段至多一处）、可选 `ps`（≤180） |
+| `project.json` | 06 · 最上心的一件事 | — | 可选 `title`（≤16，默认「今年，最上心的一件事」）、`name`（≤28）、`span`（≤20）、可选 `stamp`（2 字状态词如「落地/成形/上线/定稿/通关/入住/在途」）、`items`（3–5 项 `{ text ≤18, cut? }`）、`stages`（2–4 项 `{ label ≤6, period ≤18, text ≤72, highlight? ≤22 }`）、可选 `summary`（≤68） |
+| `shift.json` | 07 · 年初与现在 | — | `before: { period, quote ≤64, echo ≤18 }`、`after: { period, quote ≤64, highlight? ≤20, echo ≤18 }`、`headline`（≤40）、`reflection`（≤56） |
+| `portrait.json` | 08 · 我眼里的你 | — | `titleLines`（2 项数组，显式两行称呼，如 `["给日常留声的", "收藏家"]`）、`subtitle`（≤40）、`tags`（2–4 项、推荐 3–4 项不重复 `{ label ≤8, evidence ≤160 }`） |
+| `letter.json` | 09 · 写给你的一封长信 | — | 可选 `salutation`（≤36）、`paragraphs`（1–200 段，每段 ≤3000，仅整段支持 `> ` 引用、`***` 分隔、`**加粗**`，勿用行内星号）、可选 `emphasis`（1–3 处、建议 2–3 处普通正文单行原文，各 ≤48 字且在正文恰好出现一次、每段至多一处）、可选 `ps`（≤180） |
 
 ### 元信息与第 10 屏封存（`meta.json`）
 
@@ -59,6 +59,10 @@ node "$S/scripts/history.mjs" "$SRC" --prepare "$RUN" --year 2026 --zone Asia/Sh
   }
 }
 ```
+
+第 10 屏 `seal` 写作要点（均可选，但建议用心填写以替代前端默认兜底）：
+- `sampleNote`（≤48 字）：点击输入框示例时填入的参考句，像替对方起一个头——紧扣今年真正聊过的小事或小约定，自然轻巧，不写空泛鸡汤。
+- `posterQuote`（≤40 字）：会印在可公开分享的封存纪念卡上，凝练、有回味、**绝不带隐私细节或内部代号**。
 
 > 若第 1 步 `--prepare` 使用了 `--source` 或 `--harness` 过滤范围，可在 `meta.json` 中写入相同的 `source` / `harness`（字符串数组或字符串）以便组装复核。
 

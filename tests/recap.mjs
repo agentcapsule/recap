@@ -290,8 +290,8 @@ const drafts = {
     summary: '删到最后，封面只留两个字。',
   },
   shift: {
-    before: { period: '年初', code: '06 月', quote: '帮我看看这样排是不是太单调了？', echo: '当时还在等外部确认' },
-    after: { period: '后来', code: '08 月', quote: '我觉得留白多一点刚好，就按这版来。', highlight: '按这版来', echo: '开始相信自己的判断' },
+    before: { period: '年初', quote: '帮我看看这样排是不是太单调了？', echo: '当时还在等外部确认' },
+    after: { period: '后来', quote: '我觉得留白多一点刚好，就按这版来。', highlight: '按这版来', echo: '开始相信自己的判断' },
     headline: '你越来越愿意按自己的尺子下判断',
     reflection: '变化不大声，但它已经藏在每一次落笔里。',
   },
@@ -302,7 +302,6 @@ const drafts = {
       { label: '敏锐', evidence: '反复推敲音频开头的留白长度。' },
       { label: '笃定', evidence: '清楚知道什么不属于这份作品。' },
     ],
-    mbti: { code: 'ISFP', evidence: '重真实质感，也不急于用概念概括体验。' },
   },
   letter: {
     paragraphs: [
@@ -345,9 +344,18 @@ test('v3 assembly auto-injects deterministic stats without refs and merges meta.
     date: '2026-06-03',
     turns: 2,
   })
-  assert.equal(report.letter.date, '2026-08-05')
+  assert.equal(report.letter.date, undefined)
   assert.deepEqual(report.seal, meta.seal)
-  assert.doesNotMatch(JSON.stringify(report), /refs|zone|skip|nightStory/)
+  assert.doesNotMatch(JSON.stringify(report), /refs|zone|skip|nightStory|mbti/)
+
+  // opening.firstDate accepts an observed in-range date when skipping initial noise/greetings
+  const shiftedOpening = assemble(
+    meta,
+    order(['opening', 'letter']),
+    id => (id === 'opening' ? { ...drafts.opening, firstDate: '2026-07-01' } : drafts.letter),
+    evidence,
+  )
+  assert.equal(shiftedOpening.opening.firstDate, '2026-07-01')
 })
 
 test('assembly supports skipping optional modules and blocks skipping letter', () => {
@@ -412,6 +420,10 @@ test('assembly rejects legacy refs/data/body wrappers and conflicting forged sta
       id === 'phrases' ? { ...drafts.phrases, emphasis: '不在正文里' } : drafts.letter
     ), evidence),
     /phrases\.emphasis/,
+  )
+  assert.throws(
+    () => assemble(meta, order(['letter']), () => ({ ...drafts.letter, date: '2026-08-05' }), evidence),
+    /不允许额外字段/,
   )
 })
 

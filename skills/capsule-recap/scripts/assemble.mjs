@@ -35,11 +35,17 @@ function assertCleanObject(id, raw) {
 
 function buildOpening(draft, facts) {
   assertCleanObject('opening', draft)
-  const firstDate = facts.firstTurn?.date ?? facts.first
-  if (draft.firstDate !== undefined && firstDate && draft.firstDate !== firstDate)
-    throw Error('opening.firstDate 与统计首日不符')
+  const defaultFirstDate = facts.firstTurn?.date ?? facts.first
+  if (draft.firstDate !== undefined) {
+    if (typeof draft.firstDate !== 'string')
+      throw Error('opening.firstDate 格式不正确')
+    const d = draft.firstDate.trim()
+    if (facts.first && facts.last && (d < facts.first || d > facts.last))
+      throw Error('opening.firstDate 超出统计可见日期范围')
+    return { ...draft, firstDate: d }
+  }
   return {
-    ...(firstDate ? { firstDate } : {}),
+    ...(defaultFirstDate ? { firstDate: defaultFirstDate } : {}),
     ...draft,
   }
 }
@@ -151,13 +157,9 @@ function buildClock(draft, facts) {
   return out
 }
 
-function buildLetter(draft, facts) {
+function buildLetter(draft) {
   assertCleanObject('letter', draft)
-  const date = cleanText(draft.date) ?? facts.last ?? `${facts.year}-12-31`
-  return {
-    ...draft,
-    date,
-  }
+  return draft
 }
 
 export function assemble(meta, order, load, evidence) {
@@ -197,7 +199,7 @@ export function assemble(meta, order, load, evidence) {
     if (id === 'opening') report.opening = buildOpening(raw, facts)
     else if (id === 'rhythm') report.rhythm = buildRhythm(raw, facts)
     else if (id === 'clock') report.clock = buildClock(raw, facts)
-    else if (id === 'letter') report.letter = buildLetter(raw, facts)
+    else if (id === 'letter') report.letter = buildLetter(raw)
     else if (['tracks', 'phrases', 'project', 'shift', 'portrait', 'seal'].includes(id)) {
       report[id] = raw
     } else {

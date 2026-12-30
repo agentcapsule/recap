@@ -252,7 +252,7 @@ function buildClock(capsule: Capsule): RecapClock | null {
   const peakPhrase = formatSingleHourNatural(primaryPeak).replace(/前后$/, '')
   const morningSum = ch.hours.slice(5, 12).reduce((a, b) => a + b, 0)
   const afternoonSum = ch.hours.slice(12, 18).reduce((a, b) => a + b, 0)
-  const eveningSum = ch.hours.slice(18, 24).reduce((a, b) => a + b, 0) + ch.hours.slice(0, 5).reduce((a, b) => a + b, 0)
+  const eveningSum = ch.hours.slice(18, 24).reduce((a, b) => a + b, 0)
 
   const latest = ch.night.latest
     ? {
@@ -378,7 +378,7 @@ function buildProject(capsule: Capsule): RecapProject | null {
   })
 
   return {
-    title: pr.title ?? '今年，最在意的项目',
+    title: pr.title ?? '今年，最上心的一件事',
     project: pr.name,
     span: pr.span,
     year: String(capsule.year),
@@ -396,13 +396,11 @@ function buildShift(capsule: Capsule): RecapShift | null {
   return {
     before: {
       period: sh.before.period,
-      code: sh.before.code,
       lines: splitProseLines(sh.before.quote, 15, 4),
       echo: sh.before.echo,
     },
     after: {
       period: sh.after.period,
-      code: sh.after.code,
       lines: splitProseLines(sh.after.quote, 15, 4, sh.after.highlight),
       highlight: sh.after.highlight,
       echo: sh.after.echo,
@@ -424,7 +422,6 @@ function buildPortrait(capsule: Capsule): RecapPortrait | null {
       label: t.label,
       evidence: t.evidence,
     })),
-    mbti: pt.mbti ? { code: pt.mbti.code, evidence: pt.mbti.evidence } : null,
   }
 }
 
@@ -439,7 +436,6 @@ function buildLetter(capsule: Capsule): RecapLetter {
     emphasis: L.emphasis ? [...L.emphasis] : undefined,
     ps: L.ps,
     sign: LETTER_PRESET.signature,
-    date: formatDotDate(L.date),
     to: recipient,
     year: String(capsule.year),
   }
@@ -480,7 +476,7 @@ export function hydrateCapsule(input: unknown): RecapReportV3 {
 function hydrateValidated(capsule: Capsule): RecapReportV3 {
   const recipient = getRecipientName(capsule)
   const firstIso = capsule.observed?.first ?? capsule.opening?.firstDate ?? `${capsule.year}-01-01`
-  const lastIso = capsule.observed?.last ?? capsule.letter.date
+  const lastIso = capsule.observed?.last ?? `${capsule.year}-12-31`
   const fragments = deriveFragments(capsule)
   const slug = makeSlug(recipient, capsule.year)
 

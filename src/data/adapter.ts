@@ -68,7 +68,7 @@ export function getSceneLabel(id: SceneId, report: RecapReportV3): string {
     case '03': return report.clock?.titleLines.join('') ?? '生物钟'
     case '04': return '这一年，念头的变化'
     case '05': return '听见你的口头禅'
-    case '06': return report.project?.title || '今年，最在意的项目'
+    case '06': return report.project?.title || '今年，最上心的一件事'
     case '07': return '年初的你，和现在不一样了'
     case '08': return '我眼里的你'
     case '09': return report.letter.heading

@@ -328,11 +328,6 @@
     sans-serif;
   opacity: 0.66;
 }
-.scene-host[data-sid='08'] .web-link.is-mbti {
-  color: var(--blue);
-  border-bottom-style: dashed;
-  border-bottom-color: rgba(36, 79, 255, 0.58);
-}
 .scene-host[data-sid='08'] .web-link:hover {
   color: var(--blue);
   border-bottom-color: var(--blue);
@@ -366,7 +361,7 @@
     ui-sans-serif,
     sans-serif;
   letter-spacing: 0.03em;
-  margin-bottom: 12px;
+  margin-bottom: 18px;
 }
 .scene-host[data-sid='08'] #sec-label {
   color: var(--blue);
@@ -532,7 +527,7 @@
   min-height: 126px;
 }
 .scene-host[data-sid='08'] #sheet.is-compact .sec-head {
-  margin-bottom: 6px;
+  margin-bottom: 11px;
 }
 .scene-host[data-sid='08'] #sheet.is-compact #evidence-text {
   font-size: 13.2px;

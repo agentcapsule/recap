@@ -215,10 +215,9 @@ export const projectScene: SceneDefinition<'06'> = {
 
       // Intro Gate copy (no fake days/session counts; auto-generated from project + span + stamp)
       const stampWord = story.stamp
-      const noun = story.title.includes('作品') ? '作品' : '项目'
       const intro = {
-        before: '这是今年你投入最深的' + noun + '。\n上滑，陪它',
-        em: story.hasCuts ? '从草稿走到' + stampWord : '一步步走向' + stampWord,
+        before: '这是今年你花了不少心思的一件事。\n上滑，陪它',
+        em: story.hasCuts ? '从起手走到' + stampWord : '一步步走向' + stampWord,
         after: '。',
       }
       introStageEl.hidden = false
@@ -728,8 +727,8 @@ export const projectScene: SceneDefinition<'06'> = {
         sky.textBaseline = 'middle'
         sky.fillStyle = 'rgba(36,79,255,' + (lerp(0.76, 0.92, alignP) * boxA).toFixed(4) + ')'
         sky.font = '400 10.5px "Glow Sans SC Extended", "PingFang SC", sans-serif'
-        const draftTitle = cutMode ? '草稿目录' : '起步清单'
-        const revTitle = cutMode ? '删改整理中' : '逐步推进中'
+        const draftTitle = '最初记下的'
+        const revTitle = cutMode ? '取舍整理中' : '一点点推进'
         sky.fillText(alignP < 0.5 ? draftTitle : revTitle, boxX + 8, boxY + boxH / 2)
 
         // Subtle living ASCII shimmer on the right inside draft dashed box
@@ -988,8 +987,8 @@ export const projectScene: SceneDefinition<'06'> = {
       let microSz = 10.5
       const microTxt =
         cutCnt > 0
-          ? '保留 ' + keptCnt + ' 处核心 · 删去 ' + cutCnt + ' 处多余'
-          : '沉淀 ' + totalItems + ' 处核心成果'
+          ? '留下 ' + keptCnt + ' 项 · 舍去 ' + cutCnt + ' 项'
+          : '走过 ' + totalItems + ' 个关键片段'
       sky.font = '400 ' + microSz + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif'
       while (microSz > 9 && sky.measureText(microTxt).width > w - 38) {
         microSz -= 0.5
@@ -1112,12 +1111,11 @@ export const projectScene: SceneDefinition<'06'> = {
       drawDogEarFlap(sky, px, py, pw, fold, alphaMult)
 
       // Unified sheet micro-header (zero text duplication with DOM)
-      const tagPrefix = arch === 'draft' ? 'DRAFT' : arch === 'revise' ? 'REV' : 'FINAL'
       sky.fillStyle = 'rgba(36,79,255,' + (0.68 * alphaMult).toFixed(4) + ')'
       sky.font = '400 10px ui-monospace, Menlo, monospace'
       sky.textBaseline = 'middle'
       sky.textAlign = 'left'
-      sky.fillText(tagPrefix + ' ' + st.code, px + 14, py + 15)
+      sky.fillText('STAGE ' + st.code, px + 14, py + 15)
       sky.textAlign = 'right'
       sky.fillText(st.period.replace(/\s*月/g, ''), px + pw - 14 - fold * 0.72, py + 15)
 
@@ -1126,12 +1124,12 @@ export const projectScene: SceneDefinition<'06'> = {
       const stampWord = story.stamp
       const footerTxt =
         arch === 'draft'
-          ? (story.hasCuts ? '待整理 ' : '已立项 ') + totalItems + ' 项'
+          ? '记下 ' + totalItems + ' 条'
           : arch === 'revise'
             ? story.hasCuts
-              ? '保留 ' + keptCountAt(stageIdx) + ' / ' + totalItems + ' 项'
-              : '推进中 ' + totalItems + ' / ' + totalItems + ' 项'
-            : '已' + stampWord
+              ? '留下 ' + keptCountAt(stageIdx) + ' / ' + totalItems + ' 项'
+              : '推进中'
+            : stampWord
       sky.textBaseline = 'middle'
       sky.textAlign = 'left'
       sky.fillStyle =

@@ -21,7 +21,7 @@ export const letterScene: SceneDefinition<'09'> = {
   html,
   mount(scene) {
     const { requestAnimationFrame, cancelAnimationFrame, query: $, story: COPY } = scene
-    const dateLabel = `LETTER · ${COPY.date}`
+    const dateLabel = `LETTER · ${COPY.year}`
     const toLabel = `TO: ${COPY.to}`
     const postscript = COPY.ps ?? ''
     const hasPs = postscript.trim().length > 0

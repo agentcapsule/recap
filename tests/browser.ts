@@ -208,7 +208,7 @@ try {
   assert.ok(addrUrl?.includes(String(capsule.year)), `portrait addr-url should include year: ${addrUrl}`)
   const tagBtns = page.locator('.scene-host[data-sid="08"] #nav-tags button')
   const itemCount08 = await tagBtns.count()
-  assert.ok(itemCount08 >= capsule.portrait!.tags.length)
+  assert.equal(itemCount08, capsule.portrait!.tags.length)
   assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.activeIdx), 0)
   await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.waitForTimeout(120)
@@ -238,7 +238,7 @@ try {
   // Scene 09 (6, 12): #skip-btn removed, #export-btn preserved, scrollable .note-body + adaptive PNG
   assert.equal(await page.locator('.scene-host[data-sid="09"] #skip-btn').count(), 0)
   assert.equal(await page.locator('.scene-host[data-sid="09"] #formal-block').count(), 0)
-  assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-meta').textContent(), 'LETTER · 2026.12.23')
+  assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-meta').textContent(), 'LETTER · 2026')
   assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-to').textContent(), 'TO: 小满')
   assert.equal(
     await page.locator('.scene-host[data-sid="09"] #paragraphs > *').count(),
@@ -357,9 +357,12 @@ try {
       summary: '没有推倒重来，只是一步步把它搭牢。',
     },
     letter: {
-      date: '2027-12-28',
       paragraphs: longParas,
-      emphasis: ['按自己的步幅继续往前走'],
+      emphasis: [
+        '真正卡住你的从来不是速度',
+        '从「帮我决定」变成「我觉得这样更顺眼」',
+        '按自己的步幅继续往前走',
+      ],
     },
   }
 
@@ -395,8 +398,9 @@ try {
   await page.evaluate(() => (window as any).__recapQA.goTo('09', { instant: true }))
   await page.locator('.scene-host[data-sid="09"]').waitFor()
   await page.waitForTimeout(260)
-  assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-meta').textContent(), 'LETTER · 2027.12.28')
+  assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-meta').textContent(), 'LETTER · 2027')
   assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-to').textContent(), 'TO: 林夕')
+  assert.equal(await page.locator('.scene-host[data-sid="09"] .blue-mark').count(), 3)
   assert.ok(await page.locator('.scene-host[data-sid="09"] #p-ps').isHidden())
   assert.ok(await page.locator('.scene-host[data-sid="09"] #divider-slot').isHidden())
   const [dlLong] = await Promise.all([

@@ -68,10 +68,10 @@ const clockSchema = z.strictObject({
     .nullable(),
   bands: z
     .strictObject({
-      peak: short(72).optional(),
-      morning: short(72).optional(),
-      afternoon: short(72).optional(),
-      evening: short(72).optional(),
+      peak: short(56).optional(),
+      morning: short(56).optional(),
+      afternoon: short(56).optional(),
+      evening: short(56).optional(),
     })
     .optional(),
 })
@@ -129,13 +129,11 @@ const projectSchema = z.strictObject({
 const shiftSchema = z.strictObject({
   before: z.strictObject({
     period: short(10),
-    code: short(12),
     quote: short(64),
     echo: short(18),
   }),
   after: z.strictObject({
     period: short(10),
-    code: short(12),
     quote: short(64),
     highlight: short(20).optional(),
     echo: short(18),
@@ -156,19 +154,12 @@ const portraitSchema = z.strictObject({
     )
     .min(2)
     .max(4),
-  mbti: z
-    .strictObject({
-      code: z.string().regex(/^[EI][NS][TF][JP]$/),
-      evidence: short(160),
-    })
-    .optional(),
 })
 
 const letterSchema = z.strictObject({
-  date: isoDate,
   salutation: short(36).optional(),
   paragraphs: z.array(short(3000)).min(1).max(200),
-  emphasis: z.array(short(36)).min(1).max(2).optional(),
+  emphasis: z.array(short(48)).min(1).max(3).optional(),
   ps: short(180).optional(),
 })
 

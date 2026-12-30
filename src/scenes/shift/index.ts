@@ -400,7 +400,7 @@ export const shiftScene: SceneDefinition<'07'> = {
 
       heading = label(headingLines, headY, headSize, headStep, true, '', 28, 0.025)
       earlyTag = label(
-        [story.before.period + ' · ' + story.before.code],
+        [story.before.period],
         surfaceY,
         tagSize,
         tagStep,
@@ -410,7 +410,7 @@ export const shiftScene: SceneDefinition<'07'> = {
         0.05,
       )
       laterTag = label(
-        [story.after.period + ' · ' + story.after.code],
+        [story.after.period],
         surfaceY,
         tagSize,
         tagStep,
@@ -434,8 +434,8 @@ export const shiftScene: SceneDefinition<'07'> = {
       reflObj = label(story.reflection, reflY, rSize, rStep, false, '', 29, 0.045)
 
       // Excerpt labels for inside compact bubble
-      earlyTagB = label([story.before.period], 0, 17 - 1.5 * c, 24, true, '', 0, 0.04)
-      laterTagB = label([story.after.period], 0, 17 - 1.5 * c, 24, true, '', 0, 0.04)
+      earlyTagB = label([story.before.period], 0, 18 - 1.5 * c, 24, true, '', 0, 0.04)
+      laterTagB = label([story.after.period], 0, 18 - 1.5 * c, 24, true, '', 0, 0.04)
       lastReflKey = ''
     }
 
@@ -574,8 +574,6 @@ export const shiftScene: SceneDefinition<'07'> = {
       live: number,
       alpha: number,
       labelObj: Label,
-      codeText: string,
-      cueText: string,
       showText = true,
     ) {
       if (alpha <= 0.02 || r < 14) return
@@ -655,11 +653,7 @@ export const shiftScene: SceneDefinition<'07'> = {
         sky.stroke()
         sky.restore()
         sky.globalAlpha = alpha
-        sky.textAlign = 'center'
         sky.textBaseline = 'middle'
-        sky.font = '400 11px ui-monospace,Menlo,monospace'
-        sky.fillStyle = isBlue ? 'rgba(36,79,255,.92)' : 'rgba(65,72,84,.95)'
-        sky.fillText(codeText, cx, cy - 11)
 
         if (labelObj) {
           sky.font = textFont(labelObj.size, true)
@@ -667,7 +661,7 @@ export const shiftScene: SceneDefinition<'07'> = {
           sky.fillStyle = isBlue ? blue : ink
           let u = cx - labelObj.width / 2
           for (const g of labelObj.glyphs) {
-            sky.fillText(g.g, u, cy + 11)
+            sky.fillText(g.g, u, cy)
             u += sky.measureText(g.g).width + labelObj.size * 0.04
           }
         }
@@ -902,9 +896,9 @@ export const shiftScene: SceneDefinition<'07'> = {
       ) => {
         if (!which || alpha <= 0.01) return
         if (which === 'later') {
-          drawAsciiBubble(cx, cy, r, sx, sy, true, live, alpha, laterTagB, story.after.code, '', showText)
+          drawAsciiBubble(cx, cy, r, sx, sy, true, live, alpha, laterTagB, showText)
         } else {
-          drawAsciiBubble(cx, cy, r, sx, sy, false, live, alpha, earlyTagB, story.before.code, '', showText)
+          drawAsciiBubble(cx, cy, r, sx, sy, false, live, alpha, earlyTagB, showText)
         }
       }
 

@@ -307,22 +307,22 @@
             "peak": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 72
+              "maxLength": 56
             },
             "morning": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 72
+              "maxLength": 56
             },
             "afternoon": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 72
+              "maxLength": 56
             },
             "evening": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 72
+              "maxLength": 56
             }
           },
           "additionalProperties": false
@@ -522,11 +522,6 @@
               "minLength": 1,
               "maxLength": 10
             },
-            "code": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 12
-            },
             "quote": {
               "type": "string",
               "minLength": 1,
@@ -540,7 +535,6 @@
           },
           "required": [
             "period",
-            "code",
             "quote",
             "echo"
           ],
@@ -553,11 +547,6 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 10
-            },
-            "code": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 12
             },
             "quote": {
               "type": "string",
@@ -577,7 +566,6 @@
           },
           "required": [
             "period",
-            "code",
             "quote",
             "echo"
           ],
@@ -644,25 +632,6 @@
             ],
             "additionalProperties": false
           }
-        },
-        "mbti": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "pattern": "^[EI][NS][TF][JP]$"
-            },
-            "evidence": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 160
-            }
-          },
-          "required": [
-            "code",
-            "evidence"
-          ],
-          "additionalProperties": false
         }
       },
       "required": [
@@ -675,11 +644,6 @@
     "letter": {
       "type": "object",
       "properties": {
-        "date": {
-          "type": "string",
-          "format": "date",
-          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-        },
         "salutation": {
           "type": "string",
           "minLength": 1,
@@ -697,12 +661,12 @@
         },
         "emphasis": {
           "minItems": 1,
-          "maxItems": 2,
+          "maxItems": 3,
           "type": "array",
           "items": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 36
+            "maxLength": 48
           }
         },
         "ps": {
@@ -712,7 +676,6 @@
         }
       },
       "required": [
-        "date",
         "paragraphs"
       ],
       "additionalProperties": false

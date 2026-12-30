@@ -103,13 +103,11 @@ export interface RecapProject {
 export interface RecapShift {
   before: {
     period: string
-    code: string
     lines: string[]
     echo: string
   }
   after: {
     period: string
-    code: string
     lines: string[]
     highlight?: string
     echo: string
@@ -122,7 +120,6 @@ export interface RecapPortrait {
   titleLines: [string, string]
   subtitle: string
   tags: Array<{ id: string; label: string; evidence: string }>
-  mbti?: { code: string; evidence: string } | null
 }
 
 export interface RecapLetter {
@@ -132,7 +129,6 @@ export interface RecapLetter {
   emphasis?: string[]
   ps?: string
   sign: string
-  date: string
   to: string
   year: string
 }
