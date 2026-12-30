@@ -383,8 +383,8 @@ export class Director {
   private syncSwipeCue(): void {
     const id = this.sceneIds[this.currentIdx] ?? '01';
     const isLast = this.currentIdx >= this.sceneIds.length - 1;
-    const hideOnOpening = id === '01' && this.currentScenePhase !== 'opened';
     const overlayActive = this.activeTransition !== null || this.drawerOpen || this.shareStudio.isOpen();
+    const hideOnOpening = id === '01' && this.currentScenePhase !== 'opened';
     this.swipeCueBtn.hidden = overlayActive || isLast || hideOnOpening;
     this.shareEntryBtn.hidden = overlayActive || hideOnOpening;
   }

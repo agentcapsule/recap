@@ -72,16 +72,10 @@ export const openingScene: SceneDefinition<'01'> = {
     const capsuleHit = $('#capsule-hit')
     const openBtn = $('#open-btn')
     const openBtnLabel = $('#open-btn-label')
-    const openHint = $('#open-hint')
-    const skipBtn = $('#skip-btn')
-    const openedActions = $('#opened-actions')
-    const enterBtn = $('#enter-btn')
-    const resealBtn = $('#reseal-btn')
     const readingEl = $('#reading')
     const home = !scene.staticCapture && !!scene.root.closest('[data-scene="home"]')
     if (home) mountHome(scene)
     $('main').setAttribute('aria-label', home ? '年度胶囊首页' : `01 · ${story.year} 年度胶囊`)
-    $('#enter-label').textContent = `进入 ${story.year} · ${story.activeDays} 天`
 
     const paperColor = '#fafaf6',
       inkColor = '#181a20',
@@ -704,68 +698,6 @@ export const openingScene: SceneDefinition<'01'> = {
       sky.restore()
     }
 
-    function drawSourceMicroTag(alpha: number, customText?: string) {
-      if (alpha <= 0.01) return
-      sky.save()
-      sky.globalAlpha = alpha
-      sky.textBaseline = 'middle'
-      sky.textAlign = 'left'
-      sky.fillStyle = blueColor
-      sky.beginPath()
-      sky.arc(31.2, sourceTagY, 2.2, 0, tau)
-      sky.fill()
-      let x = 39
-      const maxX = 362
-      if (story.tools && story.tools.length >= 2) {
-        sky.font = '400 11.5px "Glow Sans SC Extended",sans-serif'
-        sky.fillStyle = mutedColor
-        const prefix = '来自 '
-        sky.fillText(prefix, x, sourceTagY)
-        x += sky.measureText(prefix).width
-        const sep = ' · '
-        sky.font = '400 11px "Glow Sans SC Extended",sans-serif'
-        const sepW = sky.measureText(sep).width
-        for (let i = 0; i < story.tools.length; i++) {
-          const name = story.tools[i]
-          sky.font = '500 10px "Archivo Expanded",sans-serif'
-          const nameW = sky.measureText(name).width
-          const hasMore = i < story.tools.length - 1
-          const suffix = ` 等 ${story.tools.length} 个窗口`
-          sky.font = '400 11px "Glow Sans SC Extended",sans-serif'
-          const suffixW = sky.measureText(suffix).width
-          const reserve = hasMore ? sepW + (i < story.tools.length - 2 ? suffixW : 0) : 0
-          if (i > 0 && x + nameW + reserve > maxX) {
-            sky.fillStyle = mutedColor
-            sky.fillText(suffix, x, sourceTagY)
-            break
-          }
-          sky.font = '500 10px "Archivo Expanded",sans-serif'
-          sky.fillStyle = blueColor
-          sky.fillText(name, x, sourceTagY)
-          x += nameW
-          if (hasMore) {
-            const nextName = story.tools[i + 1]
-            const nextW = sky.measureText(nextName).width
-            if (x + sepW + nextW > maxX) {
-              sky.font = '400 11px "Glow Sans SC Extended",sans-serif'
-              sky.fillStyle = mutedColor
-              sky.fillText(suffix, x, sourceTagY)
-              break
-            }
-            sky.font = '400 11px "Glow Sans SC Extended",sans-serif'
-            sky.fillStyle = mutedColor
-            sky.fillText(sep, x, sourceTagY)
-            x += sepW
-          }
-        }
-      } else {
-        sky.font = '400 11.5px "Glow Sans SC Extended",sans-serif'
-        sky.fillStyle = mutedColor
-        sky.fillText(customText || '以上是你今年散落的对话碎片', x, sourceTagY)
-      }
-      sky.restore()
-    }
-
     let height = 844,
       ratio = 1,
       c = 0
@@ -773,7 +705,6 @@ export const openingScene: SceneDefinition<'01'> = {
       headY = 54,
       openedHeadY = 46,
       subY = 94,
-      sourceTagY = 536,
       capX = 195,
       capY = 330,
       capScale = 1,
@@ -784,8 +715,7 @@ export const openingScene: SceneDefinition<'01'> = {
       dateY = 322,
       dividerY = 348,
       quoteY = 374,
-      echoY = 474,
-      actionsY = 578
+      echoY = 474
     let sealedHeadObj: ReturnType<typeof label>,
       openedHeadObj: ReturnType<typeof label>,
       gatherNoteObj: ReturnType<typeof label>,
@@ -834,8 +764,7 @@ export const openingScene: SceneDefinition<'01'> = {
       replayBtn.style.top = round(openedHeadY - 6) + 'px'
 
       // Cover & Gathering layout
-      const btnH = 48
-      openBtnY = min(height - 92, height - 96 + 14 * c)
+      openBtnY = round(height - 88 + 10 * c)
       const noteFit = fitLines(
         story.gatherNote,
         round((16.5 - 1.2 * c) * 10) / 10,
@@ -851,10 +780,9 @@ export const openingScene: SceneDefinition<'01'> = {
       const noteStep = noteSize * 1.72
       const noteH = noteStep * noteFit.lines.length
       gatherNoteY = openBtnY - noteH - (22 - 6 * c)
-      sourceTagY = gatherNoteY - 22
 
       const capAvailTop = subY + 24
-      const capAvailBottom = sourceTagY - 18
+      const capAvailBottom = gatherNoteY - 28
       capX = 195
       capY = round((capAvailTop + capAvailBottom) / 2)
       capScale = min(clamp((height - 320) / 460, 0.72, 1.0), max(0.66, (capAvailBottom - capAvailTop) / 252))
@@ -873,8 +801,6 @@ export const openingScene: SceneDefinition<'01'> = {
         hitH +
         'px'
       openBtn.style.top = round(openBtnY) + 'px'
-      openHint.style.top = round(openBtnY + btnH + 6) + 'px'
-      skipBtn.style.top = round(openBtnY) + 'px'
 
       // Opened layout
       const quoteFit = fitLines(
@@ -906,9 +832,8 @@ export const openingScene: SceneDefinition<'01'> = {
       const eStep = eSize * 1.82
       const eH = eStep * echoFit.lines.length
       const topPad = openedHeadY + headStep + 16
-      const actionsBlockH = 86
-      actionsY = min(height - actionsBlockH - 18, round(height - 134 + 24 * c))
-      echoY = actionsY - eH - (34 - 10 * c)
+      // Keep the last line clear of the shared swipe cue.
+      echoY = height - eH - (78 - 18 * c)
       quoteY = echoY - qH - (24 - 6 * c)
       dividerY = quoteY - (26 - 6 * c)
       dateY = dividerY - (24 - 4 * c)
@@ -919,14 +844,11 @@ export const openingScene: SceneDefinition<'01'> = {
         dividerY += shift * 0.55
         quoteY += shift * 0.55
         echoY += shift * 0.55
-        actionsY = min(height - actionsBlockH - 10, echoY + eH + 16)
       }
       const skyTop = topPad + 6
       const skyBot = dateY - 28
       skyMidY = round((skyTop + skyBot) / 2)
       birdScale = clamp((skyBot - skyTop) / 278, 0.58, 0.82)
-
-      openedActions.style.top = round(actionsY) + 'px'
 
       sealedHeadObj = label([story.sealedTitle], headY, headSize, headStep, true, '', 28, 0.025)
       openedHeadObj = label([story.openedTitle], openedHeadY, headSize, headStep, true, '', 28, 0.025)
@@ -953,12 +875,12 @@ export const openingScene: SceneDefinition<'01'> = {
       if (home) return
       if (phase === 'cover') {
         readingEl.textContent =
-          `AGENT CAPSULE ${story.year}。${story.sealedTitle}。${story.range}。${story.gatherNote.join('')}。点按收集进 ${story.year} 胶囊。`
+          `AGENT CAPSULE ${story.year}。${story.sealedTitle}。${story.range}。${story.gatherNote.join('')}`
       } else if (phase === 'gathering') {
         readingEl.textContent = '正在把这一年的对话碎片收进胶囊。'
       } else if (phase === 'sealed') {
         readingEl.textContent =
-          `AGENT CAPSULE ${story.year}。已为你收拢今年的对话碎片。点按开启 ${story.year} 年度胶囊。`
+          `AGENT CAPSULE ${story.year}。已为你收拢今年的对话碎片。`
       } else if (phase === 'opened') {
         readingEl.textContent =
           `${story.openedTitle}。${story.firstDate} ${story.firstMeta}。${story.quoteLines.join('')} ${story.echoLines.join('')}`
@@ -966,8 +888,7 @@ export const openingScene: SceneDefinition<'01'> = {
     }
 
     function updateBodyPhase() {
-      const p = phase === 'opening' && openT >= 0.42 ? 'opened' : phase
-      scene.root.dataset.phase = p
+      if (scene.root.dataset.phase !== phase) scene.root.dataset.phase = phase
       const isStatic = scene.reducedMotion || forceStatic
       replayBtn.hidden = isStatic || phase !== 'opened'
       const showCoverCtrls = phase === 'cover'
@@ -975,37 +896,12 @@ export const openingScene: SceneDefinition<'01'> = {
       const showCta = showCoverCtrls || showSealedCtrls
       capsuleHit.hidden = !showCta
       openBtn.hidden = !showCta
-      openHint.hidden = !showCta
-      if (showCoverCtrls) {
-        const btnTxt = `收集进 ${story.year} 胶囊`
-        if (openBtnLabel.textContent !== btnTxt) openBtnLabel.textContent = btnTxt
-        capsuleHit.setAttribute('aria-label', btnTxt)
-        const hintTxt = '点按按钮或胶囊，把这一年收进去'
-        if (openHint.textContent !== hintTxt) openHint.textContent = hintTxt
-        const a = isStatic ? 1 : ease(1.88, 2.3, coverT)
-        openBtn.style.opacity = a.toFixed(3)
-        openHint.style.opacity = (a * 0.88).toFixed(3)
-      } else if (showSealedCtrls) {
-        const btnTxt = `开启 ${story.year} 年度胶囊`
-        if (openBtnLabel.textContent !== btnTxt) openBtnLabel.textContent = btnTxt
-        capsuleHit.setAttribute('aria-label', btnTxt)
-        const hintTxt = '点按或上滑胶囊，启封这一年'
-        if (openHint.textContent !== hintTxt) openHint.textContent = hintTxt
-        const a = isStatic ? 1 : ease(0.14, 0.5, sealedT)
-        openBtn.style.opacity = a.toFixed(3)
-        openHint.style.opacity = (a * 0.88).toFixed(3)
-      }
-      const showSkip = !isStatic && (phase === 'gathering' || (phase === 'opening' && openT < 1.25))
-      skipBtn.hidden = !showSkip
-      skipBtn.textContent = phase === 'gathering' ? '跳过收纳 ›' : '跳过动画 ›'
-      const showOpenedCtrls = phase === 'opened' && (isStatic || openT >= 2.35)
-      openedActions.hidden = !showOpenedCtrls
-      if (showOpenedCtrls) {
-        const a = isStatic ? 1 : clamp((openT - 2.35) / 0.32)
-        openedActions.style.opacity = a.toFixed(3)
-      }
-      if (phase === 'exiting') {
-        openedActions.style.opacity = clamp(1 - exitT / 0.3).toFixed(3)
+      if (showCta) {
+        const label = showCoverCtrls ? `收集进 ${story.year} 胶囊` : `开启 ${story.year} 年度胶囊`
+        if (openBtnLabel.textContent !== label) openBtnLabel.textContent = label
+        capsuleHit.setAttribute('aria-label', label)
+        const alpha = showCoverCtrls ? ease(1.88, 2.3, coverT) : ease(0.14, 0.5, sealedT)
+        openBtn.style.opacity = isStatic ? '1' : alpha.toFixed(3)
       }
     }
 
@@ -1126,7 +1022,7 @@ export const openingScene: SceneDefinition<'01'> = {
         const noteA = isStatic ? 1 : ease(1.66, 2.14, coverT)
         drawCoverHeader(headA, statusText, mutedColor, (1 - headA) * 6)
         drawCapsuleAssembly(capX, capY, capScale, 0, isStatic ? 1.2 : liveT, 0, 0, capAlpha, dragLift, 0, true)
-        drawSourceMicroTag(noteA, '以上是你今年散落的对话碎片')
+
         print(sky, gatherNoteObj, noteA, inkColor, 0, (1 - noteA) * 6, inkColor)
         updateBodyPhase()
         return
@@ -1154,7 +1050,7 @@ export const openingScene: SceneDefinition<'01'> = {
           0,
           true,
         )
-        drawSourceMicroTag(noteA, '已为你收拢今年的对话碎片')
+
         print(sky, sealedNoteObj, noteA, inkColor, 0, (1 - noteA) * 5, inkColor)
         updateBodyPhase()
         return
@@ -1172,7 +1068,7 @@ export const openingScene: SceneDefinition<'01'> = {
         drawCapsuleAssembly(capX, capY, capScale, gatherT, liveT, 0, 0, 1, 0, lockFlash, true)
 
         const copyFade = clamp(1 - ease(CLOSE_END - 0.15, SEAL_SETTLE_T, gatherT))
-        drawSourceMicroTag(clamp(1 - ease(0.1, 0.55, gatherT)), '以上是你今年散落的对话碎片')
+
         print(sky, gatherNoteObj, 0.78 * copyFade, inkColor, 0, 0, inkColor)
         updateBodyPhase()
         return
@@ -1397,25 +1293,7 @@ export const openingScene: SceneDefinition<'01'> = {
     }
 
     scene.on(openBtn, 'click', triggerStepCta)
-    scene.on(skipBtn, 'click', () => {
-      if (phase === 'gathering') {
-        phase = 'sealed'
-        sealedT = 1
-        gatherT = SEAL_SETTLE_T
-        syncAria()
-        compose()
-        ensureLoop()
-      } else if (phase === 'opening') {
-        phase = 'opened'
-        openT = OPEN_DUR
-        syncAria()
-        compose()
-        ensureLoop()
-      }
-    })
-    scene.on(resealBtn, 'click', triggerBackToCover)
     scene.on(replayBtn, 'click', triggerReplay)
-    scene.on(enterBtn, 'click', triggerEnter)
 
     scene.on(capsuleHit, 'pointerdown', (e) => {
       if (phase !== 'cover' && phase !== 'sealed') return
@@ -1500,10 +1378,15 @@ export const openingScene: SceneDefinition<'01'> = {
       if (!ready) return
       replayBtn.hidden = scene.reducedMotion || forceStatic || phase !== 'opened'
       if (scene.reducedMotion) {
-        if (phase === 'gathering' || phase === 'opening') {
+        if (phase === 'gathering') {
+          phase = 'sealed'
+          gatherT = SEAL_SETTLE_T
+          sealedT = 1
+        } else if (phase === 'opening') {
           phase = 'opened'
           openT = OPEN_DUR
         }
+        syncAria()
         compose()
       } else ensureLoop()
     }
