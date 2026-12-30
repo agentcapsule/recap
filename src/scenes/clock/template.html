@@ -1,0 +1,80 @@
+<main aria-label="03 · 什么时候，最容易遇到你">
+  <div id="sheet">
+    <canvas id="paper" aria-hidden="true"></canvas>
+    <canvas id="sky" aria-hidden="true"></canvas>
+
+    <header>
+      <h1 id="title">晚上十点，<br />最容易遇见你</h1>
+      <button type="button" id="replay" aria-label="重播飞鸟转场">
+        <svg
+          data-icon="refresh"
+          aria-hidden="true"
+          focusable="false"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+          <path d="M21 3v5h-5" />
+        </svg>
+      </button>
+    </header>
+
+    <div
+      id="chart"
+      role="slider"
+      aria-label="全年各小时消息分布，顺时针一圈为一天。点按或拖动表盘分支切换时段，轻点圆心回到峰值"
+      aria-valuemin="0"
+      aria-valuemax="23"
+      tabindex="0"
+    >
+      <div id="axis" aria-hidden="true"></div>
+    </div>
+
+    <div id="clock-hint" aria-hidden="true">
+      <svg
+        data-icon="tap"
+        aria-hidden="true"
+        focusable="false"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M9 9l5 12 1.8-5.2L21 14z" />
+        <path d="M7.2 2.2L8 5.1" />
+        <path d="M5.1 8l-2.9-.8" />
+        <path d="M14 4.1L12 6" />
+        <path d="M6 12l-1.9 2" />
+      </svg>
+      <span>点按任意分支，切换时段</span>
+    </div>
+
+    <div id="readout">
+      <div id="amount"><span id="n" class="num">178</span><span id="unit">条</span></div>
+      <div id="readout-right">
+        <div id="range-bar">
+          <div id="range" class="num"><span id="a">22:00</span><i></i><span id="b">23:00</span></div>
+        </div>
+        <div id="peak-label">全年峰值</div>
+        <button type="button" id="peak-btn" hidden>← 回到峰值</button>
+      </div>
+    </div>
+
+    <section id="memory-box" aria-label="作息记忆">
+      <div id="mem-night"></div>
+      <div id="mem-busiest" hidden></div>
+    </section>
+
+    <div id="live" aria-live="polite"></div>
+  </div>
+</main>

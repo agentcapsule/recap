@@ -1,0 +1,303 @@
+.scene-host[data-sid='05'] {
+  --paper: #fafaf6;
+  --ink: #181a20;
+  --dot: #101114;
+  --blue: #244fff;
+  --muted: #626775;
+  --subtle: #515563;
+}
+.scene-host[data-sid='05'] * {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+.scene-host[data-sid='05'] ::selection {
+  background: var(--blue);
+  color: var(--paper);
+}
+.scene-host[data-sid='05'] {
+  margin: 0;
+  overflow: hidden;
+  background: #e3e5e6;
+  color: var(--ink);
+  font:
+    400 16px/1.85 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (max-aspect-ratio: 2/3) {
+  .scene-host[data-sid='05'] {
+    background: var(--paper);
+  }
+}
+.scene-host[data-sid='05'] main {
+  position: relative;
+  margin: auto;
+  background: var(--paper);
+  overflow: hidden;
+}
+.scene-host[data-sid='05'] #sheet {
+  position: absolute;
+  transform-origin: 0 0;
+  width: 390px;
+}
+.scene-host[data-sid='05'] canvas {
+  display: block;
+  position: absolute;
+  width: 390px;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.scene-host[data-sid='05'] button {
+  background: none;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+  position: relative;
+  transition:
+    color 150ms ease-out,
+    scale 120ms ease-out;
+}
+.scene-host[data-sid='05'] [hidden],
+.scene-host[data-sid='05'] button:focus-visible {
+  outline: 2px dotted var(--blue);
+  outline-offset: -2px;
+}
+.scene-host[data-sid='05'] svg[data-icon] {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  pointer-events: none;
+}
+.scene-host[data-sid='05'] .num {
+  font-family: 'Archivo Expanded', ui-sans-serif, sans-serif;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.scene-host[data-sid='05'] header {
+  position: absolute;
+  left: 28px;
+  right: 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.scene-host[data-sid='05'] h1 {
+  margin: 0;
+  font:
+    600 26px/1.28 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+.scene-host[data-sid='05'] #replay {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  margin-top: -6px;
+  flex: none;
+}
+.scene-host[data-sid='05'] #replay:hover,
+.scene-host[data-sid='05'] #replay:active {
+  color: var(--blue);
+}
+.scene-host[data-sid='05'] #deck {
+  position: absolute;
+  left: 0;
+  width: 390px;
+  top: 0;
+}
+.scene-host[data-sid='05'] .track {
+  position: absolute;
+  left: 0;
+  width: 390px;
+  display: block;
+  text-align: left;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.scene-host[data-sid='05'] .track[aria-selected='true'] {
+  cursor: default;
+}
+.scene-host[data-sid='05'] .track:focus-visible {
+  outline: 2px dotted var(--blue);
+  outline-offset: -3px;
+}
+.scene-host[data-sid='05'] .track-idx {
+  position: absolute;
+  left: 28px;
+  top: 20px;
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.scene-host[data-sid='05'] .track-idx b {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 14px;
+}
+.scene-host[data-sid='05'] .track[aria-selected='true'] .track-idx b {
+  color: var(--blue);
+  font-size: 15px;
+}
+.scene-host[data-sid='05'] .track-idx .tot {
+  font-size: 12px;
+  opacity: 0.75;
+  display: none;
+}
+.scene-host[data-sid='05'] .track[aria-selected='true'] .track-idx .tot {
+  display: inline;
+}
+.scene-host[data-sid='05'] .track[aria-selected='false'] .track-idx {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.scene-host[data-sid='05'] .quote-box {
+  position: absolute;
+  left: 28px;
+  right: 24px;
+  pointer-events: none;
+  user-select: text;
+  -webkit-user-select: text;
+  display: none;
+}
+.scene-host[data-sid='05'] .track[aria-selected='true'] .quote-box {
+  display: block;
+}
+.scene-host[data-sid='05'] .q-line {
+  display: block;
+  margin: 0;
+  font:
+    600 26px/1.46 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.scene-host[data-sid='05'] .q-line.stagger {
+  padding-left: 14px;
+}
+.scene-host[data-sid='05'] .ch {
+  display: inline-block;
+  opacity: 1;
+}
+.scene-host[data-sid='05'] mark.hl {
+  display: inline-block;
+  background: transparent;
+  color: var(--ink);
+  padding: 2px 7px 3px 8px;
+  margin: 0 4px;
+  letter-spacing: 0.02em;
+  line-height: 1.18;
+  vertical-align: baseline;
+  box-shadow: none;
+}
+.scene-host[data-sid='05'] mark.hl.stamped {
+  background: var(--blue);
+  color: var(--paper);
+  box-shadow: 3px 3px 0 rgba(36, 79, 255, 0.2);
+}
+.scene-host[data-sid='05'] #note {
+  position: absolute;
+  left: 29px;
+  right: 27px;
+  margin: 0;
+  font:
+    400 16px/1.85 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.045em;
+  color: var(--ink);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.scene-host[data-sid='05'] #note .line {
+  display: block;
+  white-space: nowrap;
+}
+.scene-host[data-sid='05'] #note .em {
+  color: var(--blue);
+}
+
+.scene-host[data-sid='05'] #live {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-host[data-sid='05'] *,
+  .scene-host[data-sid='05'] *::before,
+  .scene-host[data-sid='05'] *::after {
+    transition: none !important;
+  }
+}
+
+.scene-host[data-sid='05'] .track-cue {
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--blue);
+  opacity: 0.82;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.scene-host[data-sid='05'] .track[aria-selected='true'] .track-cue {
+  display: none;
+}
+.scene-host[data-sid='05'] .track[aria-selected='false']:hover {
+  background: rgba(36, 79, 255, 0.04);
+}
+.scene-host[data-sid='05'] .track-cue-dot {
+  width: 5px;
+  height: 5px;
+  background: var(--blue);
+  animation: cuePulse05 1.9s ease-in-out infinite;
+}
+.scene-host[data-sid='05'] .track-cue svg {
+  width: 16px;
+  height: 16px;
+}
+@keyframes cuePulse05 {
+  0%,
+  100% {
+    opacity: 0.32;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-host[data-sid='05'] .track-cue-dot {
+    animation: none !important;
+  }
+}

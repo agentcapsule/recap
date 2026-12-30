@@ -1,0 +1,124 @@
+.scene-host[data-sid='04'] {
+  --paper: #fafaf6;
+  --ink: #181a20;
+  --blue: #244fff;
+}
+.scene-host[data-sid='04'] * {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+.scene-host[data-sid='04'] {
+  margin: 0;
+  overflow: hidden;
+  background: #e3e5e6;
+  color: var(--ink);
+  font:
+    400 16px/1.85 'Glow Sans SC Extended',
+    sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+@media (max-aspect-ratio: 2/3) {
+  .scene-host[data-sid='04'] {
+    background: var(--paper);
+  }
+}
+.scene-host[data-sid='04'] main {
+  position: relative;
+  margin: auto;
+  background: var(--paper);
+  overflow: hidden;
+}
+.scene-host[data-sid='04'] #sheet {
+  position: absolute;
+  transform-origin: 0 0;
+  width: 390px;
+}
+.scene-host[data-sid='04'] canvas {
+  display: block;
+  position: absolute;
+  width: 390px;
+  inset: 0;
+  pointer-events: none;
+}
+.scene-host[data-sid='04'] button {
+  background: none;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  touch-action: manipulation;
+}
+.scene-host[data-sid='04'] button[hidden] {
+  display: none;
+}
+.scene-host[data-sid='04'] button:focus-visible {
+  outline: 2px dotted var(--blue);
+  outline-offset: -2px;
+}
+.scene-host[data-sid='04'] #replay {
+  top: 43px;
+  right: 16px;
+  width: 46px;
+  height: 46px;
+}
+.scene-host[data-sid='04'] #replay:hover,
+.scene-host[data-sid='04'] #replay:active {
+  color: var(--blue);
+}
+.scene-host[data-sid='04'] #memory,
+.scene-host[data-sid='04'] #skip {
+  left: 50%;
+  transform: translateX(-50%);
+  height: 38px;
+  padding: 0 14px;
+  gap: 6px;
+  letter-spacing: 0.02em;
+  font-size: 13.5px;
+  color: var(--blue);
+  border: 1px solid rgba(36, 79, 255, 0.42);
+  background: rgba(36, 79, 255, 0.045);
+  white-space: nowrap;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease;
+}
+.scene-host[data-sid='04'] #memory::after,
+.scene-host[data-sid='04'] #skip::after {
+  content: '';
+  position: absolute;
+  inset: -6px -8px;
+}
+.scene-host[data-sid='04'] #memory:hover,
+.scene-host[data-sid='04'] #memory:active,
+.scene-host[data-sid='04'] #skip:hover,
+.scene-host[data-sid='04'] #skip:active {
+  background: rgba(36, 79, 255, 0.11);
+  border-color: var(--blue);
+}
+.scene-host[data-sid='04'] #memory:hover span,
+.scene-host[data-sid='04'] #skip:hover span {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.scene-host[data-sid='04'] svg {
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+}
+.scene-host[data-sid='04'] #memory svg {
+  width: 16px;
+  height: 16px;
+}
+.scene-host[data-sid='04'] #reading {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

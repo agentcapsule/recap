@@ -4,7 +4,7 @@ import './styles/shell.css';
 import { Director } from './core/Director';
 import { loadReport, resolveSceneIds } from './data/adapter';
 import type { RecapReportV3 } from './data/schema';
-import { COMPILED_SCENES } from './scenes/compiled';
+import { SCENES } from './scenes';
 
 let activeDirector: Director | null = null;
 
@@ -14,7 +14,7 @@ function mountApp(report: RecapReportV3, skipped: Set<string>): void {
   activeDirector = new Director({
     report,
     sceneIds,
-    scenes: COMPILED_SCENES,
+    scenes: SCENES,
     onSwitchPersona: () => {
       const next = report.id === 'azhou' ? 'xiaoman' : 'azhou';
       const url = new URL(window.location.href);

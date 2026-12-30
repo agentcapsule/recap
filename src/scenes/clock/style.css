@@ -1,0 +1,358 @@
+.scene-host[data-sid='03'] {
+  --paper: #fafaf6;
+  --ink: #181a20;
+  --dot: #101114;
+  --blue: #244fff;
+  --muted: #626775;
+  --subtle: #515563;
+}
+.scene-host[data-sid='03'] * {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+.scene-host[data-sid='03'] ::selection {
+  background: var(--blue);
+  color: var(--paper);
+}
+.scene-host[data-sid='03'] {
+  margin: 0;
+  overflow: hidden;
+  background: #e3e5e6;
+  color: var(--ink);
+  font:
+    400 16px/1.82 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (max-aspect-ratio: 2/3) {
+  .scene-host[data-sid='03'] {
+    background: var(--paper);
+  }
+}
+.scene-host[data-sid='03'] main {
+  position: relative;
+  margin: auto;
+  background: var(--paper);
+  overflow: hidden;
+}
+.scene-host[data-sid='03'] #sheet {
+  position: absolute;
+  transform-origin: 0 0;
+  width: 390px;
+}
+.scene-host[data-sid='03'] canvas {
+  display: block;
+  position: absolute;
+  width: 390px;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.scene-host[data-sid='03'] button {
+  background: none;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+  position: relative;
+  transition:
+    color 150ms ease-out,
+    scale 120ms ease-out;
+}
+.scene-host[data-sid='03'] [hidden],
+.scene-host[data-sid='03'] #mem-night[hidden],
+.scene-host[data-sid='03'] #mem-busiest[hidden],
+.scene-host[data-sid='03'] #peak-btn[hidden] {
+  display: none !important;
+}
+.scene-host[data-sid='03'] button:focus-visible {
+  outline: 2px dotted var(--blue);
+  outline-offset: -2px;
+}
+.scene-host[data-sid='03'] svg[data-icon] {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  pointer-events: none;
+}
+.scene-host[data-sid='03'] .num {
+  font-family: 'Archivo Expanded', ui-sans-serif, sans-serif;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.scene-host[data-sid='03'] header {
+  position: absolute;
+  left: 28px;
+  right: 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.scene-host[data-sid='03'] h1 {
+  margin: 0;
+  font:
+    600 26px/1.28 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+.scene-host[data-sid='03'] #replay {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  margin-top: -6px;
+  flex: none;
+}
+.scene-host[data-sid='03'] #replay:hover,
+.scene-host[data-sid='03'] #replay:active {
+  color: var(--blue);
+}
+.scene-host[data-sid='03'] #chart {
+  position: absolute;
+  left: 0;
+  width: 390px;
+  cursor: pointer;
+  touch-action: none;
+}
+.scene-host[data-sid='03'] #chart:focus-visible {
+  outline: 2px dotted var(--blue);
+  outline-offset: -12px;
+}
+.scene-host[data-sid='03'] #axis {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scene-host[data-sid='03'] .axis-btn {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: 'Archivo Expanded', ui-sans-serif, sans-serif;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  opacity: 0.88;
+  padding: 6px;
+  min-width: 30px;
+  min-height: 28px;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  cursor: pointer;
+  transition:
+    color 140ms ease-out,
+    opacity 140ms ease-out;
+}
+.scene-host[data-sid='03'] .axis-btn:hover {
+  color: var(--blue);
+  opacity: 1;
+}
+.scene-host[data-sid='03'] .axis-btn.active {
+  color: var(--blue);
+  opacity: 1;
+}
+.scene-host[data-sid='03'] #clock-hint {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 2;
+  font:
+    400 12.5px/1 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--blue);
+  opacity: 0;
+  transition: color 220ms ease-out;
+}
+.scene-host[data-sid='03'] #clock-hint svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.scene-host[data-sid='03'] #clock-hint.settled {
+  color: #555b68;
+}
+.scene-host[data-sid='03'] #readout {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 2;
+  pointer-events: none;
+}
+.scene-host[data-sid='03'] #amount {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--blue);
+  white-space: nowrap;
+  line-height: 1;
+}
+.scene-host[data-sid='03'] #n {
+  font-weight: 600;
+  font-size: 38px;
+  letter-spacing: -0.025em;
+}
+.scene-host[data-sid='03'] #unit {
+  font:
+    400 15px/1 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--blue);
+}
+.scene-host[data-sid='03'] #readout-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  text-align: right;
+  pointer-events: auto;
+}
+.scene-host[data-sid='03'] #range-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  pointer-events: auto;
+}
+.scene-host[data-sid='03'] #range {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-weight: 500;
+  font-size: 14.5px;
+  color: var(--ink);
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+.scene-host[data-sid='03'] #range i {
+  width: 9px;
+  height: 1.5px;
+  opacity: 0.72;
+  background: currentColor;
+  display: inline-block;
+}
+.scene-host[data-sid='03'] #peak-label {
+  font:
+    400 12px/1 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.02em;
+  color: #4b5060;
+  opacity: 0.92;
+  white-space: nowrap;
+}
+.scene-host[data-sid='03'] #peak-btn {
+  font:
+    400 12px/1 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--blue);
+  padding: 4px 8px;
+  border: 1px solid rgba(36, 79, 255, 0.38);
+  background: rgba(36, 79, 255, 0.055);
+  pointer-events: auto;
+  white-space: nowrap;
+  transition:
+    background 140ms ease-out,
+    border-color 140ms ease-out,
+    scale 120ms ease-out;
+}
+.scene-host[data-sid='03'] #peak-btn:hover {
+  border-color: var(--blue);
+  background: rgba(36, 79, 255, 0.12);
+}
+.scene-host[data-sid='03'] #peak-btn:active {
+  scale: 0.96;
+}
+.scene-host[data-sid='03'] #memory-box {
+  position: absolute;
+  left: 29px;
+  right: 27px;
+  margin: 0;
+  font:
+    400 16px/1.82 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.045em;
+  color: var(--ink);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.scene-host[data-sid='03'] #memory-box .line {
+  display: block;
+  white-space: nowrap;
+}
+.scene-host[data-sid='03'] #memory-box .em {
+  color: var(--blue);
+}
+.scene-host[data-sid='03'] #memory-box .em-num {
+  font-family: 'Archivo Expanded', ui-sans-serif, sans-serif;
+  font-weight: 500;
+  font-size: 0.92em;
+  letter-spacing: -0.01em;
+  color: var(--blue);
+  padding: 0 2px;
+}
+.scene-host[data-sid='03'] #memory-box .b-head {
+  display: block;
+  color: var(--blue);
+  margin-bottom: 2px;
+  font-weight: 600;
+  font-size: 0.94em;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+}
+.scene-host[data-sid='03'] #live {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-host[data-sid='03'] *,
+  .scene-host[data-sid='03'] *::before,
+  .scene-host[data-sid='03'] *::after {
+    transition: none !important;
+  }
+}
+
+.scene-host[data-sid='03'] .busiest-footnote {
+  display: block;
+  margin-top: 8px;
+  font:
+    400 12px/1.45 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.scene-host[data-sid='03'] .busiest-footnote b {
+  font-weight: 400;
+  color: var(--blue);
+}

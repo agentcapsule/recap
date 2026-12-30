@@ -1,0 +1,126 @@
+<main aria-label="08 · 我眼里的你">
+  <div id="sheet">
+    <canvas id="paper" aria-hidden="true"></canvas>
+
+    <h1 id="heading">我眼里的你</h1>
+    <button id="replay" aria-label="重播入场动画">
+      <svg
+        data-icon="refresh"
+        aria-hidden="true"
+        focusable="false"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+        <path d="M21 3v5h-5" />
+      </svg>
+    </button>
+
+    <div id="browser-wrap">
+      <div id="browser" role="region" aria-label="2026 年度档案浏览器">
+        <!-- Title Strip -->
+        <div class="win-title">
+          <span class="win-title-name">CAPSULE BROWSER v2.6</span>
+          <span id="title-stripe" aria-hidden="true">=-~:=~-:=~</span>
+        </div>
+
+        <!-- Navigation Toolbar + Dynamic Address Bar + ASCII Bird Throbber -->
+        <div class="win-toolbar">
+          <button id="btn-prev" class="px-btn" aria-label="上一条词条">‹</button>
+          <button id="btn-next" class="px-btn" aria-label="下一条词条">›</button>
+          <button id="btn-refresh" class="px-btn" aria-label="刷新当前取证">↻</button>
+          <div class="addr-bar" aria-label="当前档案地址">
+            <svg class="addr-favicon" viewBox="0 0 960 860" aria-hidden="true">
+              <g transform="translate(480 430) rotate(-41)">
+                <path
+                  d="M-240 -229 A230 209 0 0 0 -240 189 H-48 C157 189 157 12 58 12 H-78 A32 32 0 0 1 -78 -52 H74 C240 -52 240 -229 42 -229Z"
+                  fill="none"
+                  stroke="#181a20"
+                  stroke-width="58"
+                />
+                <g transform="rotate(180)">
+                  <path
+                    d="M-240 -229 A230 209 0 0 0 -240 189 H-48 C157 189 157 12 58 12 H-78 A32 32 0 0 1 -78 -52 H74 C240 -52 240 -229 42 -229Z"
+                    fill="none"
+                    stroke="#244fff"
+                    stroke-width="58"
+                  />
+                </g>
+              </g>
+            </svg>
+            <span id="addr-url">capsule://2026/xiaoman#敏锐</span>
+          </div>
+          <div id="throbber" aria-hidden="true"></div>
+        </div>
+
+        <!-- Document Viewport -->
+        <div id="viewport">
+          <div class="corner-row">
+            <span id="tick-tl" class="tick">┌~</span>
+            <span id="meta-days" class="meta">2026 · 126 天</span>
+            <span id="tick-tr" class="tick">~┐</span>
+          </div>
+
+          <div class="hero-block">
+            <div id="hero-line1">给日常留声的</div>
+            <div id="hero-line2">收藏家</div>
+            <p id="hero-sub">把城里的雨和鸟声装订成册的人</p>
+          </div>
+
+          <nav id="nav-tags" aria-label="年度词条与性格猜测"></nav>
+
+          <div id="divider-slot" aria-hidden="true"></div>
+
+          <section id="evidence-pane" aria-label="真实对话取证">
+            <div class="sec-head">
+              <span id="sec-label">SECTION · 01 敏锐</span>
+              <span id="sec-status">1/4 · 200 OK</span>
+            </div>
+            <p id="evidence-text"></p>
+          </section>
+
+          <div class="corner-row" style="margin-top: 8px">
+            <span id="tick-bl" class="tick">└~</span>
+            <span id="tick-br" class="tick">~┘</span>
+          </div>
+        </div>
+
+        <!-- Clean Browser Status Bar (no 12-month dot fingerprint) -->
+        <div class="win-status">
+          <div class="status-left">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="status-text">Done · 2026.01.08 — 12.23</span>
+          </div>
+          <span class="status-right">AGENT CAPSULE</span>
+          <svg
+            class="resize-grip"
+            viewBox="0 0 12 12"
+            stroke="currentColor"
+            stroke-width="1"
+            aria-hidden="true"
+          >
+            <line x1="11" y1="3" x2="3" y2="11" />
+            <line x1="11" y1="7" x2="7" y2="11" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Action Bar -->
+    <div id="actions">
+      <button id="export-btn" class="action-btn">
+        <span>保存分享卡片</span><span class="arr" aria-hidden="true">↓</span>
+      </button>
+    </div>
+
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <section id="reading" aria-hidden="true"></section>
+    <div id="live" aria-live="polite"></div>
+  </div>
+</main>

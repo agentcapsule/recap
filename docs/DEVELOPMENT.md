@@ -58,6 +58,16 @@ pnpm demo local/2026/report.json
 pnpm encode examples/sample.json
 ```
 
+## 场景开发与回归
+
+[场景注册表](../src/scenes/index.ts) 将数字屏号映射到同名业务目录。以第 09 屏为例，直接编辑 [模板](../src/scenes/letter/template.html)、[样式](../src/scenes/letter/style.css) 和 [场景逻辑](../src/scenes/letter/index.ts)。模板只包含场景内部的 HTML，样式选择器保留对应的 `.scene-host[data-sid='09']` 前缀，避免转场时两屏样式互相影响。Vite 通过 `?raw` 导入模板和样式，再由 [SceneRunner](../src/core/SceneRunner.ts) 挂载，无需生成场景代码。
+
+浏览器测试需要本机安装 Chrome，读取的是构建后的 `dist/index.html`。在同一台机器、同一 Chrome 版本下进行视觉对比：
+
+1. 修改前运行 `pnpm build` 和 `pnpm test:visual --update`，记录十屏在 320×568、390×844 和 1320×900 下的静态截图。
+2. 修改后重新运行 `pnpm build` 和 `pnpm test:visual`，逐张比较。基线与当前截图分别保存在 `test-results/visual/baseline` 和 `test-results/visual/actual`，不提交到 Git。
+3. 运行 `pnpm test:browser`，验证交互、动态转场、回访和图片导出。静态截图使用固定时钟，不能替代此项测试。
+
 ## 数据协议（Capsule v3）
 
 以 [examples/sample.json](../examples/sample.json) 为起点，语言为简体中文。`pnpm build` 从 [src/model.ts](../src/model.ts) 生成 [schema/capsule-v3.schema.json](../schema/capsule-v3.schema.json)，同时同步 [Skill 内置 Schema](../skills/capsule-recap/references/capsule-v3.schema.json)。

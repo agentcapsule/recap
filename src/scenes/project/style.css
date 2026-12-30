@@ -1,0 +1,477 @@
+.scene-host[data-sid='06'] {
+  --paper: #fafaf6;
+  --ink: #181a20;
+  --dot: #101114;
+  --blue: #244fff;
+  --muted: #626775;
+  --quiet: #7a7f8c;
+}
+.scene-host[data-sid='06'] * {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+.scene-host[data-sid='06'],
+.scene-host[data-sid='06'] {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+.scene-host[data-sid='06'] {
+  overflow: hidden;
+  background: #e3e5e6;
+  color: var(--ink);
+  font:
+    400 16px/1.85 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (max-aspect-ratio: 2/3) {
+  .scene-host[data-sid='06'] {
+    background: var(--paper);
+  }
+}
+.scene-host[data-sid='06'] main {
+  position: relative;
+  margin: auto;
+  background: var(--paper);
+  overflow: hidden;
+}
+.scene-host[data-sid='06'] #sheet {
+  position: absolute;
+  width: 390px;
+  transform-origin: 0 0;
+}
+.scene-host[data-sid='06'] canvas {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 390px;
+  pointer-events: none;
+}
+.scene-host[data-sid='06'] button {
+  background: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+}
+.scene-host[data-sid='06'] button[hidden] {
+  display: none;
+}
+.scene-host[data-sid='06'] button:focus-visible {
+  outline: 2px dotted var(--blue);
+  outline-offset: 2px;
+}
+.scene-host[data-sid='06'] .num {
+  font-family: 'Archivo Expanded', ui-sans-serif, sans-serif;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.scene-host[data-sid='06'] svg[data-icon] {
+  display: block;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+  flex: none;
+}
+.scene-host[data-sid='06'] header {
+  position: absolute;
+  left: 28px;
+  right: 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  z-index: 8;
+}
+.scene-host[data-sid='06'] h1 {
+  margin: 0;
+  font:
+    600 26px/1.28 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.scene-host[data-sid='06'] #replay {
+  width: 46px;
+  height: 46px;
+  margin-top: -6px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  flex: none;
+}
+.scene-host[data-sid='06'] #replay:hover,
+.scene-host[data-sid='06'] #replay:active {
+  color: var(--blue);
+}
+.scene-host[data-sid='06'] #project-bar {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 7;
+}
+.scene-host[data-sid='06'] #project-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.scene-host[data-sid='06'] #project-name {
+  margin: 0;
+  font:
+    600 17.5px/1.24 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.scene-host[data-sid='06'] #project-meta {
+  font:
+    400 12px/1.2 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.015em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.scene-host[data-sid='06'] #project-meta .num {
+  font-size: 13px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-right: 1px;
+}
+.scene-host[data-sid='06'] #counter {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  white-space: nowrap;
+  flex: none;
+  line-height: 1;
+}
+.scene-host[data-sid='06'] #count-num {
+  font-weight: 600;
+  font-size: 36px;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  transition: color 0.2s ease;
+}
+.scene-host[data-sid='06'] #count-num.is-final {
+  color: var(--blue);
+}
+.scene-host[data-sid='06'] #count-denom {
+  font-size: 15px;
+  color: var(--quiet);
+  letter-spacing: -0.02em;
+  margin-left: 1px;
+}
+.scene-host[data-sid='06'] #count-unit {
+  font:
+    400 12.5px/1 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  color: var(--muted);
+  margin-left: 2px;
+}
+.scene-host[data-sid='06'] #frame-hit {
+  position: absolute;
+  z-index: 5;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  display: block;
+  touch-action: pan-y;
+  outline: none;
+}
+.scene-host[data-sid='06'] #frame-hit:focus-visible {
+  outline: 2px dotted var(--blue);
+  outline-offset: 4px;
+}
+.scene-host[data-sid='06'] #progress-wrap {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  z-index: 7;
+}
+.scene-host[data-sid='06'] #progress-bar {
+  display: flex;
+  gap: 5px;
+  height: 6px;
+  width: 100%;
+}
+.scene-host[data-sid='06'] .seg {
+  position: relative;
+  height: 6px;
+  background: rgba(24, 26, 32, 0.09);
+  overflow: hidden;
+  border-radius: 1px;
+}
+.scene-host[data-sid='06'] .seg-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  background: var(--blue);
+  will-change: width;
+}
+.scene-host[data-sid='06'] #progress-steps {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+}
+.scene-host[data-sid='06'] .step-btn {
+  flex: 1 1 0;
+  min-height: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  color: var(--quiet);
+  transition: color 0.18s ease;
+}
+.scene-host[data-sid='06'] .step-btn:first-child {
+  align-items: flex-start;
+  text-align: left;
+}
+.scene-host[data-sid='06'] .step-btn:last-child {
+  align-items: flex-end;
+  text-align: right;
+}
+.scene-host[data-sid='06'] .step-btn[data-state='future'] {
+  color: #9aa0ad;
+}
+.scene-host[data-sid='06'] .step-btn[data-state='done'] {
+  color: var(--muted);
+}
+.scene-host[data-sid='06'] .step-btn[data-state='done'] .step-code {
+  color: rgba(36, 79, 255, 0.72);
+}
+.scene-host[data-sid='06'] .step-btn[data-state='active'] {
+  color: var(--ink);
+}
+.scene-host[data-sid='06'] .step-btn[data-state='active'] .step-code,
+.scene-host[data-sid='06'] .step-btn[data-state='active'] .step-cnt {
+  color: var(--blue);
+}
+.scene-host[data-sid='06'] .step-btn[data-state='active'] .step-lbl {
+  font-weight: 600;
+}
+.scene-host[data-sid='06'] .step-btn:hover {
+  color: var(--ink);
+}
+.scene-host[data-sid='06'] .step-top {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 13.5px;
+  line-height: 1.15;
+}
+.scene-host[data-sid='06'] .step-code {
+  font-family: 'Archivo Expanded', ui-sans-serif, sans-serif;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: -0.01em;
+  color: inherit;
+}
+.scene-host[data-sid='06'] .step-lbl {
+  font:
+    400 12.5px/1.15 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.015em;
+  color: inherit;
+  white-space: nowrap;
+}
+.scene-host[data-sid='06'] .step-cnt {
+  font-family: 'Archivo Expanded', ui-sans-serif, sans-serif;
+  font-weight: 500;
+  font-size: 10.5px;
+  letter-spacing: -0.01em;
+  opacity: 0.88;
+  white-space: nowrap;
+}
+.scene-host[data-sid='06'] #story-zone {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  z-index: 7;
+}
+.scene-host[data-sid='06'] #stage-body {
+  margin: 0;
+  font:
+    400 14.2px/1.84 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.005em;
+  line-break: strict;
+  color: var(--ink);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.scene-host[data-sid='06'] #stage-body .ch {
+  display: inline-block;
+}
+.scene-host[data-sid='06'] #stage-body .em {
+  color: var(--blue);
+}
+.scene-host[data-sid='06'] #summary-note {
+  margin: 8px 0 0;
+  font:
+    400 12.2px/1.64 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.01em;
+  line-break: strict;
+  color: var(--muted);
+  white-space: pre-line;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.scene-host[data-sid='06'] #summary-note .ch {
+  display: inline-block;
+}
+.scene-host[data-sid='06'] #summary-note .em {
+  color: var(--blue);
+}
+.scene-host[data-sid='06'] #intro-stage {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.scene-host[data-sid='06'] #intro-hit {
+  width: 100%;
+  padding: 24px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--ink);
+}
+.scene-host[data-sid='06'] #intro-hit:focus-visible {
+  outline: 2px dotted var(--blue);
+  outline-offset: 6px;
+}
+.scene-host[data-sid='06'] #intro-meta {
+  font:
+    400 12px/1.35 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.scene-host[data-sid='06'] #intro-meta .num {
+  font-size: 13px;
+  color: var(--blue);
+  letter-spacing: -0.02em;
+  margin: 0 1px;
+}
+.scene-host[data-sid='06'] #intro-copy {
+  margin: 0;
+  font:
+    400 15.5px/1.84 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.005em;
+  line-break: strict;
+  color: var(--ink);
+  text-align: center;
+}
+.scene-host[data-sid='06'] #intro-copy .ch {
+  display: inline-block;
+}
+.scene-host[data-sid='06'] #intro-copy .em {
+  color: var(--blue);
+}
+.scene-host[data-sid='06'] #action-bar {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.scene-host[data-sid='06'] #step-cta {
+  position: relative;
+  height: 38px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  border: 1px solid rgba(36, 79, 255, 0.46);
+  background: rgba(36, 79, 255, 0.055);
+  color: var(--blue);
+  font:
+    400 13.5px/1 'Glow Sans SC Extended',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.02em;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+.scene-host[data-sid='06'] #step-cta::after {
+  content: '';
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  top: -8px;
+  bottom: -8px;
+}
+.scene-host[data-sid='06'] #step-cta:hover,
+.scene-host[data-sid='06'] #step-cta:active {
+  background: rgba(36, 79, 255, 0.11);
+  border-color: var(--blue);
+}
+.scene-host[data-sid='06'] #step-cta .cta-arr {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 13.5px;
+  line-height: 1;
+}
+.scene-host[data-sid='06'] #reading {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-host[data-sid='06'] *,
+  .scene-host[data-sid='06'] *::before,
+  .scene-host[data-sid='06'] *::after {
+    transition: none !important;
+  }
+}

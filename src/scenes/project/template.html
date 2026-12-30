@@ -1,0 +1,56 @@
+<main aria-label="06 · 今年最在意的项目（一页稿纸的诞生）">
+  <div id="sheet">
+    <canvas id="paper" aria-hidden="true"></canvas>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <header>
+      <h1 id="page-title">今年，最上心的作品</h1>
+      <button type="button" id="replay" aria-label="重播飞鸟动画">
+        <svg
+          data-icon="refresh"
+          aria-hidden="true"
+          focusable="false"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+          <path d="M21 3v5h-5" />
+        </svg>
+      </button>
+    </header>
+    <section id="intro-stage" aria-label="开场引导">
+      <button type="button" id="intro-hit" aria-label="开始重走一遍">
+        <div id="intro-meta"></div>
+        <p id="intro-copy"></p>
+      </button>
+    </section>
+    <div id="project-bar">
+      <div id="project-info">
+        <h2 id="project-name"></h2>
+        <div id="project-meta"></div>
+      </div>
+      <div id="counter" aria-label="累计对话进度">
+        <span id="count-num" class="num">01</span><span id="count-denom" class="num">/26</span
+        ><span id="count-unit">场</span>
+      </div>
+    </div>
+    <button type="button" id="frame-hit" aria-label="稿纸，点按进入下一步"></button>
+    <section id="progress-wrap" aria-label="重走进度">
+      <div id="progress-bar" aria-hidden="true"></div>
+      <div id="progress-steps" role="tablist" aria-label="阶段进度"></div>
+    </section>
+    <section id="story-zone" aria-label="阶段记录与总结">
+      <p id="stage-body"></p>
+      <p id="summary-note" hidden></p>
+    </section>
+    <div id="action-bar">
+      <button type="button" id="step-cta"></button>
+    </div>
+    <section id="reading" aria-live="polite"></section>
+  </div>
+</main>

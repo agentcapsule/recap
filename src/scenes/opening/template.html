@@ -1,0 +1,50 @@
+<main aria-label="01 · 2026 年度胶囊">
+  <div id="sheet">
+    <canvas id="bg" aria-hidden="true"></canvas>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <section id="reading" aria-live="polite"></section>
+    <button id="capsule-hit" aria-label="打开 2026 年度胶囊"></button>
+    <button id="open-btn" hidden>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m18 9-6-6-6 6" />
+        <path d="M12 3v14" />
+        <path d="M5 21h14" />
+      </svg>
+      <span>打开胶囊</span>
+    </button>
+    <div id="open-hint" hidden>里面好像有东西在动</div>
+    <button id="skip-btn" hidden>跳过收纳 ›</button>
+    <div id="opened-actions" hidden>
+      <button id="enter-btn">
+        <span id="enter-label">进入 2026 · 126 天</span><span class="arrow" aria-hidden="true">›</span>
+      </button>
+      <button id="reseal-btn">合上胶囊</button>
+    </div>
+    <button id="replay" aria-label="重播开场胶囊">
+      <svg
+        data-icon="refresh"
+        aria-hidden="true"
+        focusable="false"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+        <path d="M21 3v5h-5" />
+      </svg>
+    </button>
+  </div>
+</main>
