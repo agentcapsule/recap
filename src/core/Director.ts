@@ -37,17 +37,7 @@ export class Director {
   private birdCanvas: HTMLCanvasElement;
   private fxCtx: CanvasRenderingContext2D;
   private birdCtx: CanvasRenderingContext2D;
-  private dockEl: HTMLElement;
-  private drawerBtn: HTMLButtonElement;
-  private folioCurEl: HTMLElement;
-  private folioTotalEl: HTMLElement;
-  private dotsEl: HTMLElement;
-  private autoplayBtn: HTMLButtonElement;
-  private autoplayLabel: HTMLElement;
-  private iconPlay: Element;
-  private iconPause: Element;
-  private prevBtn: HTMLButtonElement;
-  private nextBtn: HTMLButtonElement;
+  private swipeCueBtn: HTMLButtonElement;
   private drawerEl: HTMLElement;
   private drawerTitleEl: HTMLElement;
   private chapterListEl: HTMLElement;
@@ -72,17 +62,18 @@ export class Director {
   private exitTransition: ExitTransition | null = null;
   private visited = new Set<number>([0]);
   private currentSurface: SurfaceMode = 'dark';
+  private currentScenePhase = '';
   private drawerOpen = false;
   private autoplayOn = false;
   private autoplayTimers: number[] = [];
   private toastTimer = 0;
   private wheelCooldown = 0;
   private swipeStart: { x: number; y: number; blocked: boolean } | null = null;
+  private suppressClickUntil = 0;
   private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private globalWingClock = 0;
   private transitionCount = 0;
 
-  private dotBtns: HTMLButtonElement[] = [];
   private chapterBtns: HTMLButtonElement[] = [];
   private raf = 0;
   private lastNow = 0;
@@ -108,17 +99,7 @@ export class Director {
     this.birdCanvas = get('#bird-layer');
     this.fxCtx = this.fxCanvas.getContext('2d')!;
     this.birdCtx = this.birdCanvas.getContext('2d')!;
-    this.dockEl = get('#folio-dock');
-    this.drawerBtn = get('#drawer-btn');
-    this.folioCurEl = get('#folio-cur');
-    this.folioTotalEl = get('#folio-total');
-    this.dotsEl = get('#dots');
-    this.autoplayBtn = get('#autoplay-btn');
-    this.autoplayLabel = get('#autoplay-label');
-    this.iconPlay = get('#icon-play');
-    this.iconPause = get('#icon-pause');
-    this.prevBtn = get('#prev-btn');
-    this.nextBtn = get('#next-btn');
+    this.swipeCueBtn = get('#swipe-cue');
     this.drawerEl = get('#chapter-drawer');
     this.drawerTitleEl = get('#drawer-title');
     this.chapterListEl = get('#chapter-list');
@@ -153,29 +134,14 @@ export class Director {
   }
 
   private bindHostEvents(): void {
-    this.drawerBtn.addEventListener('click', () => this.toggleDrawer());
+    this.swipeCueBtn.addEventListener('click', () => {
+      this.stopAutoplay();
+      this.goToIdx(this.currentIdx + 1);
+    });
     document.getElementById('drawer-backdrop')?.addEventListener('click', () => this.closeDrawer());
     document.getElementById('drawer-close')?.addEventListener('click', () => this.closeDrawer());
     document.getElementById('share-backdrop')?.addEventListener('click', () => this.closeShareModal());
     document.getElementById('share-close')?.addEventListener('click', () => this.closeShareModal());
-
-    this.prevBtn.addEventListener('click', () => {
-      this.stopAutoplay();
-      this.goToIdx(this.currentIdx - 1);
-    });
-    this.nextBtn.addEventListener('click', () => {
-      this.stopAutoplay();
-      this.goToIdx(this.currentIdx + 1);
-    });
-    this.autoplayBtn.addEventListener('click', () => {
-      if (this.autoplayOn) this.stopAutoplay();
-      else if (this.currentIdx === this.sceneIds.length - 1) {
-        this.goToIdx(0, { keepAutoplay: true });
-        this.startAutoplay();
-      } else {
-        this.startAutoplay();
-      }
-    });
 
     const personaBtn = document.getElementById('btn-toggle-persona');
     if (personaBtn) {
@@ -230,8 +196,8 @@ export class Director {
       }
     });
 
-    // Vertical touch swipe navigation (ignoring interactive drag/input areas inside scenes)
-    const SWIPE_BLOCK_SEL = '#capsule-hit, #chart, #frame-hit, #composer, #bubble-hit, button, input, textarea, select, a';
+    // Vertical touch swipe navigation (only block true drag/input controls so users can swipe up freely)
+    const SWIPE_BLOCK_SEL = '#capsule-hit, #chart, #composer, input, textarea, select';
     this.stackEl.addEventListener('pointerdown', e => {
       if (!e.isPrimary) return;
       const target = e.target as HTMLElement | null;
@@ -248,10 +214,17 @@ export class Director {
       const dx = e.clientX - this.swipeStart.x;
       const dy = e.clientY - this.swipeStart.y;
       this.swipeStart = null;
-      if (Math.abs(dy) > 56 && Math.abs(dy) > 1.45 * Math.abs(dx)) {
+      if (Math.abs(dy) > 48 && Math.abs(dy) > 1.35 * Math.abs(dx)) {
+        this.suppressClickUntil = performance.now() + 260;
         this.goToIdx(this.currentIdx + (dy < 0 ? 1 : -1));
       }
     }, { passive: true });
+    this.stackEl.addEventListener('click', e => {
+      if (performance.now() < this.suppressClickUntil) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    }, { capture: true });
 
     // Wheel navigation
     this.stageEl.addEventListener('wheel', e => {
@@ -307,37 +280,31 @@ export class Director {
 
     window.addEventListener('resize', () => this.handleResize());
     window.addEventListener('orientationchange', () => setTimeout(() => this.handleResize(), 120));
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        try { window.scrollTo(0, 0); } catch { /* ignore */ }
+        this.handleResize();
+      }, 80);
+    });
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', () => this.handleResize());
+      window.visualViewport.addEventListener('scroll', () => {
+        try { window.scrollTo(0, 0); } catch { /* ignore */ }
+      });
     }
     const mm = matchMedia('(prefers-reduced-motion: reduce)');
     mm.addEventListener?.('change', e => { this.reducedMotion = e.matches; });
   }
 
   private rebuildNav(): void {
-    this.dotsEl.innerHTML = '';
     this.chapterListEl.innerHTML = '';
-    this.dotBtns = [];
     this.chapterBtns = [];
     const total = this.sceneIds.length;
     const totalStr = String(total).padStart(2, '0');
-    this.folioTotalEl.textContent = totalStr;
     this.drawerTitleEl.textContent = `CONTENTS · 01 — ${totalStr}`;
 
     this.sceneIds.forEach((id, idx) => {
       const label = getSceneLabel(id, this.report);
-      const dot = document.createElement('button');
-      dot.type = 'button';
-      dot.className = 'dot-btn';
-      dot.setAttribute('role', 'tab');
-      dot.setAttribute('aria-label', `${id} ${label}`);
-      dot.addEventListener('click', () => {
-        this.stopAutoplay();
-        this.goToIdx(idx);
-      });
-      this.dotsEl.appendChild(dot);
-      this.dotBtns.push(dot);
-
       const li = document.createElement('li');
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -364,36 +331,35 @@ export class Director {
     }
   }
 
+  private syncSwipeCue(): void {
+    const id = this.sceneIds[this.currentIdx] ?? '01';
+    const isLast = this.currentIdx >= this.sceneIds.length - 1;
+    const hideOnOpening = id === '01' && this.currentScenePhase !== 'opened';
+    const shouldHide = this.exitTransition !== null || this.drawerOpen || !this.shareModalEl.hidden || isLast || hideOnOpening;
+    this.swipeCueBtn.hidden = shouldHide;
+  }
+
   private syncDock(): void {
     const id = this.sceneIds[this.currentIdx] ?? '01';
-    this.folioCurEl.textContent = String(this.currentIdx + 1).padStart(2, '0');
-    this.prevBtn.disabled = this.currentIdx === 0;
-    this.nextBtn.disabled = this.currentIdx === this.sceneIds.length - 1;
-    this.dotBtns.forEach((b, i) => {
-      b.classList.toggle('active', i === this.currentIdx);
-      b.classList.toggle('visited', this.visited.has(i));
-      b.setAttribute('aria-selected', String(i === this.currentIdx));
-    });
     this.chapterBtns.forEach((b, i) => {
       b.classList.toggle('is-current', i === this.currentIdx);
       if (i === this.currentIdx) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
-    this.autoplayBtn.classList.toggle('is-playing', this.autoplayOn);
-    this.autoplayLabel.textContent = this.autoplayOn ? '暂停' : '连播';
-    this.autoplayBtn.setAttribute('aria-label', this.autoplayOn ? '暂停自动连播' : '开启自动连播');
-    this.iconPlay.toggleAttribute('hidden', this.autoplayOn);
-    this.iconPause.toggleAttribute('hidden', !this.autoplayOn);
     this.stageEl.dataset.scene = id;
+    this.syncSwipeCue();
   }
 
   private handleResize(): void {
-    const m = computeMetrics(this.stageEl, this.stackEl, this.dockEl, this.fxCanvas, this.birdCanvas);
+    const m = computeMetrics(this.stageEl, this.stackEl, this.fxCanvas, this.birdCanvas);
     if (!m) return;
     this.metrics = m;
     this.bird.setLogicalH(m.logicalH);
-    // Apply top safe-area inset on portrait phones so notches/Dynamic Island never overlap headers
-    this.sceneLayer.style.paddingTop = m.isPortrait ? `${m.safeTopPx}px` : '0px';
+    // Balanced top/bottom buffers (especially bottom space for the floating swipe-up cue)
+    const topBuf = m.isPortrait ? Math.max(m.safeTopPx, 10) : 6;
+    const bottomBuf = m.isPortrait ? Math.max(m.safeBottomPx, 8) + 34 : 32;
+    this.sceneLayer.style.paddingTop = `${topBuf}px`;
+    this.sceneLayer.style.paddingBottom = `${bottomBuf}px`;
   }
 
   private mountSceneAt(idx: number): void {
@@ -403,8 +369,10 @@ export class Director {
     const id = this.sceneIds[idx] ?? '01';
     const def = this.scenes[id];
     this.currentIdx = idx;
+    this.currentScenePhase = def.initialPhase || '';
     this.visited.add(idx);
     this.syncDock();
+    try { window.scrollTo(0, 0); } catch { /* ignore */ }
     try {
       const h = window.location.hash || '';
       if (!h.startsWith('#v2:') && !h.startsWith('#v3:')) {
@@ -422,6 +390,10 @@ export class Director {
       wingOffset: this.globalWingClock,
       onSurfaceChange: mode => {
         if (!this.exitTransition) this.setSurface(mode);
+      },
+      onPhaseChange: phase => {
+        this.currentScenePhase = phase;
+        this.syncSwipeCue();
       },
       onRequestNav: dir => {
         this.stopAutoplay();
@@ -447,6 +419,7 @@ export class Director {
     if (!opts.keepAutoplay) this.stopAutoplay();
     this.closeDrawer();
     this.clearAutoplayTimers();
+    try { window.scrollTo(0, 0); } catch { /* ignore */ }
 
     const m = this.metrics;
     const outgoing = this.activeRunner;
@@ -494,6 +467,7 @@ export class Director {
       duration: liveBird ? 0.48 : 0.42,
       keepAutoplay: !!opts.keepAutoplay,
     };
+    this.syncSwipeCue();
   }
 
   /**
@@ -623,12 +597,12 @@ export class Director {
   private openDrawer(): void {
     this.drawerOpen = true;
     this.drawerEl.hidden = false;
-    this.drawerBtn.setAttribute('aria-expanded', 'true');
+    this.syncSwipeCue();
   }
   private closeDrawer(): void {
     this.drawerOpen = false;
     this.drawerEl.hidden = true;
-    this.drawerBtn.setAttribute('aria-expanded', 'false');
+    this.syncSwipeCue();
   }
   private toggleDrawer(): void {
     if (this.drawerOpen) this.closeDrawer(); else this.openDrawer();
@@ -640,9 +614,11 @@ export class Director {
     this.shareDlEl.href = dataUrl;
     this.shareDlEl.download = filename;
     this.shareModalEl.hidden = false;
+    this.syncSwipeCue();
   }
   private closeShareModal(): void {
     this.shareModalEl.hidden = true;
+    this.syncSwipeCue();
   }
 
   private toast(msg: string): void {
@@ -755,6 +731,7 @@ export class Director {
         if (idx >= 0) this.goToIdx(idx, opts);
       },
       triggerSceneAction: () => this.activeRunner?.triggerAutoplayStep(),
+      startAutoplay: () => this.startAutoplay(),
       openDrawer: () => this.openDrawer(),
       closeDrawer: () => this.closeDrawer(),
     };

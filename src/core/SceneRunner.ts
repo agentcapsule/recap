@@ -38,6 +38,7 @@ export interface SceneRunnerHooks {
   stackEl: HTMLElement;
   wingOffset: number;
   onSurfaceChange: (mode: SurfaceMode) => void;
+  onPhaseChange?: (phase: string) => void;
   onRequestNav: (dir: 1 | -1) => void;
   onSavePng: (dataUrl: string, filename: string) => void;
   onUserInteract: () => void;
@@ -96,12 +97,14 @@ export class SceneRunner {
         if (this.disposed) return;
         const p = host.getAttribute('data-phase') || '';
         hooks.onSurfaceChange(p === 'sealed' ? 'dark' : 'paper');
+        hooks.onPhaseChange?.(p);
       };
       syncPhase();
       this.phaseObserver = new MutationObserver(syncPhase);
       this.phaseObserver.observe(host, { attributes: true, attributeFilter: ['data-phase'] });
     } else {
       hooks.onSurfaceChange('paper');
+      hooks.onPhaseChange?.('');
     }
 
     this.bootScript(def);

@@ -5,8 +5,8 @@ import type { CompiledSceneDef } from '../../core/SceneRunner';
 export const scene05Def: CompiledSceneDef = {
   id: "05",
   initialPhase: "",
-  css: ".scene-host[data-sid=\"05\"]{--paper:#fafaf6;--ink:#181a20;--dot:#101114;--blue:#244fff;--muted:#626775;--subtle:#515563}\n.scene-host[data-sid=\"05\"] *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.scene-host[data-sid=\"05\"] ::selection{background:var(--blue);color:var(--paper)}\n.scene-host[data-sid=\"05\"]{margin:0;overflow:hidden;background:#e3e5e6;color:var(--ink);font:400 18px/1.85 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}\n@media(max-aspect-ratio:2/3){.scene-host[data-sid=\"05\"]{background:var(--paper)}\n}\n.scene-host[data-sid=\"05\"] main{position:relative;margin:auto;background:var(--paper);overflow:hidden}\n.scene-host[data-sid=\"05\"] #sheet{position:absolute;transform-origin:0 0;width:390px}\n.scene-host[data-sid=\"05\"] canvas{display:block;position:absolute;width:390px;left:0;top:0;pointer-events:none}\n.scene-host[data-sid=\"05\"] button{background:none;padding:0;border:0;cursor:pointer;color:inherit;font:inherit;touch-action:manipulation;position:relative;transition:color 150ms ease-out,scale 120ms ease-out}\n.scene-host[data-sid=\"05\"] [hidden],.scene-host[data-sid=\"05\"] #toggle-axes[hidden],.scene-host[data-sid=\"05\"] #note[hidden],.scene-host[data-sid=\"05\"] #axes[hidden]{display:none!important}\n.scene-host[data-sid=\"05\"] button:focus-visible{outline:2px dotted var(--blue);outline-offset:-2px}\n.scene-host[data-sid=\"05\"] svg[data-icon]{display:block;width:24px;height:24px;flex:none;shape-rendering:crispEdges;pointer-events:none}\n.scene-host[data-sid=\"05\"] .num{font-family:Silkscreen,monospace;font-weight:400;line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}\n.scene-host[data-sid=\"05\"] header{position:absolute;left:28px;right:16px;display:flex;align-items:flex-start;justify-content:space-between}\n.scene-host[data-sid=\"05\"] h1{margin:0;font:700 28px/1.24 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;font-synthesis:none;letter-spacing:.025em;text-wrap:balance}\n.scene-host[data-sid=\"05\"] #replay{width:46px;height:46px;display:grid;place-items:center;margin-top:-6px;flex:none}\n.scene-host[data-sid=\"05\"] #replay:hover,.scene-host[data-sid=\"05\"] #replay:active{color:var(--blue)}\n.scene-host[data-sid=\"05\"] #deck{position:absolute;left:0;width:390px;top:0}\n.scene-host[data-sid=\"05\"] .track{position:absolute;left:0;width:390px;display:block;text-align:left;overflow:hidden;border:0;background:transparent;padding:0;cursor:pointer}\n.scene-host[data-sid=\"05\"] .track[aria-selected=\"true\"]{cursor:default}\n.scene-host[data-sid=\"05\"] .track:focus-visible{outline:2px dotted var(--blue);outline-offset:-3px}\n.scene-host[data-sid=\"05\"] .track-idx{position:absolute;left:28px;top:20px;display:flex;align-items:baseline;gap:3px;font-size:14px;color:var(--muted);pointer-events:none}\n.scene-host[data-sid=\"05\"] .track-idx b{font-weight:400;color:var(--muted);font-size:14px}\n.scene-host[data-sid=\"05\"] .track[aria-selected=\"true\"] .track-idx b{color:var(--blue);font-size:15px}\n.scene-host[data-sid=\"05\"] .track-idx .tot{font-size:12px;opacity:.75;display:none}\n.scene-host[data-sid=\"05\"] .track[aria-selected=\"true\"] .track-idx .tot{display:inline}\n.scene-host[data-sid=\"05\"] .track[aria-selected=\"false\"] .track-idx{top:50%;transform:translateY(-50%)}\n.scene-host[data-sid=\"05\"] .track-hint{position:absolute;right:20px;top:20px;font:400 12px/1 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.04em;color:var(--muted);pointer-events:none;display:none}\n.scene-host[data-sid=\"05\"] .track[aria-selected=\"true\"] .track-hint{display:block;opacity:.72}\n.scene-host[data-sid=\"05\"] .quote-box{position:absolute;left:28px;right:24px;pointer-events:none;user-select:text;-webkit-user-select:text;display:none}\n.scene-host[data-sid=\"05\"] .track[aria-selected=\"true\"] .quote-box{display:block}\n.scene-host[data-sid=\"05\"] .q-line{display:block;margin:0;font:700 31px/1.44 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;font-synthesis:none;letter-spacing:.025em;color:var(--ink);white-space:nowrap}\n.scene-host[data-sid=\"05\"] .q-line.stagger{padding-left:14px}\n.scene-host[data-sid=\"05\"] .ch{display:inline-block;opacity:1}\n.scene-host[data-sid=\"05\"] mark.hl{display:inline-block;background:transparent;color:var(--ink);padding:2px 7px 3px 8px;margin:0 4px;letter-spacing:.05em;line-height:1.18;vertical-align:baseline;box-shadow:none}\n.scene-host[data-sid=\"05\"] mark.hl.stamped{background:var(--blue);color:var(--paper);box-shadow:3px 3px 0 rgba(36,79,255,.2)}\n.scene-host[data-sid=\"05\"] #note{position:absolute;left:29px;right:27px;margin:0;font:400 18px/1.85 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.045em;color:var(--ink);user-select:text;-webkit-user-select:text}\n.scene-host[data-sid=\"05\"] #note .line{display:block;white-space:nowrap}\n.scene-host[data-sid=\"05\"] #note .em{color:var(--blue)}\n.scene-host[data-sid=\"05\"] #axes{position:absolute;left:28px;right:28px}\n.scene-host[data-sid=\"05\"] .axis-row{display:block}\n.scene-host[data-sid=\"05\"] .axis-row+.axis-row{margin-top:20px}\n.scene-host[data-sid=\"05\"] .axis-labels{display:flex;justify-content:space-between;align-items:baseline;font:400 14px/1.3 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.02em;margin-bottom:7px}\n.scene-host[data-sid=\"05\"] .axis-labels span{color:var(--muted)}\n.scene-host[data-sid=\"05\"] .axis-labels span.lean{color:var(--ink)}\n.scene-host[data-sid=\"05\"] .axis-svg{display:block;width:100%;height:22px;overflow:visible}\n.scene-host[data-sid=\"05\"] #toggle-axes{position:absolute;left:28px;height:40px;padding:0 11px 0 9px;display:flex;align-items:center;gap:7px;font:400 15px/1 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.035em;color:var(--blue);border:1px solid rgba(36,79,255,.42);background:rgba(36,79,255,.045);transition:background 140ms ease-out,border-color 140ms ease-out,scale 120ms ease-out}\n.scene-host[data-sid=\"05\"] #toggle-axes::before{content:\"\";position:absolute;inset:-4px}\n.scene-host[data-sid=\"05\"] #toggle-axes:hover{background:rgba(36,79,255,.10);border-color:var(--blue)}\n.scene-host[data-sid=\"05\"] #toggle-axes:active{scale:.97}\n.scene-host[data-sid=\"05\"] #toggle-axes svg{width:18px;height:18px}\n.scene-host[data-sid=\"05\"] #live{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}\n@media(prefers-reduced-motion:reduce){.scene-host[data-sid=\"05\"] *,.scene-host[data-sid=\"05\"] *::before,.scene-host[data-sid=\"05\"] *::after{transition:none!important}\n}\n",
-  html: "<main aria-label=\"05 · 听见你的口头禅\"><div id=\"sheet\">\n<canvas id=\"paper\" aria-hidden=\"true\"></canvas>\n<canvas id=\"sky\" aria-hidden=\"true\"></canvas>\n\n<header>\n  <h1>这三句话，<br>一听就知道是你</h1>\n  <button type=\"button\" id=\"replay\" aria-label=\"重播飞鸟转场\"><svg data-icon=\"refresh\" aria-hidden=\"true\" focusable=\"false\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M13 20H9V18H13V20ZM19 16H21V18H19V20H17V18H15V16H17V8H19V16ZM9 18H7V16H9V18ZM7 6H9V8H7V16H5V8H3V6H5V4H7V6ZM15 16H13V14H15V16ZM23 16H21V14H23V16ZM3 10H1V8H3V10ZM11 10H9V8H11V10ZM17 8H15V6H17V8ZM15 6H11V4H15V6Z\" fill=\"currentColor\"/></svg></button>\n</header>\n\n<section id=\"deck\" role=\"tablist\" aria-orientation=\"vertical\" aria-label=\"三轨口头禅纸带\"></section>\n\n<p id=\"note\"></p>\n<section id=\"axes\" aria-label=\"你的协作偏好\" hidden></section>\n\n<button type=\"button\" id=\"toggle-axes\" hidden aria-expanded=\"false\" aria-controls=\"axes\">\n  <svg id=\"icon-sliders\" data-icon=\"sliders\" aria-hidden=\"true\" focusable=\"false\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"2\" y=\"5\" width=\"4\" height=\"2\" fill=\"currentColor\"/><rect x=\"8\" y=\"3\" width=\"2\" height=\"6\" fill=\"currentColor\"/><rect x=\"12\" y=\"5\" width=\"10\" height=\"2\" fill=\"currentColor\"/><rect x=\"2\" y=\"11\" width=\"11\" height=\"2\" fill=\"currentColor\"/><rect x=\"15\" y=\"9\" width=\"2\" height=\"6\" fill=\"currentColor\"/><rect x=\"19\" y=\"11\" width=\"3\" height=\"2\" fill=\"currentColor\"/><rect x=\"2\" y=\"17\" width=\"4\" height=\"2\" fill=\"currentColor\"/><rect x=\"8\" y=\"15\" width=\"2\" height=\"6\" fill=\"currentColor\"/><rect x=\"12\" y=\"17\" width=\"10\" height=\"2\" fill=\"currentColor\"/></svg>\n  <svg id=\"icon-back\" data-icon=\"back\" aria-hidden=\"true\" focusable=\"false\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" hidden><path fill=\"currentColor\" d=\"M3 11h2V9h2V7h2V5h2v14H9v-2H7v-2H5v-2H3zm10 0h2V9h2V7h2V5h2v14h-2v-2h-2v-2h-2v-2h-2z\"/></svg>\n  <span id=\"toggle-label\">查看协作偏好</span>\n  <svg id=\"icon-chevron\" data-icon=\"chevron-right\" aria-hidden=\"true\" focusable=\"false\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"currentColor\" d=\"M8 5h2v2h2v2h2v2h2v2h-2v2h-2v2h-2v2H8v-2h2v-2h2v-2h2v-2h-2V9h-2V7H8V5z\"/></svg>\n</button>\n<div id=\"live\" aria-live=\"polite\"></div>\n</div></main>",
+  css: ".scene-host[data-sid=\"05\"]{--paper:#fafaf6;--ink:#181a20;--dot:#101114;--blue:#244fff;--muted:#626775;--subtle:#515563}\n.scene-host[data-sid=\"05\"] *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.scene-host[data-sid=\"05\"] ::selection{background:var(--blue);color:var(--paper)}\n.scene-host[data-sid=\"05\"]{margin:0;overflow:hidden;background:#e3e5e6;color:var(--ink);font:400 18px/1.85 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}\n@media(max-aspect-ratio:2/3){.scene-host[data-sid=\"05\"]{background:var(--paper)}\n}\n.scene-host[data-sid=\"05\"] main{position:relative;margin:auto;background:var(--paper);overflow:hidden}\n.scene-host[data-sid=\"05\"] #sheet{position:absolute;transform-origin:0 0;width:390px}\n.scene-host[data-sid=\"05\"] canvas{display:block;position:absolute;width:390px;left:0;top:0;pointer-events:none}\n.scene-host[data-sid=\"05\"] button{background:none;padding:0;border:0;cursor:pointer;color:inherit;font:inherit;touch-action:manipulation;position:relative;transition:color 150ms ease-out,scale 120ms ease-out}\n.scene-host[data-sid=\"05\"] [hidden],\n.scene-host[data-sid=\"05\"] button:focus-visible{outline:2px dotted var(--blue);outline-offset:-2px}\n.scene-host[data-sid=\"05\"] svg[data-icon]{display:block;width:24px;height:24px;flex:none;shape-rendering:crispEdges;pointer-events:none}\n.scene-host[data-sid=\"05\"] .num{font-family:Silkscreen,monospace;font-weight:400;line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}\n.scene-host[data-sid=\"05\"] header{position:absolute;left:28px;right:16px;display:flex;align-items:flex-start;justify-content:space-between}\n.scene-host[data-sid=\"05\"] h1{margin:0;font:700 28px/1.24 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;font-synthesis:none;letter-spacing:.025em;text-wrap:balance}\n.scene-host[data-sid=\"05\"] #replay{width:46px;height:46px;display:grid;place-items:center;margin-top:-6px;flex:none}\n.scene-host[data-sid=\"05\"] #replay:hover,.scene-host[data-sid=\"05\"] #replay:active{color:var(--blue)}\n.scene-host[data-sid=\"05\"] #deck{position:absolute;left:0;width:390px;top:0}\n.scene-host[data-sid=\"05\"] .track{position:absolute;left:0;width:390px;display:block;text-align:left;overflow:hidden;border:0;background:transparent;padding:0;cursor:pointer}\n.scene-host[data-sid=\"05\"] .track[aria-selected=\"true\"]{cursor:default}\n.scene-host[data-sid=\"05\"] .track:focus-visible{outline:2px dotted var(--blue);outline-offset:-3px}\n.scene-host[data-sid=\"05\"] .track-idx{position:absolute;left:28px;top:20px;display:flex;align-items:baseline;gap:3px;font-size:14px;color:var(--muted);pointer-events:none}\n.scene-host[data-sid=\"05\"] .track-idx b{font-weight:400;color:var(--muted);font-size:14px}\n.scene-host[data-sid=\"05\"] .track[aria-selected=\"true\"] .track-idx b{color:var(--blue);font-size:15px}\n.scene-host[data-sid=\"05\"] .track-idx .tot{font-size:12px;opacity:.75;display:none}\n.scene-host[data-sid=\"05\"] .track[aria-selected=\"true\"] .track-idx .tot{display:inline}\n.scene-host[data-sid=\"05\"] .track[aria-selected=\"false\"] .track-idx{top:50%;transform:translateY(-50%)}\n\n\n.scene-host[data-sid=\"05\"] .quote-box{position:absolute;left:28px;right:24px;pointer-events:none;user-select:text;-webkit-user-select:text;display:none}\n.scene-host[data-sid=\"05\"] .track[aria-selected=\"true\"] .quote-box{display:block}\n.scene-host[data-sid=\"05\"] .q-line{display:block;margin:0;font:700 31px/1.44 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;font-synthesis:none;letter-spacing:.025em;color:var(--ink);white-space:nowrap}\n.scene-host[data-sid=\"05\"] .q-line.stagger{padding-left:14px}\n.scene-host[data-sid=\"05\"] .ch{display:inline-block;opacity:1}\n.scene-host[data-sid=\"05\"] mark.hl{display:inline-block;background:transparent;color:var(--ink);padding:2px 7px 3px 8px;margin:0 4px;letter-spacing:.05em;line-height:1.18;vertical-align:baseline;box-shadow:none}\n.scene-host[data-sid=\"05\"] mark.hl.stamped{background:var(--blue);color:var(--paper);box-shadow:3px 3px 0 rgba(36,79,255,.2)}\n.scene-host[data-sid=\"05\"] #note{position:absolute;left:29px;right:27px;margin:0;font:400 18px/1.85 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.045em;color:var(--ink);user-select:text;-webkit-user-select:text}\n.scene-host[data-sid=\"05\"] #note .line{display:block;white-space:nowrap}\n.scene-host[data-sid=\"05\"] #note .em{color:var(--blue)}\n\n\n\n\n\n\n\n\n\n\n\n\n.scene-host[data-sid=\"05\"] #live{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}\n@media(prefers-reduced-motion:reduce){.scene-host[data-sid=\"05\"] *,.scene-host[data-sid=\"05\"] *::before,.scene-host[data-sid=\"05\"] *::after{transition:none!important}\n}\n\n.scene-host[data-sid=\"05\"] .track-cue{position:absolute;right:22px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:5px;color:var(--blue);opacity:.82;pointer-events:none;transition:opacity 160ms ease}\n.scene-host[data-sid=\"05\"] .track[aria-selected=\"true\"] .track-cue{display:none}\n.scene-host[data-sid=\"05\"] .track[aria-selected=\"false\"]:hover{background:rgba(36,79,255,.04)}\n.scene-host[data-sid=\"05\"] .track-cue-dot{width:5px;height:5px;background:var(--blue);animation:cuePulse05 1.9s ease-in-out infinite}\n.scene-host[data-sid=\"05\"] .track-cue svg{width:16px;height:16px;shape-rendering:crispEdges}\n@keyframes cuePulse05{0%,100%{opacity:.32;transform:scale(.9)}50%{opacity:1;transform:scale(1.15)}}\n@media(prefers-reduced-motion:reduce){.scene-host[data-sid=\"05\"] .track-cue-dot{animation:none!important}}\n",
+  html: "<main aria-label=\"05 · 听见你的口头禅\"><div id=\"sheet\">\n<canvas id=\"paper\" aria-hidden=\"true\"></canvas>\n<canvas id=\"sky\" aria-hidden=\"true\"></canvas>\n\n<header>\n  <h1>这三句话，<br>一听就知道是你</h1>\n  <button type=\"button\" id=\"replay\" aria-label=\"重播飞鸟转场\"><svg data-icon=\"refresh\" aria-hidden=\"true\" focusable=\"false\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M13 20H9V18H13V20ZM19 16H21V18H19V20H17V18H15V16H17V8H19V16ZM9 18H7V16H9V18ZM7 6H9V8H7V16H5V8H3V6H5V4H7V6ZM15 16H13V14H15V16ZM23 16H21V14H23V16ZM3 10H1V8H3V10ZM11 10H9V8H11V10ZM17 8H15V6H17V8ZM15 6H11V4H15V6Z\" fill=\"currentColor\"/></svg></button>\n</header>\n\n<section id=\"deck\" role=\"tablist\" aria-orientation=\"vertical\" aria-label=\"三轨口头禅纸带\"></section>\n\n<p id=\"note\"></p>\n\n\n\n<div id=\"live\" aria-live=\"polite\"></div>\n</div></main>",
   run(__win: any, document: any, __ctrl: any, requestAnimationFrame: any, cancelAnimationFrame: any, setTimeout: any, clearTimeout: any, setInterval: any, clearInterval: any) {
 const stories={
   xiaoman:{
@@ -226,8 +226,8 @@ let noteGlyphs=[],noteSwapActive=false,noteSwapElapsed=0,noteSwapRaf=0;
 const NOTE_INTRO_CFG={bedStart:2.50,bedEnd:2.76,start:2.66,span:0.86,charDur:0.34};
 const NOTE_SWAP_CFG={bedStart:0.0,bedEnd:0.12,start:0.04,span:0.42,charDur:0.28};
 
-const replay=$('#replay'),toggleBtn=$('#toggle-axes'),toggleLabel=$('#toggle-label'),iconSliders=$('#icon-sliders'),iconBack=$('#icon-back'),iconChevron=$('#icon-chevron');
-const deckEl=$('#deck'),noteEl=$('#note'),axesEl=$('#axes'),live=$('#live');
+const replay=$('#replay');
+const deckEl=$('#deck'),noteEl=$('#note'),live=$('#live');
 const pad2=n=>String(n).padStart(2,'0');
 
 function trackGeomsFor(idx){
@@ -257,10 +257,10 @@ function buildDeckDOM(){
     idxEl.setAttribute('aria-hidden','true');
     idxEl.innerHTML=`<b>${pad2(idx+1)}</b><span class="tot">/ ${pad2(story.phrases.length)}</span>`;
 
-    const hint=document.createElement('span');
-    hint.className='track-hint';
-    hint.setAttribute('aria-hidden','true');
-    hint.textContent='点其他纸带切换';
+    const cue=document.createElement('span');
+    cue.className='track-cue';
+    cue.setAttribute('aria-hidden','true');
+    cue.innerHTML='<i class="track-cue-dot"></i><svg viewBox="0 0 16 16" fill="none"><path d="M5 3h2v2h2v2h2v2H9v2H7v2H5v-2h2V9h2V7H7V5H5V3z" fill="currentColor"/></svg>';
 
     const qbox=document.createElement('div');
     qbox.className='quote-box';
@@ -290,7 +290,7 @@ function buildDeckDOM(){
       qbox.append(ln);
     });
 
-    btn.append(idxEl,hint,qbox);
+    btn.append(idxEl,cue,qbox);
     btn.onclick=()=>{if(idx!==activeIdx)selectTrack(idx,true)};
     btn.onkeydown=e=>{
       let next;
@@ -418,7 +418,8 @@ function drawNoteScramble(tEff,live,cfg){
   return true;
 }
 
-function buildAxesDOM(){
+function buildAxesDOM(){axisKnobs=[];return;}
+function _unusedBuildAxesDOM(){
   axisKnobs=[];
   axesEl.replaceChildren();
   const list=story.styleAxes||[];
@@ -456,7 +457,8 @@ function buildAxesDOM(){
   });
 }
 
-function updateAxisKnobs(p){
+function updateAxisKnobs(_p){return;}
+function _unusedUpdateAxisKnobs(p){
   for(const k of axisKnobs){
     const cur=lerp(.5,k.target,p);
     k.g.setAttribute('transform',`translate(${(6+cur*322).toFixed(2)} 0)`);
@@ -636,19 +638,15 @@ function layout(){
 
   headY=round(49-18*c);
   $('header').style.top=headY+'px';
-  deckTop=round(148-34*c);
+  deckTop=round(154-30*c);
   expH=round(246-50*c);
   cmpH=round(82-18*c);
   deckH=expH+cmpH*2;
-  bottomTop=deckTop+deckH+round(44-20*c);
+  bottomTop=deckTop+deckH+round(48-18*c);
 
   const noteSize=18-1.5*c,noteLH=1.85-.22*c;
   noteEl.style.cssText='top:'+bottomTop+'px;font-size:'+noteSize.toFixed(1)+'px;line-height:'+noteLH.toFixed(2);
-  axesEl.style.top=(bottomTop-round(8-4*c))+'px';
-
-  // Anchor bottom toggle relative to note/axes so there's zero void on tall screens
-  btnTop=min(height-50,bottomTop+round(138-10*c));
-  toggleBtn.style.top=btnTop+'px';
+  btnTop=height-28;
 
   targetGeoms=trackGeomsFor(activeIdx);
   prevGeoms=targetGeoms.map(g=>({...g}));
@@ -682,13 +680,13 @@ function drawInactiveTape(trackIdx,g,alpha,clock){
   const midY=g.top+g.height/2;
 
   sky.save();
-  sky.beginPath();sky.rect(62,g.top+6,312,g.height-12);sky.clip();
+  sky.beginPath();sky.rect(62,g.top+6,268,g.height-12);sky.clip();
 
-  // Whisper-light phrase preview centered inside the quiet track
+  // Whisper-light phrase preview centered inside the quiet track (clear of right cue icon)
   sky.font='400 15.5px "Capsule Dot SC","PingFang SC",sans-serif';
   sky.textBaseline='middle';sky.textAlign='left';
   const totalW=sky.measureText(full).width;
-  let ux=66+max(0,(302-totalW)/2);
+  let ux=66+max(0,(258-totalW)/2);
   const hlFrom=p.highlight?full.indexOf(p.highlight):-1;
   const hlTo=hlFrom>=0?hlFrom+p.highlight.length:-1;
   const chars=[...full];
@@ -784,9 +782,7 @@ function compose(seconds,clockOverride=null){
   // 3. Index & subtle hint inside active track
   const activeBtn=deckEl.children[activeIdx];
   const idxEl=activeBtn?.querySelector('.track-idx');
-  const hintEl=activeBtn?.querySelector('.track-hint');
   if(idxEl)idxEl.style.opacity=ease(.45,1.15,seconds);
-  if(hintEl)hintEl.style.opacity=ease(2.75,3.45,seconds)*.72;
 
   // 4. Quote glyph feathers physically peeling off the bird's body & converging into each Chinese char!
   if(seconds<duration){
@@ -865,12 +861,7 @@ function compose(seconds,clockOverride=null){
     }
     if(domCache.note!==noteOp){noteEl.style.opacity=String(noteOp);noteEl.style.transform='none';domCache.note=noteOp;}
   }
-  if(axesOpen){axesEl.style.opacity=1;updateAxisKnobs(1)}
-
-  const settled=seconds>=duration;
-  const hasAxes=(story.styleAxes||[]).length>0;
-  const th=!settled||!hasAxes;
-  if(domCache.tog!==th){toggleBtn.hidden=th;domCache.tog=th;}
+  /* axes & toggle-axes removed */
 }
 
 function setSwitchProgress(p){
@@ -934,7 +925,8 @@ function selectTrack(idx,animate=true){
   }
 }
 
-function setAxesOpen(open){
+function setAxesOpen(_open){axesOpen=false;noteEl.hidden=false;return;}
+function _unusedSetAxesOpen(open){
   const wasOpen=axesOpen;
   cancelAnimationFrame(noteSwapRaf);
   noteSwapActive=false;
@@ -1041,7 +1033,7 @@ function loadStory(){
 }
 
 replay.onclick=()=>{selectTrack(activeIdx,false);buildFeatherAnchors();play()};
-toggleBtn.onclick=()=>setAxesOpen(!axesOpen);
+/* toggleBtn removed */
 __win.addEventListener('hashchange',()=>{if(!ready)return;loadStory();play()});
 __win.addEventListener('keydown',e=>{
   if(!ready)return;
