@@ -635,6 +635,7 @@ export const sealScene: SceneDefinition<'10'> = {
 
       composer.style.top = composerY + 'px'
       writeActions.style.top = writeActionsY + 'px'
+      syncKeyboardLift()
 
       // --- Act 2 (electric-blue sealed 3D capsule mode) ---
       const sealedBlockH = isCompact ? 76 : 86
@@ -681,6 +682,36 @@ export const sealScene: SceneDefinition<'10'> = {
       closingObj = label(closeFit.lines, closingY, closeFit.size, closeFit.size * 1.76, false, '', 28, 0.045)
     }
 
+    function syncKeyboardLift() {
+      if (phase !== 'write') {
+        composer.classList.remove('is-kb-open')
+        return
+      }
+      const focused = document.activeElement === noteInput
+      const vv = window.visualViewport
+      const layoutH = window.innerHeight || document.documentElement.clientHeight || 0
+      const kbOpen = focused && !!vv && layoutH - vv.height > 100
+      composer.classList.toggle('is-kb-open', kbOpen)
+      if (!kbOpen || !vv) {
+        composer.style.top = composerY + 'px'
+        writeActions.style.top = writeActionsY + 'px'
+        return
+      }
+      const sr = sheet.getBoundingClientRect()
+      const s = ratio || 1
+      const visibleBottomLogical = (vv.offsetTop + vv.height - sr.top) / s - 12
+      const btnH = writeActions.offsetHeight || (isCompact ? 46 : 52)
+      const compH = composer.offsetHeight || (isCompact ? 86 : 102)
+      const minComposerTop = subY + 22
+      const targetActionsTop = min(
+        writeActionsY,
+        max(minComposerTop + compH + 12, round(visibleBottomLogical - btnH)),
+      )
+      const targetComposerTop = min(composerY, max(minComposerTop, targetActionsTop - compH - 12))
+      composer.style.top = targetComposerTop + 'px'
+      writeActions.style.top = targetActionsTop + 'px'
+    }
+
     function updateInputUi() {
       const len = [...noteInput.value].length
       charCount.textContent = len + ' / 48'
@@ -688,7 +719,8 @@ export const sealScene: SceneDefinition<'10'> = {
       sampleBtn.textContent = len > 0 ? '清空' : '填入一句示例 ›'
       sealLabel.textContent = has ? `把这句话封进 ${yr}` : `封存进 ${yr}`
       noteInput.style.height = 'auto'
-      noteInput.style.height = max(isCompact ? 26 : 30, noteInput.scrollHeight) + 'px'
+      noteInput.style.height = max(isCompact ? 28 : 30, noteInput.scrollHeight) + 'px'
+      syncKeyboardLift()
     }
 
     function updatePeekUi() {
@@ -1149,6 +1181,22 @@ export const sealScene: SceneDefinition<'10'> = {
       updateInputUi()
     })
     scene.on(noteInput, 'input', updateInputUi)
+    scene.on(noteInput, 'focus', () => {
+      setTimeout(() => {
+        try { window.scrollTo(0, 0) } catch { /* ignore */ }
+        syncKeyboardLift()
+      }, 60)
+    })
+    scene.on(noteInput, 'blur', () => {
+      setTimeout(() => {
+        try { window.scrollTo(0, 0) } catch { /* ignore */ }
+        syncKeyboardLift()
+      }, 60)
+    })
+    if (window.visualViewport) {
+      scene.on(window.visualViewport, 'resize', syncKeyboardLift)
+      scene.on(window.visualViewport, 'scroll', syncKeyboardLift)
+    }
     scene.on(noteInput, 'keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !isComposing) {
         e.preventDefault()

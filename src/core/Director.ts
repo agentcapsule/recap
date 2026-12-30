@@ -292,6 +292,9 @@ export class Director {
 
     window.addEventListener('resize', () => this.handleResize(), { signal });
     window.addEventListener('orientationchange', () => setTimeout(() => this.handleResize(), 120), { signal });
+    document.addEventListener('focusin', () => {
+      setTimeout(() => this.handleResize(), 60);
+    }, { signal });
     document.addEventListener('focusout', () => {
       setTimeout(() => {
         try { window.scrollTo(0, 0); } catch { /* ignore */ }

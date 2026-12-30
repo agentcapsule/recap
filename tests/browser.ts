@@ -697,10 +697,42 @@ try {
   ])
   assert.equal((await readDownloadedPngDimensions(dlStress08)).width, 1080)
 
-  // Stress Scene 10 (seal) + PNG export with long archetype, posterQuote & note
+  // Stress Scene 10 (seal): verify >= 16px input font-size (no iOS zoom) & portrait lock when soft keyboard shrinks visualViewport
   await page.evaluate(() => (window as any).__recapQA.goTo('10', { instant: true }))
   await page.locator('.scene-host[data-sid="10"]').waitFor()
   await page.waitForTimeout(200)
+  const inputFontSize = await page.locator('.scene-host[data-sid="10"] #note-input').evaluate(
+    (el) => parseFloat(getComputedStyle(el).fontSize),
+  )
+  assert.ok(inputFontSize >= 16, `Scene 10 #note-input font-size must be >= 16px to prevent iOS zoom, got ${inputFontSize}`)
+  await page.locator('.scene-host[data-sid="10"] #note-input').focus()
+  const kbCheck = await page.evaluate(() => {
+    const fakeVV = new EventTarget() as EventTarget & { width: number; height: number; offsetTop: number }
+    fakeVV.width = 390
+    fakeVV.height = 380
+    fakeVV.offsetTop = 0
+    const origDesc = Object.getOwnPropertyDescriptor(window, 'visualViewport')
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: fakeVV })
+    window.dispatchEvent(new Event('resize'))
+    const stage = document.getElementById('stage')!
+    const comp = document.querySelector<HTMLElement>('.scene-host[data-sid="10"] #composer')!
+    const act = document.querySelector<HTMLElement>('.scene-host[data-sid="10"] #write-actions')!
+    const res = {
+      isPortrait: stage.classList.contains('is-portrait'),
+      stageW: Math.round(stage.getBoundingClientRect().width),
+      compBottom: Math.round(comp.getBoundingClientRect().bottom),
+      actBottom: Math.round(act.getBoundingClientRect().bottom),
+    }
+    if (origDesc) Object.defineProperty(window, 'visualViewport', origDesc)
+    else delete (window as any).visualViewport
+    window.dispatchEvent(new Event('resize'))
+    return res
+  })
+  assert.equal(kbCheck.isPortrait, true, 'stage must stay in portrait mode when iOS keyboard shrinks visualViewport')
+  assert.equal(kbCheck.stageW, 390, `stage width must stay 390px under keyboard, got ${kbCheck.stageW}`)
+  assert.ok(kbCheck.compBottom <= 380, `composer must lift above keyboard (<=380), got ${kbCheck.compBottom}`)
+  assert.ok(kbCheck.actBottom <= 380, `seal button must lift above keyboard (<=380), got ${kbCheck.actBottom}`)
+
   await page.locator('.scene-host[data-sid="10"] #note-input').fill(stressCapsule.seal!.sampleNote!)
   await page.locator('.scene-host[data-sid="10"] #seal-btn').click()
   await page.locator('.scene-host[data-sid="10"][data-phase="sealed"]').waitFor()

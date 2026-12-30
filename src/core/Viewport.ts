@@ -25,6 +25,8 @@ export interface StageMetrics {
   /** Raw CSS pixel safe-area insets. */
   safeTopPx: number;
   safeBottomPx: number;
+  /** Soft keyboard occlusion height in CSS px while editing an input on portrait phones. */
+  keyboardInsetPx: number;
   /** Dock height in CSS px (includes bottom safe-area inset on portrait phones). */
   dockH: number;
   /** Effective top margin inside logical canvas (respects notch/Dynamic Island). */
@@ -55,17 +57,26 @@ export function computeMetrics(
 ): StageMetrics | null {
   const vvW = window.visualViewport?.width || 0;
   const vvH = window.visualViewport?.height || 0;
-  const rawW = Math.round(vvW || window.innerWidth || document.documentElement.clientWidth || 0);
-  const rawH = Math.round(vvH || window.innerHeight || document.documentElement.clientHeight || 0);
+  const layoutW = Math.round(window.innerWidth || document.documentElement.clientWidth || vvW || 0);
+  const layoutH = Math.round(window.innerHeight || document.documentElement.clientHeight || vvH || 0);
+  const rawW = Math.round(vvW || layoutW);
+  const rawH = Math.round(vvH || layoutH);
   if (rawW < 80 || rawH < 80) return null;
 
   const insets = readSafeInsets();
-  const isPortrait = rawW / rawH <= 0.68;
   const ae = document.activeElement;
-  const keyboardLikely = isPortrait && !!ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName);
-  const vw = rawW;
-  const vh = keyboardLikely ? Math.max(rawH, window.innerHeight || rawH) : rawH;
+  const editingText = !!ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName);
+  const wasPortrait = stageEl.classList.contains('is-portrait');
+  // Keep portrait mobile locked in portrait mode while the soft keyboard shrinks visualViewport.height.
+  const isPortrait = editingText
+    ? (wasPortrait || layoutW / Math.max(layoutH, rawH) <= 0.68)
+    : (rawW / rawH <= 0.68);
+  const vw = isPortrait && editingText ? layoutW : rawW;
+  const vh = isPortrait && editingText ? Math.max(rawH, layoutH) : rawH;
+  const keyboardInsetPx = isPortrait && editingText && vvH > 0 ? Math.max(0, vh - Math.round(vvH)) : 0;
   const dpr = Math.min(2.5, Math.max(2, window.devicePixelRatio || 2));
+
+  stageEl.style.setProperty('--kb-inset', `${keyboardInsetPx}px`);
 
   let stackW: number;
   let stackH: number;
@@ -138,6 +149,7 @@ export function computeMetrics(
     safeRight,
     safeTopPx: insets.top,
     safeBottomPx: insets.bottom,
+    keyboardInsetPx,
     dockH,
     padTop: safeTop,
     padBottom: safeBottom,
