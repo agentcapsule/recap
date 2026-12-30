@@ -710,6 +710,38 @@ try {
   ])
   assert.equal((await readDownloadedPngDimensions(dlStress10)).width, 1080)
 
+  // 6. Scene 02 dot-matrix compatibility across 1-digit (7), 2-digit (14), and max 3-digit (365) counts
+  for (const variant of [
+    { label: '7', days: 7, months: [0, 0, 0, 0, 0, 0, 4, 2, 1, 0, 0, 0] },
+    { label: '14', days: 14, months: [0, 0, 0, 0, 2, 3, 5, 2, 1, 1, 0, 0] },
+    { label: '365', days: 365, months: [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] },
+  ]) {
+    const cRhythm: Capsule = {
+      version: 3,
+      year: 2026,
+      rhythm: {
+        activeDays: variant.days,
+        sessions: Math.max(7, variant.days),
+        turns: variant.days * 3,
+        streak: { days: Math.min(variant.days, 3), start: '2026-07-01', end: '2026-07-03' },
+        gap: null,
+        monthDays: variant.months,
+        note: `这一年一共聊了 ${variant.days} 天，每个点阵数字都应当清晰可辨。`,
+      },
+      letter: { paragraphs: ['年末问好。'] },
+    }
+    await page.goto('about:blank')
+    await page.goto(base + encode(cRhythm))
+    await page.locator('.scene-host[data-sid="01"]').waitFor()
+    await page.evaluate(() => (window as any).__recapQA.goTo('02', { instant: true }))
+    await page.locator('.scene-host[data-sid="02"]').waitFor()
+    await page.waitForTimeout(220)
+    await page.screenshot({ path: `test-results/fix-rhythm-${variant.label}.png` })
+    await page.evaluate(() => (window as any).__recapQA.step(1))
+    await page.waitForTimeout(180)
+    await page.screenshot({ path: `test-results/fix-rhythm-${variant.label}-months.png` })
+  }
+
   assert.deepEqual(errors, [])
   console.log(
     `Browser OK · Capsule v3 H5 · 10-screen full + 5-screen additive/long-letter (${pngLong.width}×${pngLong.height} PNG) + 10-screen overflow stress · zero errors`,

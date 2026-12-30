@@ -16,6 +16,7 @@ type DayPoint = Record<Anchor, Cell> & {
   h: number
   r: number
   m: number
+  hasBarTarget: boolean
   start: number
   duration: number
   home: number
@@ -320,6 +321,7 @@ export const rhythmScene: SceneDefinition<'02'> = {
       release: originCell,
       r: 0,
       m: 0,
+      hasBarTarget: true,
       gather: 0,
       takeoff: 0,
       drop: 0,
@@ -330,8 +332,10 @@ export const rhythmScene: SceneDefinition<'02'> = {
     data.monthDays.forEach((d, m) => {
       for (let r = 0; r < d; r++) targets.push({ r, m })
     })
+    let digitMaxI = 23
     // Preserve the hand-positioned 126-dot layout for any report with this count.
     if (data.activeDays === 126 && targets.length === 126) {
+      digitMaxI = 23
       rows.forEach((row, j) =>
         [...row.replaceAll(' ', '..')].forEach((c, i) => {
           if (c !== '1') return
@@ -349,6 +353,7 @@ export const rhythmScene: SceneDefinition<'02'> = {
             k,
             l,
             h,
+            hasBarTarget: true,
             start,
             duration,
             home: period - 0.18 - round(((0.5 * i) / 23 + 0.19 * h) * 20) / 20,
@@ -500,24 +505,41 @@ export const rhythmScene: SceneDefinition<'02'> = {
         ],
       }
       const str = String(data.activeDays)
+      const spacer = str.length >= 3 ? '.' : '..'
       const dynRows = Array.from({ length: 12 }, (_, r) =>
         str
           .split('')
           .map((ch) => (DIGS[ch] || DIGS['0'])[r])
-          .join('.'),
+          .join(spacer),
       )
-      const rawCells: { i: number; j: number }[] = []
-      const totalCols = Math.max(1, dynRows[0].length)
+      const localCells: { i: number; j: number }[] = []
+      let minCol = Infinity,
+        maxCol = 0
       dynRows.forEach((row, j) =>
-        [...row].forEach((c, i) => {
-          if (c === '1') rawCells.push({ i: (i * 23) / totalCols, j })
+        [...row].forEach((ch, col) => {
+          if (ch === '1') {
+            localCells.push({ i: col, j })
+            if (col < minCol) minCol = col
+            if (col > maxCol) maxCol = col
+          }
         }),
       )
-      const totalN = targets.length || 1
-      for (let idx = 0; idx < totalN; idx++) {
-        const cell = rawCells[Math.floor((idx * rawCells.length) / totalN)] || { i: 10, j: 5 }
-        const jx = ((idx % 3) - 1) * 0.22
-        const i = cell.i + jx,
+      const digitSpan = maxCol - minCol + 1
+      // Preserve true 1:1 grid aspect ratio for 1-, 2-, and 3-digit counts (no horizontal stretching).
+      // Center the (digits + "天") lockup cleanly across the 390px canvas.
+      const offsetCol = max(0, (24.5 - (digitSpan + 2.6)) / 2) - minCol
+      const rawCells = localCells.map((cell) => ({ i: cell.i + offsetCol, j: cell.j }))
+      digitMaxI = maxCol + offsetCol
+
+      // Render every glyph cell cleanly so 1-digit and 2-digit numbers are always crisp & readable,
+      // while ensuring the 12-month bar chart shows the exact true count of active days.
+      const totalPts = max(rawCells.length, targets.length, 1)
+      for (let idx = 0; idx < totalPts; idx++) {
+        const cell =
+          totalPts === rawCells.length
+            ? rawCells[idx]
+            : rawCells[Math.floor((idx * rawCells.length) / totalPts)] || { i: 10, j: 5 }
+        const i = cell.i,
           j = cell.j
         const n = idx * 37 + 94,
           k = hash(n),
@@ -533,14 +555,24 @@ export const rhythmScene: SceneDefinition<'02'> = {
           k,
           l,
           h,
+          hasBarTarget: false,
           start,
           duration,
           home: period - 0.18 - round((0.5 * clamp(i / 23) + 0.19 * h) * 20) / 20,
         })
       }
-      const sortedPts = points.map((p, idx) => ({ idx, x: p.i })).sort((a, b) => a.x - b.x)
+      const sortedPts = points.map((p, idx) => ({ idx, x: p.i, y: p.j })).sort((a, b) => a.x - b.x || a.y - b.y)
       const sortedTgt = [...targets].sort((a, b) => a.m - b.m || a.r - b.r)
-      sortedPts.forEach((item, rank) => Object.assign(points[item.idx], sortedTgt[rank]))
+      if (sortedTgt.length > 0) {
+        for (let rank = 0; rank < sortedTgt.length; rank++) {
+          const ptRank =
+            sortedTgt.length >= sortedPts.length
+              ? rank
+              : Math.min(sortedPts.length - 1, Math.floor(((rank + 0.5) * sortedPts.length) / sortedTgt.length))
+          const targetPt = points[sortedPts[ptRank].idx]
+          Object.assign(targetPt, sortedTgt[rank], { hasBarTarget: true })
+        }
+      }
     }
     const mx = (m: number) => 33 + (324 * m) / 11
     const charSet = '0112234567889<+*/:&#=?^~'
@@ -643,7 +675,10 @@ export const rhythmScene: SceneDefinition<'02'> = {
               best = n
             }
           }
-          p[key] = cells.splice(best, 1)[0]
+          p[key] =
+            cells.length > 1
+              ? cells.splice(best, 1)[0]
+              : cells[0] ?? { x: pos[0], y: pos[1], key: 0, band: 1 }
         }
       }
     }
@@ -709,11 +744,12 @@ export const rhythmScene: SceneDefinition<'02'> = {
       type.textAlign = 'center'
       type.textBaseline = 'middle'
       const axis = ease(7.15, 8.06, t) * ease(14.39, 13.51, t)
+      const maxBarRows = max(16, ...data.monthDays)
       if (axis > 0) {
         type.fillStyle = '#434d69'
         type.beginPath()
         for (let m = 0; m < 12; m++) {
-          for (let i = 0; i < 16; i++) {
+          for (let i = 0; i < maxBarRows; i++) {
             const x = mx(m),
               y = barBase - i * barStep
             type.moveTo(x + 1.45, y)
@@ -753,7 +789,7 @@ export const rhythmScene: SceneDefinition<'02'> = {
           transfer(p, (p.gather - t) / (p.gather - p.takeoff), x, y, true)
           continue
         }
-        if (t <= p.drop) continue
+        if (!p.hasBarTarget || t <= p.drop) continue
         const tx = mx(p.m),
           ty = barBase - p.r * barStep
         if (t < p.arrive) {
@@ -764,7 +800,10 @@ export const rhythmScene: SceneDefinition<'02'> = {
           rain(p, (p.back - t) / (p.back - p.lift), tx, ty, true)
           continue
         }
-        const a = month === p.m ? ease((0.43 * p.r) / 15, (0.43 * p.r) / 15 + 0.56, lit) : 0
+        const a =
+          month === p.m
+            ? ease((0.43 * p.r) / max(15, maxBarRows - 1), (0.43 * p.r) / max(15, maxBarRows - 1) + 0.56, lit)
+            : 0
         const color =
           a === 0
             ? ink
@@ -895,11 +934,15 @@ export const rhythmScene: SceneDefinition<'02'> = {
       coarseR = 5.18 - 0.21 * trim
       axisY = noteY - 51 + 6 * trim
       barBase = axisY - 30 + 3 * trim
+      const maxBarRows = max(16, ...data.monthDays)
       barTop = 85 - 11 * trim + (noteY - 85 + 11 * trim) * 0.435
-      barStep = (barBase - barTop) / 15
+      barStep = (barBase - barTop) / max(15, maxBarRows - 1)
       radius = min(5.73, barStep * 0.412)
       $('h1').style.top = 49 - 14 * trim + 'px'
       unit.style.top = inkBottom - 19.2 + 'px'
+      const unitLeft = min(334, round(origin + digitMaxI * dx + 22))
+      unit.style.left = unitLeft + 'px'
+      unit.style.right = 'auto'
       metrics.style.top = airTop - 32 + 'px'
       let noteFontSize = 16 - 0.6 * trim
       let noteLH = 1.85 - 0.16 * trim
