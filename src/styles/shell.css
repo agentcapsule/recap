@@ -89,8 +89,8 @@ body {
   min-height: 36px;
   padding: 4px 12px;
   color: rgba(24, 26, 32, 0.44);
-  font: 400 10.5px/1 "Capsule Dot SC", sans-serif;
-  letter-spacing: 0.08em;
+  font: 400 10.5px/1 "Glow Sans SC Extended", sans-serif;
+  letter-spacing: 0.06em;
   pointer-events: auto;
   transition: opacity 220ms ease, color 180ms ease;
   animation: swipeCueFloat 2.2s ease-in-out infinite;
@@ -115,9 +115,8 @@ body {
 }
 
 .swipe-cue-ico {
-  width: 14px;
-  height: 12px;
-  shape-rendering: crispEdges;
+  width: 16px;
+  height: 16px;
   display: block;
 }
 
@@ -178,8 +177,8 @@ body {
   justify-content: space-between;
   padding: 10px 14px;
   border-bottom: 1px solid var(--ink);
-  font: 400 11px/1 "Silkscreen", monospace;
-  letter-spacing: 0.05em;
+  font: 500 11px/1 "Archivo Expanded", ui-sans-serif, sans-serif;
+  letter-spacing: 0.04em;
 }
 
 .close-btn {
@@ -212,11 +211,11 @@ body {
 
 .chapter-item.is-current {
   color: var(--accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .chapter-num {
-  font: 400 11px/1 "Silkscreen", monospace;
+  font: 500 11px/1 "Archivo Expanded", ui-sans-serif, sans-serif;
   opacity: 0.65;
   width: 24px;
   flex-shrink: 0;
@@ -250,7 +249,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 7px 11px;
-  font: 400 12.5px/1 "Capsule Dot SC", sans-serif;
+  font: 400 12.5px/1 "Glow Sans SC Extended", sans-serif;
   color: var(--accent);
   border: 1px solid rgba(36, 79, 255, 0.48);
   background: rgba(36, 79, 255, 0.055);
@@ -309,6 +308,6 @@ body {
 /* Shared scramble char span */
 .scram-ch.is-scram {
   color: var(--accent);
-  font-family: "Silkscreen", ui-monospace, monospace;
-  font-size: 0.78em;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.82em;
 }

@@ -5,8 +5,8 @@ import type { CompiledSceneDef } from '../../core/SceneRunner';
 export const scene07Def: CompiledSceneDef = {
   id: "07",
   initialPhase: "",
-  css: ".scene-host[data-sid=\"07\"]{--paper:#fafaf6;--ink:#181a20;--blue:#244fff}\n.scene-host[data-sid=\"07\"] *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.scene-host[data-sid=\"07\"]{margin:0;overflow:hidden;background:#e3e5e6;color:var(--ink);font:400 18px/1.85 \"Capsule Dot SC\",sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased}\n@media(max-aspect-ratio:2/3){.scene-host[data-sid=\"07\"]{background:var(--paper)}\n}\n.scene-host[data-sid=\"07\"] main{position:relative;margin:auto;background:var(--paper);overflow:hidden}\n.scene-host[data-sid=\"07\"] #sheet{position:absolute;transform-origin:0 0;width:390px}\n.scene-host[data-sid=\"07\"] canvas{display:block;position:absolute;width:390px;inset:0;pointer-events:none}\n.scene-host[data-sid=\"07\"] button{background:none;padding:0;border:0;cursor:pointer;color:inherit;position:absolute;display:flex;align-items:center;justify-content:center;font:inherit;touch-action:manipulation}\n.scene-host[data-sid=\"07\"] button[hidden]{display:none}\n.scene-host[data-sid=\"07\"] button:focus-visible{outline:2px dotted var(--blue);outline-offset:-2px}\n.scene-host[data-sid=\"07\"] #replay{top:43px;right:16px;width:46px;height:46px}\n.scene-host[data-sid=\"07\"] #replay:hover,.scene-host[data-sid=\"07\"] #replay:active{color:var(--blue)}\n.scene-host[data-sid=\"07\"] #bubble-hit{border-radius:999px;background:transparent;z-index:5}\n.scene-host[data-sid=\"07\"] #bubble-hit:focus-visible{outline:2px dotted var(--blue);outline-offset:2px}\n.scene-host[data-sid=\"07\"] #skip{left:50%;transform:translateX(-50%);height:38px;padding:0 14px;gap:6px;letter-spacing:.04em;font-size:14.5px;color:var(--blue);border:1px solid rgba(36,79,255,.42);background:rgba(36,79,255,.045);z-index:6}\n\n.scene-host[data-sid=\"07\"] svg{width:24px;height:24px;shape-rendering:crispEdges;pointer-events:none}\n\n.scene-host[data-sid=\"07\"] #reading{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}\n",
-  html: "<main aria-label=\"07 · 年初的你，和现在不一样了\"><div id=\"sheet\">\n<canvas id=\"paper\" aria-hidden=\"true\"></canvas>\n<canvas id=\"sky\" aria-hidden=\"true\"></canvas>\n<section id=\"reading\" aria-live=\"polite\"></section>\n<button id=\"bubble-hit\" aria-label=\"轻点水下泡泡，切换年初与现在\" hidden></button>\n<button id=\"replay\" aria-label=\"重播飞鸟转场\"><svg data-icon=\"refresh\" data-node-id=\"11862:811\" aria-hidden=\"true\" focusable=\"false\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M13 20H9V18H13V20ZM19 16H21V18H19V20H17V18H15V16H17V8H19V16ZM9 18H7V16H9V18ZM7 6H9V8H7V16H5V8H3V6H5V4H7V6ZM15 16H13V14H15V16ZM23 16H21V14H23V16ZM3 10H1V8H3V10ZM11 10H9V8H11V10ZM17 8H15V6H17V8ZM15 6H11V4H15V6Z\" fill=\"currentColor\"/>\n</svg></button>\n<button id=\"skip\" hidden><span>跳过动画</span></button>\n\n</div></main>",
+  css: ".scene-host[data-sid=\"07\"]{--paper:#fafaf6;--ink:#181a20;--blue:#244fff}\n.scene-host[data-sid=\"07\"] *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.scene-host[data-sid=\"07\"]{margin:0;overflow:hidden;background:#e3e5e6;color:var(--ink);font:400 16px/1.85 \"Glow Sans SC Extended\",sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased}\n@media(max-aspect-ratio:2/3){.scene-host[data-sid=\"07\"]{background:var(--paper)}\n}\n.scene-host[data-sid=\"07\"] main{position:relative;margin:auto;background:var(--paper);overflow:hidden}\n.scene-host[data-sid=\"07\"] #sheet{position:absolute;transform-origin:0 0;width:390px}\n.scene-host[data-sid=\"07\"] canvas{display:block;position:absolute;width:390px;inset:0;pointer-events:none}\n.scene-host[data-sid=\"07\"] button{background:none;padding:0;border:0;cursor:pointer;color:inherit;position:absolute;display:flex;align-items:center;justify-content:center;font:inherit;touch-action:manipulation}\n.scene-host[data-sid=\"07\"] button[hidden]{display:none}\n.scene-host[data-sid=\"07\"] button:focus-visible{outline:2px dotted var(--blue);outline-offset:-2px}\n.scene-host[data-sid=\"07\"] #replay{top:43px;right:16px;width:46px;height:46px}\n.scene-host[data-sid=\"07\"] #replay:hover,.scene-host[data-sid=\"07\"] #replay:active{color:var(--blue)}\n.scene-host[data-sid=\"07\"] #bubble-hit{border-radius:999px;background:transparent;z-index:5}\n.scene-host[data-sid=\"07\"] #bubble-hit:focus-visible{outline:2px dotted var(--blue);outline-offset:2px}\n.scene-host[data-sid=\"07\"] #skip{left:50%;transform:translateX(-50%);height:38px;padding:0 14px;gap:6px;letter-spacing:.02em;font-size:13.5px;color:var(--blue);border:1px solid rgba(36,79,255,.42);background:rgba(36,79,255,.045);z-index:6}\n\n.scene-host[data-sid=\"07\"] svg{width:20px;height:20px;pointer-events:none}\n\n.scene-host[data-sid=\"07\"] #reading{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}\n",
+  html: "<main aria-label=\"07 · 年初的你，和现在不一样了\"><div id=\"sheet\">\n<canvas id=\"paper\" aria-hidden=\"true\"></canvas>\n<canvas id=\"sky\" aria-hidden=\"true\"></canvas>\n<section id=\"reading\" aria-live=\"polite\"></section>\n<button id=\"bubble-hit\" aria-label=\"轻点水下泡泡，切换年初与现在\" hidden></button>\n<button id=\"replay\" aria-label=\"重播飞鸟转场\"><svg data-icon=\"refresh\" aria-hidden=\"true\" focusable=\"false\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/></svg></button>\n<button id=\"skip\" hidden><span>跳过动画</span></button>\n\n</div></main>",
   run(__win: any, document: any, __ctrl: any, requestAnimationFrame: any, cancelAnimationFrame: any, setTimeout: any, clearTimeout: any, setInterval: any, clearInterval: any) {
 // Each sample is an independent recap. Open #azhou for the second example.
 const headingLines=['年初的你，','和现在不一样了'];
@@ -210,7 +210,7 @@ const row1Glyphs=['~','=','-',':','~','='].map(idxOf).filter(i=>i>=0);
 const row2Glyphs=['-','~','=',':','.'].map(idxOf).filter(i=>i>=0);
 const row3Glyphs=[':','.','~',"'"].map(idxOf).filter(i=>i>=0);
 
-const textFont=(size,bold)=>(bold?'700 ':'400 ')+size+'px "Capsule Dot SC"';
+const textFont=(size,bold)=>(bold?'600 ':'400 ')+(size*0.91).toFixed(1)+'px "Glow Sans SC Extended","PingFang SC",sans-serif';
 function label(lines,y,size=28,step=size*1.24,bold=true,highlight='',x=bold?28:29,track=bold?.025:.045){
  const glyphs=[];
  let width=0;
@@ -237,7 +237,7 @@ function print(ctx,obj,opacity=1,color=ink,offsetX=0,offsetY=0,litColor=blue){
  ctx.globalAlpha=1;
 }
 function printBuoyant(ctx,obj,u,fromY,live,color=ink,litColor=blue){
- // Each line floats straight upward out of the waterline burst AND crystallizes from ASCII into Capsule Dot SC
+ // Each line floats straight upward out of the waterline burst AND crystallizes from ASCII into Glow Sans SC Extended
  ctx.font=textFont(obj.size,obj.bold);ctx.textBaseline='middle';ctx.textAlign='left';
  const tickBase=floor(live*10.5);
  for(let i=0;i<obj.glyphs.length;i++){
@@ -267,7 +267,7 @@ function printBuoyant(ctx,obj,u,fromY,live,color=ink,litColor=blue){
  ctx.globalAlpha=1;
 }
 function printScrambleReveal(ctx,obj,tEff,live,cfg){
- // Generalised living electric-blue ASCII scramble -> crisp Capsule Dot SC crystallization
+ // Generalised living electric-blue ASCII scramble -> crisp Glow Sans SC Extended crystallization
  const baseColor=cfg.baseColor||ink;
  const litColor=cfg.litColor||blue;
  if(forceBird>=0)return;
@@ -327,7 +327,7 @@ function drawScanlineReflection(text,live,color,alpha){
   reflCtx.fillStyle=color;
   reflCtx.textAlign='center';
   reflCtx.textBaseline='middle';
-  reflCtx.font='700 22px "Capsule Dot SC"';
+  reflCtx.font='600 20px "Glow Sans SC Extended","PingFang SC",sans-serif';
   reflCtx.fillText(text,170,36);
  }
  // Inverted scanline reflection text beneath 4-row waterline
@@ -592,7 +592,7 @@ function drawAsciiBubble(cx,cy,r,sx,sy,isBlue,live,alpha,labelObj,codeText,cueTe
    }
   }
 
-  sky.font='400 11.5px "Capsule Dot SC"';sky.textAlign='center';
+  sky.font='400 11.5px "Glow Sans SC Extended"';sky.textAlign='center';
   sky.fillStyle=isBlue?blue:'rgba(65,72,84,.92)';
   sky.fillText(cueText,cx,cy+24);
  }
@@ -959,7 +959,7 @@ __win.addEventListener('keydown',e=>{
 __win.addEventListener('resize',()=>{if(ready){layout();compose(time,0)}});
 motion.addEventListener('change',()=>{if(ready){replay.hidden=motion.matches;finish()}});
 
-Promise.all([...[400,700].map(w=>document.fonts.load(w+' 28px "Capsule Dot SC"'))]).then(()=>{
+Promise.all([...[400,600].map(w=>document.fonts.load(w+' 26px "Glow Sans SC Extended"'))]).then(()=>{
  layout();ready=true;replay.hidden=motion.matches||forceStatic;play();
 });
 

@@ -5,8 +5,8 @@ import type { CompiledSceneDef } from '../../core/SceneRunner';
 export const scene06Def: CompiledSceneDef = {
   id: "06",
   initialPhase: "",
-  css: ".scene-host[data-sid=\"06\"]{--paper:#fafaf6;--ink:#181a20;--dot:#101114;--blue:#244fff;--muted:#626775;--quiet:#7a7f8c}\n.scene-host[data-sid=\"06\"] *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.scene-host[data-sid=\"06\"],.scene-host[data-sid=\"06\"]{margin:0;padding:0;height:100%}\n.scene-host[data-sid=\"06\"]{overflow:hidden;background:#e3e5e6;color:var(--ink);font:400 18px/1.85 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}\n@media(max-aspect-ratio:2/3){.scene-host[data-sid=\"06\"]{background:var(--paper)}\n}\n.scene-host[data-sid=\"06\"] main{position:relative;margin:auto;background:var(--paper);overflow:hidden}\n.scene-host[data-sid=\"06\"] #sheet{position:absolute;width:390px;transform-origin:0 0}\n.scene-host[data-sid=\"06\"] canvas{display:block;position:absolute;left:0;top:0;width:390px;pointer-events:none}\n.scene-host[data-sid=\"06\"] button{background:none;padding:0;border:0;border-radius:0;box-shadow:none;cursor:pointer;color:inherit;font:inherit;touch-action:manipulation}\n.scene-host[data-sid=\"06\"] button[hidden]{display:none}\n.scene-host[data-sid=\"06\"] button:focus-visible{outline:2px dotted var(--blue);outline-offset:2px}\n.scene-host[data-sid=\"06\"] .num{font-family:Silkscreen,monospace;font-weight:400;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}\n.scene-host[data-sid=\"06\"] svg[data-icon]{display:block;stroke:none;pointer-events:none;shape-rendering:crispEdges;flex:none}\n.scene-host[data-sid=\"06\"] header{position:absolute;left:28px;right:16px;display:flex;align-items:flex-start;justify-content:space-between;z-index:8}\n.scene-host[data-sid=\"06\"] h1{margin:0;font:700 28px/1.24 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.025em;color:var(--ink);white-space:nowrap}\n.scene-host[data-sid=\"06\"] #replay{width:46px;height:46px;margin-top:-6px;display:grid;place-items:center;color:var(--ink);flex:none}\n.scene-host[data-sid=\"06\"] #replay:hover,.scene-host[data-sid=\"06\"] #replay:active{color:var(--blue)}\n.scene-host[data-sid=\"06\"] #project-bar{position:absolute;left:28px;right:28px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;z-index:7}\n.scene-host[data-sid=\"06\"] #project-info{display:flex;flex-direction:column;gap:4px;min-width:0}\n.scene-host[data-sid=\"06\"] #project-name{margin:0;font:700 19px/1.22 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.02em;color:var(--ink);white-space:nowrap}\n.scene-host[data-sid=\"06\"] #project-meta{font:400 13px/1.2 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.03em;color:var(--muted);white-space:nowrap}\n.scene-host[data-sid=\"06\"] #project-meta .num{font-size:13px;letter-spacing:-.02em;color:var(--ink);margin-right:1px}\n.scene-host[data-sid=\"06\"] #counter{display:flex;align-items:baseline;gap:3px;white-space:nowrap;flex:none;line-height:1}\n.scene-host[data-sid=\"06\"] #count-num{font-size:38px;color:var(--ink);letter-spacing:-.03em;transition:color .2s ease}\n.scene-host[data-sid=\"06\"] #count-num.is-final{color:var(--blue)}\n.scene-host[data-sid=\"06\"] #count-denom{font-size:15px;color:var(--quiet);letter-spacing:-.02em;margin-left:1px}\n.scene-host[data-sid=\"06\"] #count-unit{font:400 13.5px/1 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;color:var(--muted);margin-left:2px}\n.scene-host[data-sid=\"06\"] #frame-hit{position:absolute;z-index:5;background:transparent;border:0;padding:0;cursor:pointer;display:block;touch-action:pan-y;outline:none}\n.scene-host[data-sid=\"06\"] #frame-hit:focus-visible{outline:2px dotted var(--blue);outline-offset:4px}\n.scene-host[data-sid=\"06\"] #progress-wrap{position:absolute;left:28px;right:28px;z-index:7}\n.scene-host[data-sid=\"06\"] #progress-bar{display:flex;gap:5px;height:6px;width:100%}\n.scene-host[data-sid=\"06\"] .seg{position:relative;height:6px;background:rgba(24,26,32,.09);overflow:hidden;border-radius:1px}\n.scene-host[data-sid=\"06\"] .seg-fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:var(--blue);will-change:width}\n.scene-host[data-sid=\"06\"] #progress-steps{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-top:8px}\n.scene-host[data-sid=\"06\"] .step-btn{flex:1 1 0;min-height:36px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;color:var(--quiet);transition:color .18s ease}\n.scene-host[data-sid=\"06\"] .step-btn:first-child{align-items:flex-start;text-align:left}\n.scene-host[data-sid=\"06\"] .step-btn:last-child{align-items:flex-end;text-align:right}\n.scene-host[data-sid=\"06\"] .step-btn[data-state=\"future\"]{color:#9aa0ad}\n.scene-host[data-sid=\"06\"] .step-btn[data-state=\"done\"]{color:var(--muted)}\n.scene-host[data-sid=\"06\"] .step-btn[data-state=\"done\"] .step-code{color:rgba(36,79,255,.72)}\n.scene-host[data-sid=\"06\"] .step-btn[data-state=\"active\"]{color:var(--ink)}\n.scene-host[data-sid=\"06\"] .step-btn[data-state=\"active\"] .step-code,.scene-host[data-sid=\"06\"] .step-btn[data-state=\"active\"] .step-cnt{color:var(--blue)}\n.scene-host[data-sid=\"06\"] .step-btn[data-state=\"active\"] .step-lbl{font-weight:700}\n.scene-host[data-sid=\"06\"] .step-btn:hover{color:var(--ink)}\n.scene-host[data-sid=\"06\"] .step-top{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap;font-size:13.5px;line-height:1.15}\n.scene-host[data-sid=\"06\"] .step-code{font-family:Silkscreen,monospace;font-size:12px;letter-spacing:-.03em;color:inherit}\n.scene-host[data-sid=\"06\"] .step-lbl{font:400 13.5px/1.15 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.025em;color:inherit;white-space:nowrap}\n.scene-host[data-sid=\"06\"] .step-cnt{font-family:Silkscreen,monospace;font-size:11.5px;letter-spacing:-.02em;opacity:.88;white-space:nowrap}\n.scene-host[data-sid=\"06\"] #story-zone{position:absolute;left:28px;right:28px;z-index:7}\n.scene-host[data-sid=\"06\"] #stage-body{margin:0;font:400 18px/1.80 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.04em;color:var(--ink);user-select:text;-webkit-user-select:text}\n.scene-host[data-sid=\"06\"] #stage-body .ch{display:inline-block}\n.scene-host[data-sid=\"06\"] #stage-body .em{color:var(--blue)}\n.scene-host[data-sid=\"06\"] #summary-note{margin:8px 0 0;font:400 14px/1.62 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.035em;color:var(--muted);white-space:pre-line;user-select:text;-webkit-user-select:text}\n.scene-host[data-sid=\"06\"] #summary-note .ch{display:inline-block}\n.scene-host[data-sid=\"06\"] #summary-note .em{color:var(--blue)}\n.scene-host[data-sid=\"06\"] #intro-stage{position:absolute;left:28px;right:28px;z-index:7;display:flex;align-items:center;justify-content:center}\n.scene-host[data-sid=\"06\"] #intro-hit{width:100%;padding:24px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;cursor:pointer;color:var(--ink)}\n.scene-host[data-sid=\"06\"] #intro-hit:focus-visible{outline:2px dotted var(--blue);outline-offset:6px}\n.scene-host[data-sid=\"06\"] #intro-meta{font:400 13px/1.35 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.04em;color:var(--muted);white-space:nowrap}\n.scene-host[data-sid=\"06\"] #intro-meta .num{font-size:13px;color:var(--blue);letter-spacing:-.02em;margin:0 1px}\n.scene-host[data-sid=\"06\"] #intro-copy{margin:0;font:400 19.5px/1.82 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.04em;color:var(--ink);text-align:center}\n.scene-host[data-sid=\"06\"] #intro-copy .ch{display:inline-block}\n.scene-host[data-sid=\"06\"] #intro-copy .em{color:var(--blue)}\n.scene-host[data-sid=\"06\"] #action-bar{position:absolute;left:28px;right:28px;z-index:7;display:flex;align-items:center;justify-content:center}\n.scene-host[data-sid=\"06\"] #step-cta{position:relative;height:38px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border:1px solid rgba(36,79,255,.46);background:rgba(36,79,255,.055);color:var(--blue);font:400 14.5px/1 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.04em;transition:background .18s ease,border-color .18s ease}\n.scene-host[data-sid=\"06\"] #step-cta::after{content:\"\";position:absolute;left:-10px;right:-10px;top:-8px;bottom:-8px}\n.scene-host[data-sid=\"06\"] #step-cta:hover,.scene-host[data-sid=\"06\"] #step-cta:active{background:rgba(36,79,255,.11);border-color:var(--blue)}\n.scene-host[data-sid=\"06\"] #step-cta .cta-arr{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;line-height:1}\n.scene-host[data-sid=\"06\"] #reading{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}\n@media(prefers-reduced-motion:reduce){.scene-host[data-sid=\"06\"] *,.scene-host[data-sid=\"06\"] *::before,.scene-host[data-sid=\"06\"] *::after{transition:none!important}\n}\n",
-  html: "<main aria-label=\"06 · 今年最在意的项目（一页稿纸的诞生）\">\n  <div id=\"sheet\">\n    <canvas id=\"paper\" aria-hidden=\"true\"></canvas>\n    <canvas id=\"sky\" aria-hidden=\"true\"></canvas>\n    <header>\n      <h1 id=\"page-title\">今年，最上心的作品</h1>\n      <button type=\"button\" id=\"replay\" aria-label=\"重播飞鸟动画\"><svg data-icon=\"refresh\" data-node-id=\"11862:811\" aria-hidden=\"true\" focusable=\"false\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M13 20H9V18H13V20ZM19 16H21V18H19V20H17V18H15V16H17V8H19V16ZM9 18H7V16H9V18ZM7 6H9V8H7V16H5V8H3V6H5V4H7V6ZM15 16H13V14H15V16ZM23 16H21V14H23V16ZM3 10H1V8H3V10ZM11 10H9V8H11V10ZM17 8H15V6H17V8ZM15 6H11V4H15V6Z\" fill=\"currentColor\"/>\n</svg></button>\n    </header>\n    <section id=\"intro-stage\" aria-label=\"开场引导\">\n      <button type=\"button\" id=\"intro-hit\" aria-label=\"开始重走一遍\">\n        <div id=\"intro-meta\"></div>\n        <p id=\"intro-copy\"></p>\n      </button>\n    </section>\n    <div id=\"project-bar\">\n      <div id=\"project-info\">\n        <h2 id=\"project-name\"></h2>\n        <div id=\"project-meta\"></div>\n      </div>\n      <div id=\"counter\" aria-label=\"累计对话进度\">\n        <span id=\"count-num\" class=\"num\">01</span><span id=\"count-denom\" class=\"num\">/26</span><span id=\"count-unit\">场</span>\n      </div>\n    </div>\n    <button type=\"button\" id=\"frame-hit\" aria-label=\"稿纸，点按进入下一步\"></button>\n    <section id=\"progress-wrap\" aria-label=\"重走进度\">\n      <div id=\"progress-bar\" aria-hidden=\"true\"></div>\n      <div id=\"progress-steps\" role=\"tablist\" aria-label=\"阶段进度\"></div>\n    </section>\n    <section id=\"story-zone\" aria-label=\"阶段记录与总结\">\n      <p id=\"stage-body\"></p>\n      <p id=\"summary-note\" hidden></p>\n    </section>\n    <div id=\"action-bar\">\n      <button type=\"button\" id=\"step-cta\"></button>\n    </div>\n    <section id=\"reading\" aria-live=\"polite\"></section>\n  </div>\n</main>",
+  css: ".scene-host[data-sid=\"06\"]{--paper:#fafaf6;--ink:#181a20;--dot:#101114;--blue:#244fff;--muted:#626775;--quiet:#7a7f8c}\n.scene-host[data-sid=\"06\"] *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.scene-host[data-sid=\"06\"],.scene-host[data-sid=\"06\"]{margin:0;padding:0;height:100%}\n.scene-host[data-sid=\"06\"]{overflow:hidden;background:#e3e5e6;color:var(--ink);font:400 16px/1.85 \"Glow Sans SC Extended\",\"PingFang SC\",sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}\n@media(max-aspect-ratio:2/3){.scene-host[data-sid=\"06\"]{background:var(--paper)}\n}\n.scene-host[data-sid=\"06\"] main{position:relative;margin:auto;background:var(--paper);overflow:hidden}\n.scene-host[data-sid=\"06\"] #sheet{position:absolute;width:390px;transform-origin:0 0}\n.scene-host[data-sid=\"06\"] canvas{display:block;position:absolute;left:0;top:0;width:390px;pointer-events:none}\n.scene-host[data-sid=\"06\"] button{background:none;padding:0;border:0;border-radius:0;box-shadow:none;cursor:pointer;color:inherit;font:inherit;touch-action:manipulation}\n.scene-host[data-sid=\"06\"] button[hidden]{display:none}\n.scene-host[data-sid=\"06\"] button:focus-visible{outline:2px dotted var(--blue);outline-offset:2px}\n.scene-host[data-sid=\"06\"] .num{font-family:\"Archivo Expanded\",ui-sans-serif,sans-serif;font-weight:500;line-height:1;letter-spacing:-.015em;font-variant-numeric:tabular-nums}\n.scene-host[data-sid=\"06\"] svg[data-icon]{display:block;width:20px;height:20px;pointer-events:none;flex:none}\n.scene-host[data-sid=\"06\"] header{position:absolute;left:28px;right:16px;display:flex;align-items:flex-start;justify-content:space-between;z-index:8}\n.scene-host[data-sid=\"06\"] h1{margin:0;font:600 26px/1.28 \"Glow Sans SC Extended\",\"PingFang SC\",sans-serif;letter-spacing:.01em;color:var(--ink);white-space:nowrap}\n.scene-host[data-sid=\"06\"] #replay{width:46px;height:46px;margin-top:-6px;display:grid;place-items:center;color:var(--ink);flex:none}\n.scene-host[data-sid=\"06\"] #replay:hover,.scene-host[data-sid=\"06\"] #replay:active{color:var(--blue)}\n.scene-host[data-sid=\"06\"] #project-bar{position:absolute;left:28px;right:28px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;z-index:7}\n.scene-host[data-sid=\"06\"] #project-info{display:flex;flex-direction:column;gap:4px;min-width:0}\n.scene-host[data-sid=\"06\"] #project-name{margin:0;font:600 17.5px/1.24 \"Glow Sans SC Extended\",\"PingFang SC\",sans-serif;letter-spacing:.01em;color:var(--ink);white-space:nowrap}\n.scene-host[data-sid=\"06\"] #project-meta{font:400 12px/1.2 \"Glow Sans SC Extended\",\"PingFang SC\",sans-serif;letter-spacing:.015em;color:var(--muted);white-space:nowrap}\n.scene-host[data-sid=\"06\"] #project-meta .num{font-size:13px;letter-spacing:-.02em;color:var(--ink);margin-right:1px}\n.scene-host[data-sid=\"06\"] #counter{display:flex;align-items:baseline;gap:3px;white-space:nowrap;flex:none;line-height:1}\n.scene-host[data-sid=\"06\"] #count-num{font-weight:600;font-size:36px;color:var(--ink);letter-spacing:-.02em;transition:color .2s ease}\n.scene-host[data-sid=\"06\"] #count-num.is-final{color:var(--blue)}\n.scene-host[data-sid=\"06\"] #count-denom{font-size:15px;color:var(--quiet);letter-spacing:-.02em;margin-left:1px}\n.scene-host[data-sid=\"06\"] #count-unit{font:400 12.5px/1 \"Glow Sans SC Extended\",\"PingFang SC\",sans-serif;color:var(--muted);margin-left:2px}\n.scene-host[data-sid=\"06\"] #frame-hit{position:absolute;z-index:5;background:transparent;border:0;padding:0;cursor:pointer;display:block;touch-action:pan-y;outline:none}\n.scene-host[data-sid=\"06\"] #frame-hit:focus-visible{outline:2px dotted var(--blue);outline-offset:4px}\n.scene-host[data-sid=\"06\"] #progress-wrap{position:absolute;left:28px;right:28px;z-index:7}\n.scene-host[data-sid=\"06\"] #progress-bar{display:flex;gap:5px;height:6px;width:100%}\n.scene-host[data-sid=\"06\"] .seg{position:relative;height:6px;background:rgba(24,26,32,.09);overflow:hidden;border-radius:1px}\n.scene-host[data-sid=\"06\"] .seg-fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:var(--blue);will-change:width}\n.scene-host[data-sid=\"06\"] #progress-steps{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-top:8px}\n.scene-host[data-sid=\"06\"] .step-btn{flex:1 1 0;min-height:36px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;color:var(--quiet);transition:color .18s ease}\n.scene-host[data-sid=\"06\"] .step-btn:first-child{align-items:flex-start;text-align:left}\n.scene-host[data-sid=\"06\"] .step-btn:last-child{align-items:flex-end;text-align:right}\n.scene-host[data-sid=\"06\"] .step-btn[data-state=\"future\"]{color:#9aa0ad}\n.scene-host[data-sid=\"06\"] .step-btn[data-state=\"done\"]{color:var(--muted)}\n.scene-host[data-sid=\"06\"] .step-btn[data-state=\"done\"] .step-code{color:rgba(36,79,255,.72)}\n.scene-host[data-sid=\"06\"] .step-btn[data-state=\"active\"]{color:var(--ink)}\n.scene-host[data-sid=\"06\"] .step-btn[data-state=\"active\"] .step-code,.scene-host[data-sid=\"06\"] .step-btn[data-state=\"active\"] .step-cnt{color:var(--blue)}\n.scene-host[data-sid=\"06\"] .step-btn[data-state=\"active\"] .step-lbl{font-weight:600}\n.scene-host[data-sid=\"06\"] .step-btn:hover{color:var(--ink)}\n.scene-host[data-sid=\"06\"] .step-top{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap;font-size:13.5px;line-height:1.15}\n.scene-host[data-sid=\"06\"] .step-code{font-family:\"Archivo Expanded\",ui-sans-serif,sans-serif;font-weight:500;font-size:11px;letter-spacing:-.01em;color:inherit}\n.scene-host[data-sid=\"06\"] .step-lbl{font:400 12.5px/1.15 \"Glow Sans SC Extended\",\"PingFang SC\",sans-serif;letter-spacing:.015em;color:inherit;white-space:nowrap}\n.scene-host[data-sid=\"06\"] .step-cnt{font-family:\"Archivo Expanded\",ui-sans-serif,sans-serif;font-weight:500;font-size:10.5px;letter-spacing:-.01em;opacity:.88;white-space:nowrap}\n.scene-host[data-sid=\"06\"] #story-zone{position:absolute;left:28px;right:28px;z-index:7}\n.scene-host[data-sid=\"06\"] #stage-body{margin:0;font:400 14.2px/1.84 \"Glow Sans SC Extended\",\"PingFang SC\",sans-serif;letter-spacing:.005em;line-break:strict;color:var(--ink);user-select:text;-webkit-user-select:text}\n.scene-host[data-sid=\"06\"] #stage-body .ch{display:inline-block}\n.scene-host[data-sid=\"06\"] #stage-body .em{color:var(--blue)}\n.scene-host[data-sid=\"06\"] #summary-note{margin:8px 0 0;font:400 12.2px/1.64 \"Glow Sans SC Extended\",\"PingFang SC\",sans-serif;letter-spacing:.01em;line-break:strict;color:var(--muted);white-space:pre-line;user-select:text;-webkit-user-select:text}\n.scene-host[data-sid=\"06\"] #summary-note .ch{display:inline-block}\n.scene-host[data-sid=\"06\"] #summary-note .em{color:var(--blue)}\n.scene-host[data-sid=\"06\"] #intro-stage{position:absolute;left:28px;right:28px;z-index:7;display:flex;align-items:center;justify-content:center}\n.scene-host[data-sid=\"06\"] #intro-hit{width:100%;padding:24px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;cursor:pointer;color:var(--ink)}\n.scene-host[data-sid=\"06\"] #intro-hit:focus-visible{outline:2px dotted var(--blue);outline-offset:6px}\n.scene-host[data-sid=\"06\"] #intro-meta{font:400 12px/1.35 \"Glow Sans SC Extended\",\"PingFang SC\",sans-serif;letter-spacing:.02em;color:var(--muted);white-space:nowrap}\n.scene-host[data-sid=\"06\"] #intro-meta .num{font-size:13px;color:var(--blue);letter-spacing:-.02em;margin:0 1px}\n.scene-host[data-sid=\"06\"] #intro-copy{margin:0;font:400 15.5px/1.84 \"Glow Sans SC Extended\",\"PingFang SC\",sans-serif;letter-spacing:.005em;line-break:strict;color:var(--ink);text-align:center}\n.scene-host[data-sid=\"06\"] #intro-copy .ch{display:inline-block}\n.scene-host[data-sid=\"06\"] #intro-copy .em{color:var(--blue)}\n.scene-host[data-sid=\"06\"] #action-bar{position:absolute;left:28px;right:28px;z-index:7;display:flex;align-items:center;justify-content:center}\n.scene-host[data-sid=\"06\"] #step-cta{position:relative;height:38px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border:1px solid rgba(36,79,255,.46);background:rgba(36,79,255,.055);color:var(--blue);font:400 13.5px/1 \"Glow Sans SC Extended\",\"PingFang SC\",sans-serif;letter-spacing:.02em;transition:background .18s ease,border-color .18s ease}\n.scene-host[data-sid=\"06\"] #step-cta::after{content:\"\";position:absolute;left:-10px;right:-10px;top:-8px;bottom:-8px}\n.scene-host[data-sid=\"06\"] #step-cta:hover,.scene-host[data-sid=\"06\"] #step-cta:active{background:rgba(36,79,255,.11);border-color:var(--blue)}\n.scene-host[data-sid=\"06\"] #step-cta .cta-arr{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;line-height:1}\n.scene-host[data-sid=\"06\"] #reading{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}\n@media(prefers-reduced-motion:reduce){.scene-host[data-sid=\"06\"] *,.scene-host[data-sid=\"06\"] *::before,.scene-host[data-sid=\"06\"] *::after{transition:none!important}\n}\n",
+  html: "<main aria-label=\"06 · 今年最在意的项目（一页稿纸的诞生）\">\n  <div id=\"sheet\">\n    <canvas id=\"paper\" aria-hidden=\"true\"></canvas>\n    <canvas id=\"sky\" aria-hidden=\"true\"></canvas>\n    <header>\n      <h1 id=\"page-title\">今年，最上心的作品</h1>\n      <button type=\"button\" id=\"replay\" aria-label=\"重播飞鸟动画\"><svg data-icon=\"refresh\" aria-hidden=\"true\" focusable=\"false\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/></svg></button>\n    </header>\n    <section id=\"intro-stage\" aria-label=\"开场引导\">\n      <button type=\"button\" id=\"intro-hit\" aria-label=\"开始重走一遍\">\n        <div id=\"intro-meta\"></div>\n        <p id=\"intro-copy\"></p>\n      </button>\n    </section>\n    <div id=\"project-bar\">\n      <div id=\"project-info\">\n        <h2 id=\"project-name\"></h2>\n        <div id=\"project-meta\"></div>\n      </div>\n      <div id=\"counter\" aria-label=\"累计对话进度\">\n        <span id=\"count-num\" class=\"num\">01</span><span id=\"count-denom\" class=\"num\">/26</span><span id=\"count-unit\">场</span>\n      </div>\n    </div>\n    <button type=\"button\" id=\"frame-hit\" aria-label=\"稿纸，点按进入下一步\"></button>\n    <section id=\"progress-wrap\" aria-label=\"重走进度\">\n      <div id=\"progress-bar\" aria-hidden=\"true\"></div>\n      <div id=\"progress-steps\" role=\"tablist\" aria-label=\"阶段进度\"></div>\n    </section>\n    <section id=\"story-zone\" aria-label=\"阶段记录与总结\">\n      <p id=\"stage-body\"></p>\n      <p id=\"summary-note\" hidden></p>\n    </section>\n    <div id=\"action-bar\">\n      <button type=\"button\" id=\"step-cta\"></button>\n    </div>\n    <section id=\"reading\" aria-live=\"polite\"></section>\n  </div>\n</main>",
   run(__win: any, document: any, __ctrl: any, requestAnimationFrame: any, cancelAnimationFrame: any, setTimeout: any, clearTimeout: any, setInterval: any, clearInterval: any) {
 // Minimal Skill JSON Schema — Agent emits only text/counts; Manuscript Page auto-generates.
 const STORIES = {
@@ -629,7 +629,7 @@ function computeItemFontSize(w) {
   let sz = min(13.8, max(10.5, round(w * 0.056 * 10) / 10));
   const maxTW = w - 62;
   while (sz > 9.5) {
-    sky.font = '400 ' + sz + 'px "Capsule Dot SC", "PingFang SC", sans-serif';
+    sky.font = '400 ' + sz + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif';
     let widest = 0;
     for (const it of items) {
       const tw = sky.measureText(it.text).width;
@@ -667,7 +667,7 @@ function buildStrikeCrumbs(stageIdx) {
   const { x, y, w, h } = pageRect;
   const { topY, gapY, alignX } = itemRowGeom(x, y, w, h);
   const fsz = computeItemFontSize(w);
-  sky.font = '400 ' + fsz + 'px "Capsule Dot SC", "PingFang SC", sans-serif';
+  sky.font = '400 ' + fsz + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif';
   const newlyCut = [];
   items.forEach((it, idx) => {
     if (cutStageOf(idx) === stageIdx) newlyCut.push({ it, idx });
@@ -843,7 +843,7 @@ function drawCatalogInterior(x, y, w, h, clock, alphaMult, stageIdx, opts = {}) 
     sky.textAlign = 'left';
     sky.textBaseline = 'middle';
     sky.fillStyle = 'rgba(36,79,255,' + (lerp(0.76, 0.92, alignP) * boxA).toFixed(4) + ')';
-    sky.font = '400 10.5px "Capsule Dot SC", "PingFang SC", sans-serif';
+    sky.font = '400 10.5px "Glow Sans SC Extended", "PingFang SC", sans-serif';
     sky.fillText(alignP < 0.5 ? '草稿目录' : '删改整理中', boxX + 8, boxY + boxH / 2);
 
     // Subtle living ASCII shimmer on the right inside draft dashed box
@@ -926,7 +926,7 @@ function drawCatalogInterior(x, y, w, h, clock, alphaMult, stageIdx, opts = {}) 
     sky.textAlign = 'left';
 
     // Item code (01..05)
-    sky.font = '400 10px Silkscreen, monospace';
+    sky.font = '400 10px "Archivo Expanded", monospace';
     const codeColor = isKept && alignP > 0.3
       ? 'rgba(36,79,255,' + (0.94 * rowAlpha).toFixed(4) + ')'
       : localStrikeP > 0.25
@@ -937,7 +937,7 @@ function drawCatalogInterior(x, y, w, h, clock, alphaMult, stageIdx, opts = {}) 
 
     // Item text (real Chinese draft entry)
     const textX = rowX + 19;
-    sky.font = '400 ' + fsz + 'px "Capsule Dot SC", "PingFang SC", sans-serif';
+    sky.font = '400 ' + fsz + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif';
     const tw = sky.measureText(it.text).width;
     const textAlpha = isAlreadyCut
       ? 0.26
@@ -1027,17 +1027,17 @@ function drawFinalInterior(x, y, w, h, clock, alphaMult, titleP, stampScale, sta
   if (sub) {
     sky.globalAlpha = 0.62 * alphaMult * ease(0.05, 0.55, titleP);
     sky.fillStyle = '#181a20';
-    sky.font = '400 13px "Capsule Dot SC", "PingFang SC", sans-serif';
+    sky.font = '400 13px "Glow Sans SC Extended", "PingFang SC", sans-serif';
     sky.fillText(sub, cx, cy - 44);
   }
 
   // Hero work title — auto-shrinks gracefully if longer than pageW - 44
   let heroSize = 28;
-  sky.font = '700 ' + heroSize + 'px "Capsule Dot SC", "PingFang SC", sans-serif';
+  sky.font = '600 ' + (heroSize * 0.90).toFixed(1) + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif';
   const maxTW = w - 44;
   while (heroSize > 20 && sky.measureText(main).width > maxTW) {
     heroSize -= 1;
-    sky.font = '700 ' + heroSize + 'px "Capsule Dot SC", "PingFang SC", sans-serif';
+    sky.font = '600 ' + (heroSize * 0.90).toFixed(1) + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif';
   }
 
   const chars = [...main];
@@ -1070,7 +1070,7 @@ function drawFinalInterior(x, y, w, h, clock, alphaMult, titleP, stampScale, sta
   sky.textAlign = 'center';
   sky.globalAlpha = 0.88 * alphaMult * ease(0.2, 0.75, titleP);
   sky.fillStyle = '#244fff';
-  sky.font = '400 11.5px "Capsule Dot SC", "PingFang SC", sans-serif';
+  sky.font = '400 11.5px "Glow Sans SC Extended", "PingFang SC", sans-serif';
   sky.fillText(story.days + ' 天 · ' + story.total + ' 场对话', cx, cy + 20);
 
   const totalItems = (story.draftItems || []).length;
@@ -1080,10 +1080,10 @@ function drawFinalInterior(x, y, w, h, clock, alphaMult, titleP, stampScale, sta
   sky.fillStyle = '#181a20';
   let microSz = 10.5;
   const microTxt = '保留 ' + keptCnt + ' 处核心 · 删去 ' + cutCnt + ' 处多余';
-  sky.font = '400 ' + microSz + 'px "Capsule Dot SC", "PingFang SC", sans-serif';
+  sky.font = '400 ' + microSz + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif';
   while (microSz > 9 && sky.measureText(microTxt).width > w - 38) {
     microSz -= 0.5;
-    sky.font = '400 ' + microSz + 'px "Capsule Dot SC", "PingFang SC", sans-serif';
+    sky.font = '400 ' + microSz + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif';
   }
   sky.fillText(microTxt, cx, cy + 37);
   sky.restore();
@@ -1113,9 +1113,9 @@ function drawFinalInterior(x, y, w, h, clock, alphaMult, titleP, stampScale, sta
     sky.textAlign = 'center';
     sky.textBaseline = 'middle';
     sky.fillStyle = '#244fff';
-    sky.font = '700 14.5px "Capsule Dot SC", "PingFang SC", sans-serif';
+    sky.font = '600 13.5px "Glow Sans SC Extended", "PingFang SC", sans-serif';
     sky.fillText('定稿', 0, -6);
-    sky.font = '400 8.5px Silkscreen, monospace';
+    sky.font = '400 8.5px "Archivo Expanded", monospace';
     sky.fillText('2026', 0, 10.5);
     sky.restore();
 
@@ -1200,7 +1200,7 @@ function drawManuscriptPage(stageIdx, clock, alphaMult, isHovered, opts = {}) {
   sky.fillStyle = arch === 'revise'
     ? 'rgba(36,79,255,' + (0.78 * alphaMult).toFixed(4) + ')'
     : 'rgba(24,26,32,' + (0.50 * alphaMult).toFixed(4) + ')';
-  sky.font = '400 11px "Capsule Dot SC", "PingFang SC", sans-serif';
+  sky.font = '400 11px "Glow Sans SC Extended", "PingFang SC", sans-serif';
   sky.fillText(footerTxt, px + 14, py + ph - 16);
 
   // Interior artwork
@@ -1249,20 +1249,20 @@ function layout() {
   headY = round(49 - 18 * c);
   $('header').style.top = headY + 'px';
   $('#project-bar').style.top = round(102 - 18 * c) + 'px';
-  $('#count-num').style.fontSize = round(38 - 6 * c) + 'px';
-  $('#count-denom').style.fontSize = round(15 - 1.5 * c) + 'px';
+  $('#count-num').style.fontSize = round(36 - 5 * c) + 'px';
+  $('#count-denom').style.fontSize = round(14 - 1.5 * c) + 'px';
 
   // Responsive intro prompt typography for 320x568
-  const introFs = c > 0.45 ? round((19.5 - 2.0 * clamp((c - 0.45) / 0.55)) * 2) / 2 : 19.5;
+  const introFs = c > 0.45 ? round((16.2 - 1.7 * clamp((c - 0.45) / 0.55)) * 2) / 2 : 16.2;
   introCopyEl.style.fontSize = introFs + 'px';
-  introMetaEl.style.fontSize = (c > 0.45 ? 12 : 13) + 'px';
+  introMetaEl.style.fontSize = (c > 0.45 ? 11.2 : 12) + 'px';
 
   // Responsive story-zone typography so Stage 2 + summaryNote fit cleanly at 320x568
-  const bodyFs = c > 0.45 ? round((18 - 2.2 * clamp((c - 0.45) / 0.55)) * 2) / 2 : 18;
-  const bodyLh = c > 0.45 ? (1.80 - 0.14 * clamp((c - 0.45) / 0.55)).toFixed(2) : '1.80';
+  const bodyFs = c > 0.45 ? round((15.2 - 1.6 * clamp((c - 0.45) / 0.55)) * 2) / 2 : 15.2;
+  const bodyLh = c > 0.45 ? (1.82 - 0.14 * clamp((c - 0.45) / 0.55)).toFixed(2) : '1.82';
   bodyEl.style.fontSize = bodyFs + 'px';
   bodyEl.style.lineHeight = bodyLh;
-  const noteFs = c > 0.45 ? round((14 - 1.2 * clamp((c - 0.45) / 0.55)) * 2) / 2 : 14;
+  const noteFs = c > 0.45 ? round((12.6 - 1.1 * clamp((c - 0.45) / 0.55)) * 2) / 2 : 12.6;
   summaryNoteEl.style.fontSize = noteFs + 'px';
   summaryNoteEl.style.marginTop = round(10 - 3 * c) + 'px';
 
@@ -1776,9 +1776,9 @@ motion.addEventListener('change', () => {
 });
 
 Promise.all([
-  document.fonts.load('700 28px "Capsule Dot SC"'),
-  document.fonts.load('400 18px "Capsule Dot SC"'),
-  document.fonts.load('400 40px Silkscreen')
+  document.fonts.load('600 26px "Glow Sans SC Extended"'),
+  document.fonts.load('400 16px "Glow Sans SC Extended"'),
+  ...[500,600].map(w=>document.fonts.load(w+' 36px "Archivo Expanded"'))
 ]).then(() => {
   layout(); ready = true; replayBtn.hidden = motion.matches; play();
 });
