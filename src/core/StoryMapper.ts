@@ -7,6 +7,7 @@ function opening(r: RecapReportV3) {
   return {
     ...r.opening,
     id: r.id,
+    recipient: r.recipient,
     year: r.year,
     range: r.observed.rangeLabel,
     metaRight: tools.length >= 2 ? `${tools.length} 个窗口` : activeDays > 0 ? `${activeDays} 天` : `${r.year} 年`,

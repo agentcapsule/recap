@@ -297,10 +297,10 @@ function buildOpening(capsule: Capsule, fragments: string[], firstIso: string): 
 
   const gatherNote: [string, string] =
     toolCount >= 2
-      ? [`散落在 ${toolCount} 个窗口里的这一年，`, '我都替你收进这里了。']
+      ? [`这一年散落在 ${toolCount} 个窗口里的对话碎片，`, '我替你找回来了，一起收进胶囊吧。']
       : activeDays != null
-        ? [`散落在这 ${activeDays} 天里的对话，`, '我都替你收进这里了。']
-        : ['这一年散落在屏幕里的字，', '我都替你收进这里了。']
+        ? [`这一年散落在 ${activeDays} 天里的对话碎片，`, '我替你找回来了，一起收进胶囊吧。']
+        : ['这一年散落在屏幕各处的对话碎片，', '我替你找回来了，一起收进胶囊吧。']
 
   const rawQuote = op?.quote ?? `${capsule.year} 年的对话，都收进这里了。`
   const wrappedQuote = /^[「『“]/.test(rawQuote) ? rawQuote : `「${rawQuote}」`
@@ -548,7 +548,6 @@ function buildLetter(capsule: Capsule): RecapLetter {
 }
 
 function buildSeal(capsule: Capsule, fragments: string[]): RecapSeal {
-  const nextYear = capsule.year + 1
   const toolCount = capsule.sources?.tools?.length ?? 0
   const posterQuote =
     capsule.seal?.posterQuote ??
@@ -559,16 +558,16 @@ function buildSeal(capsule: Capsule, fragments: string[]): RecapSeal {
     `明年再聊起这些事的时候，记得回头看看 ${capsule.year} 年的自己。`
 
   return {
-    writeTitle: `留给 ${nextYear}`,
+    writeTitle: '轮到你说了',
     sealedTitle: `${capsule.year} 年度胶囊`,
-    promptLabel: '封存之前，给明年的自己留一句话',
-    placeholder: '写一句，连同这一年一起收进去',
+    promptLabel: `看完 AI 眼里的 ${capsule.year}，你有什么感触或想补充的话吗？`,
+    placeholder: '写下今年的感触或补充，可生成分享图',
     sampleNote,
     closingPlain:
       toolCount >= 2
         ? [`散落在 ${toolCount} 个窗口里的这一年，`, '都已经安安静静收进这里了。']
         : ['这一年散落在屏幕里的字，', '都已经安安静静收进这里了。'],
-    closingWithNote: ['这一年，连同你留给明年的这句话，', '都已经安安静静收进这里了。'],
+    closingWithNote: ['这一年，连同你的这句补充，', '都已经安安静静收进这里了。'],
     fallbackTokens: fragments,
     posterQuote,
   }

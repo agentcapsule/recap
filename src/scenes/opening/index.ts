@@ -12,8 +12,7 @@ import {
 import { markOn, buildWhiteAtlas, createFlight } from '../shared/flight'
 import type { SceneDefinition } from '../../core/SceneTypes'
 import {
-  CAP_H,
-  CAP_R,
+  OPENING_CAPSULE_GEOM,
   createCapsuleRenderer,
   createPaperBackground,
   makeRotMatrix,
@@ -23,9 +22,42 @@ import {
 import html from './template.html?raw'
 import css from './style.css?raw'
 
+type OpeningPhase = 'cover' | 'gathering' | 'sealed' | 'opening' | 'opened' | 'exiting'
+
+interface FragItem {
+  sx: number
+  sy: number
+  ox: number
+  oy: number
+  bobPh: number
+  bobAmp: number
+  enterDelay: number
+  delay: number
+  dur: number
+  id: number
+}
+
+interface WispItem {
+  sx: number
+  sy: number
+  ox: number
+  oy: number
+  rot: number
+  bobPh: number
+  bobAmp: number
+  enterDelay: number
+  delay: number
+  dur: number
+  gIdx: number
+  isChip: boolean
+  w: number
+  id: number
+  sz: number
+}
+
 export const openingScene: SceneDefinition<'01'> = {
   id: '01',
-  initialPhase: 'sealed',
+  initialPhase: 'cover',
   css,
   html,
   mount(scene) {
@@ -37,13 +69,15 @@ export const openingScene: SceneDefinition<'01'> = {
     const sky = $<HTMLCanvasElement>('#sky').getContext('2d')!
     const replayBtn = $('#replay')
     const capsuleHit = $('#capsule-hit')
+    const openBtn = $('#open-btn')
+    const openBtnLabel = $('#open-btn-label')
     const openHint = $('#open-hint')
+    const skipBtn = $('#skip-btn')
     const openedActions = $('#opened-actions')
     const enterBtn = $('#enter-btn')
     const resealBtn = $('#reseal-btn')
     const readingEl = $('#reading')
     $('main').setAttribute('aria-label', `01 · ${story.year} 年度胶囊`)
-    capsuleHit.setAttribute('aria-label', `打开 ${story.year} 年度胶囊`)
     $('#enter-label').textContent = `进入 ${story.year} · ${story.activeDays} 天`
 
     const paperColor = '#fafaf6',
@@ -51,11 +85,9 @@ export const openingScene: SceneDefinition<'01'> = {
       mutedColor = '#414854',
       blueColor = '#244fff'
     const params = new URLSearchParams(location.search)
-    const forceStatic = params.get('static') === '1'
-    const forceOpened = params.get('state') === 'opened' || params.get('open') === '1'
+    const forceStatic = scene.staticCapture || params.get('static') === '1'
+    const forceOpened = scene.staticCapture || params.get('state') === 'opened' || params.get('open') === '1'
     const handoffStay = params.get('handoff') === 'stay'
-
-    // Authentic 04/07/08 articulated ASCII bird atlas
 
     const atlas = scene.atlas
     let whiteAtlas: HTMLCanvasElement | null = null
@@ -76,22 +108,42 @@ export const openingScene: SceneDefinition<'01'> = {
     const divResGlyphs = ['#', '@', '&', '%', 'H', 'X', '=', '+', '0', '1', '5', '8']
       .map(idxOf)
       .filter((i) => i >= 0)
-
     const wispGlyphs = ['.', ':', "'", '`', '~', '-', '+', '/', 'o', 'x'].map(idxOf).filter((i) => i >= 0)
 
-    // Exact articulated 3D swallow from 04/07/08
-
     const bird = createFlight(scene, sky, () => height, true)
-
-    const { capBackCv, capFrontCv, renderCapsuleBuffers } = createCapsuleRenderer()
+    const GEOM = OPENING_CAPSULE_GEOM
+    const { capBackCv, capFrontCv, renderCapsuleBuffers } = createCapsuleRenderer(GEOM)
     const drawBackground = createPaperBackground(bg, paperColor, mutedColor)
 
-    // Compute camera-to-sheet transform & mouth projection for Layer 2 interior world
-    function getCapPose(tSealed: number, live: number, openSep: number, openT: number, dragLift: number) {
+    const COVER_SEP = 0.92
+    const INHALE_END = 1.15
+    const CLOSE_END = 1.75
+    const SEAL_SETTLE_T = 2.15
+    const CHARGE_END = 2.35
+    const OPEN_DUR = 2.65
+    const EXIT_DUR = 0.85
+
+    let phase: OpeningPhase = forceOpened ? 'opened' : 'cover'
+    let ready = false,
+      raf = 0,
+      lastNow = 0
+    let coverT = 0,
+      sealedT = 0,
+      gatherT = 0,
+      openT = 0,
+      exitT = 0,
+      liveT = 0
+    let dragStartY: number | null = null,
+      dragLift = 0,
+      dragOpened = false
+    let maxWaveR = 980
+
+    function getCapPose(tGather: number, live: number, _openSep: number, openTVal: number, lift: number) {
+      const isStatic = scene.reducedMotion || forceStatic
       let sep = 0,
-        rx = 0.46,
-        ry = -0.22 + sin(live * 0.62) * 0.2,
-        rz = 0.56
+        rx = 0.32,
+        ry = -0.18 + sin(live * 0.62) * 0.16,
+        rz = 0.54
       let topRx = 0,
         topRy = 0,
         topRz = 0,
@@ -100,25 +152,31 @@ export const openingScene: SceneDefinition<'01'> = {
         botRz = 0
       let topShiftX = 0,
         botShiftX = 0
-      if (phase === 'sealed') {
-        const appearU = ease(CHAOS_END, APPEAR_END, tSealed)
-        const closeU = ease(PACK_END, CLOSE_END, tSealed)
-        // Start wide open (0.60) so empty hollow mouths are unmistakably readable!
-        sep = lerp(0.6, 0.0, closeU)
-        // Slight expressive pitch open while catching fragments
-        rx = 0.48 + 0.14 * (1 - closeU) + sin(live * 0.9) * 0.04
-        ry = -0.24 + sin(live * 0.65) * 0.22 + (1 - appearU) * 0.5
-        rz = 0.58 - 0.14 * (1 - closeU) + sin(live * 0.7) * 0.035
-        if (dragLift > 0) {
-          sep += clamp(dragLift / 165, 0, 0.34)
-        }
+
+      if (phase === 'cover') {
+        const capIn = isStatic ? 1 : easeOutCubic(clamp((coverT - 0.72) / 0.76))
+        sep = lerp(1.38, COVER_SEP, capIn) + (lift > 0 ? clamp(lift / 175, 0, 0.28) : 0)
+        rx = 0.34 + sin(live * 0.85) * 0.022
+        ry = -0.18 + sin(live * 0.6) * 0.14
+        rz = 0.52 + sin(live * 0.65) * 0.02
+      } else if (phase === 'sealed') {
+        sep = lift > 0 ? clamp(lift / 175, 0, 0.28) : 0
+        rx = 0.32 + sin(live * 0.8) * 0.02
+        ry = -0.18 + sin(live * 0.65) * 0.14
+        rz = 0.54 + sin(live * 0.7) * 0.02
+      } else if (phase === 'gathering') {
+        const closeU = ease(INHALE_END, CLOSE_END, tGather)
+        sep = lerp(COVER_SEP, 0.0, closeU)
+        rx = lerp(0.34, 0.32, closeU) + sin(live * 0.9) * 0.02 * (1 - closeU)
+        ry = -0.18 + sin(live * 0.65) * 0.16 * (1 - closeU * 0.5)
+        rz = lerp(0.52, 0.54, closeU) + sin(live * 0.7) * 0.02
       } else if (phase === 'opening') {
-        const bU = clamp((openT - 0.18) / 0.84)
+        const bU = clamp((openTVal - 0.16) / 0.8)
         sep = easeOutCubic(bU) * 1.75
         const tumble = easeInOutCubic(bU)
-        rx = 0.46
-        ry = -0.22
-        rz = 0.56
+        rx = 0.32
+        ry = -0.18
+        rz = 0.54
         topRx = -tumble * 0.72
         topRy = tumble * 0.85
         topRz = -tumble * 0.62
@@ -128,64 +186,83 @@ export const openingScene: SceneDefinition<'01'> = {
         topShiftX = tumble * 0.32
         botShiftX = -tumble * 0.28
       }
+
       const M_top = makeRotMatrix(rx + topRx, ry + topRy, rz + topRz)
       const M_bot = makeRotMatrix(rx + botRx, ry + botRy, rz + botRz)
       const M_mid = makeRotMatrix(rx, ry, rz)
       return { sep, rx, ry, rz, M_top, M_bot, M_mid, topShiftX, botShiftX }
     }
 
-    // Inbound chaotic memory chips & fragments (reused across chaos -> open -> inhale)
-    const CHAOS_COUNT = 38
-    const wisps = Array.from({ length: CHAOS_COUNT }, (_, i) => {
-      const side = i % 4
-      const x =
-        side === 0 ? 38 + hash(i * 17) * 78 : side === 1 ? 274 + hash(i * 23) * 82 : 42 + hash(i * 31) * 306
-      const y =
-        side === 2 ? 138 + hash(i * 37) * 88 : side === 3 ? 480 + hash(i * 41) * 92 : 165 + hash(i * 43) * 380
-      const gIdx = wispGlyphs[floor(hash(i * 101 + 5) * wispGlyphs.length)] || 0
-      const isChip = i % 5 === 0
-      return {
-        sx: x,
-        sy: y,
-        rot: (hash(i * 53) - 0.5) * 1.4,
-        bobPh: hash(i * 59) * tau,
-        bobAmp: 5 + hash(i * 67) * 11,
-        delay: (i / CHAOS_COUNT) * 0.82 + hash(i * 71) * 0.18,
-        dur: 0.66 + hash(i * 79) * 0.28,
-        gIdx,
-        isChip,
-        w: 18 + floor(hash(i * 83) * 26),
-        id: i,
-        sz: 0.85 + hash(i * 113 + 7) * 0.55,
-      }
-    })
+    const CHAOS_COUNT = 24
+    let wisps: WispItem[] = []
+    let fragItems: FragItem[] = []
+    const isTimeToken = (s: string) => /^\d{2}[.:]\d{2}$/.test(String(s || ''))
 
-    // Readable memory words floating chaotically then diving into the hollow capsule mouth
-    const fragItems = Array.from({ length: 10 }, (_, i) => {
-      const spots = [
-        [78, 195],
-        [298, 176],
-        [64, 312],
-        [322, 292],
-        [88, 432],
-        [308, 412],
-        [132, 162],
-        [258, 472],
-        [72, 508],
-        [296, 512],
+    function layoutFragments(cx: number, cy: number, sc: number, availTop: number, availBottom: number) {
+      const spanH = max(120, availBottom - availTop)
+      const minY = availTop + 22,
+        maxY = availBottom - 22
+      const slots: Array<[number, number, number, number]> = [
+        [-42, -4, -14, -8],
+        [42, 6, 14, 8],
+        [-2, -40, 4, -14],
+        [2, 38, -4, 14],
+        [-102, -32, -22, -10],
+        [100, 28, 22, 10],
+        [-88, 34, -20, 12],
+        [92, -38, 20, -12],
+        [-124, -74, -26, -16],
+        [122, 72, 26, 16],
       ]
-      return {
-        sx: spots[i][0],
-        sy: spots[i][1],
-        bobPh: i * 1.37,
-        bobAmp: 6 + (i % 3) * 3,
-        delay: 0.1 + i * 0.095,
-        dur: 0.78,
-        id: i,
-      }
-    })
+      const spread = clamp(sc, 0.84, 1.02)
+      const count = min(slots.length, story.fragments.length || 10)
+      fragItems = Array.from({ length: count }, (_, i) => {
+        const [dx, dy, ox, oy] = slots[i]
+        return {
+          sx: clamp(cx + dx * spread, 46, 344),
+          sy: clamp(cy + dy * spread * (spanH > 260 ? 1 : 0.84), minY, maxY),
+          ox,
+          oy,
+          bobPh: i * 1.37,
+          bobAmp: 2.2 + (i % 3) * 0.75,
+          enterDelay: 0.04 + (i / max(1, count)) * 0.48,
+          delay: (i / max(1, count)) * 0.34,
+          dur: 0.62,
+          id: i,
+        }
+      })
 
-    // Outgoing spark particles when capsule bursts open
+      const rx = min(134, 110 * sc + 20)
+      const ry = min(spanH * 0.42, 130 * sc)
+      const wMinY = availTop + 12,
+        wMaxY = availBottom - 12
+      wisps = Array.from({ length: CHAOS_COUNT }, (_, i) => {
+        const th = hash(i * 53 + 7) * tau
+        const ringR = 0.24 + hash(i * 61 + 13) * 0.68
+        const wx = clamp(cx + cos(th) * rx * ringR, 28, 362)
+        const wy = clamp(cy + sin(th) * ry * ringR, wMinY, wMaxY)
+        const gIdx = wispGlyphs[floor(hash(i * 101 + 5) * wispGlyphs.length)] || 0
+        const isChip = i % 6 === 0
+        return {
+          sx: wx,
+          sy: wy,
+          ox: cos(th) * 16,
+          oy: sin(th) * 12,
+          rot: (hash(i * 53) - 0.5) * 1.2,
+          bobPh: hash(i * 59) * tau,
+          bobAmp: 2.6 + hash(i * 67) * 5,
+          enterDelay: 0.02 + (i / CHAOS_COUNT) * 0.56 + hash(i * 71) * 0.06,
+          delay: (i / CHAOS_COUNT) * 0.38 + hash(i * 71) * 0.14,
+          dur: 0.54 + hash(i * 79) * 0.22,
+          gIdx,
+          isChip,
+          w: 15 + floor(hash(i * 83) * 18),
+          id: i,
+          sz: 0.72 + hash(i * 113 + 7) * 0.42,
+        }
+      })
+    }
+
     const burstPts = Array.from({ length: 48 }, (_, i) => {
       const ang = hash(i * 61 + 17) * tau
       const spd = 75 + hash(i * 47 + 29) * 165
@@ -193,68 +270,203 @@ export const openingScene: SceneDefinition<'01'> = {
       return { ang, spd, gIdx, id: i, sz: 0.82 + hash(i * 97 + 3) * 0.68 }
     })
 
+    function drawFragmentsLayer(
+      tGather: number,
+      live: number,
+      mouthX: number,
+      mouthY: number,
+      behindFront: boolean,
+    ) {
+      const inCover = phase === 'cover'
+      const inSealed = phase === 'sealed'
+      const isStatic = scene.reducedMotion || forceStatic
+      const isInhaling = phase === 'gathering'
+
+      if (!inSealed) {
+        for (let i = 0; i < wisps.length; i++) {
+          const w = wisps[i]
+          const enterU = inCover && !isStatic ? ease(w.enterDelay, w.enterDelay + 0.42, coverT) : 1
+          if (enterU <= 0.01) continue
+          const u = isInhaling ? clamp((tGather - w.delay) / w.dur) : 0
+          if (u >= 1) continue
+          const isInside = u > 0.62
+          if (isInside !== behindFront) continue
+          const bobX = isStatic ? 0 : sin(live * 0.85 + w.bobPh) * w.bobAmp * 0.45
+          const bobY = isStatic ? 0 : cos(live * 1.05 + w.bobPh) * w.bobAmp * 0.55
+          const drift = 1 - easeOutCubic(enterU)
+          const x0 = w.sx + bobX + w.ox * drift
+          const y0 = w.sy + bobY + w.oy * drift
+          const cpx = lerp(x0, mouthX, 0.58)
+          const cpy = min(y0, mouthY) - 38 - hash(w.id * 29) * 30
+          const eu = easeInOutCubic(u)
+          const mu = 1 - eu
+          const px = mu * mu * x0 + 2 * mu * eu * cpx + eu * eu * mouthX
+          const py = mu * mu * y0 + 2 * mu * eu * cpy + eu * eu * (mouthY + eu * 14)
+          const baseA = (!isInhaling ? 0.38 : (1 - ease(0.78, 1, u)) * (w.isChip ? 0.68 : 0.8)) * enterU
+          const sc = lerp(1, 0.46, eu) * lerp(0.84, 1, enterU)
+          if (w.isChip) {
+            sky.save()
+            sky.translate(px, py)
+            sky.rotate(w.rot * (1 - eu))
+            sky.globalAlpha = baseA
+            sky.strokeStyle = behindFront ? 'rgba(250,250,246,.78)' : 'rgba(36,79,255,.46)'
+            sky.lineWidth = 1
+            sky.fillStyle = behindFront ? 'rgba(250,250,246,.22)' : 'rgba(36,79,255,.07)'
+            const rw = w.w * sc,
+              rh = 6.5 * sc
+            sky.beginPath()
+            sky.roundRect(-rw / 2, -rh / 2, rw, rh, 3.25 * sc)
+            sky.fill()
+            sky.stroke()
+            sky.restore()
+          } else {
+            if (behindFront)
+              markWhite(w.gIdx, u > 0.45 ? 2 : 1, px, py, (6.5 + w.sz * 3.5) * sc, (8.2 + w.sz * 4) * sc, baseA)
+            else mark(w.gIdx, u > 0.45 ? 2 : 0, px, py, (6.5 + w.sz * 3.5) * sc, (8.2 + w.sz * 4) * sc, baseA)
+          }
+        }
+
+        const frags = story.fragments
+        for (let i = 0; i < fragItems.length; i++) {
+          const f = fragItems[i]
+          const labelText = String(frags[i % frags.length] ?? '')
+          if (!labelText) continue
+          const enterU = inCover && !isStatic ? ease(f.enterDelay, f.enterDelay + 0.46, coverT) : 1
+          if (enterU <= 0.01) continue
+          const u = isInhaling ? clamp((tGather - f.delay) / f.dur) : 0
+          if (u >= 1) continue
+          const isInside = u > 0.62
+          if (isInside !== behindFront) continue
+          const bobX = isStatic ? 0 : sin(live * 0.75 + f.bobPh) * 1.8
+          const bobY = isStatic ? 0 : cos(live * 0.95 + f.bobPh) * f.bobAmp
+          const drift = 1 - easeOutCubic(enterU)
+          const x0 = f.sx + bobX + f.ox * drift
+          const y0 = f.sy + bobY + f.oy * drift
+          const cpx = lerp(x0, mouthX, 0.55)
+          const cpy = min(y0, mouthY) - 44
+          const eu = easeInOutCubic(u)
+          const mu = 1 - eu
+          const px = mu * mu * x0 + 2 * mu * eu * cpx + eu * eu * mouthX
+          const py = mu * mu * y0 + 2 * mu * eu * cpy + eu * eu * (mouthY + eu * 16)
+          const a = (!isInhaling ? 1 : 1 - ease(0.72, 1, u)) * enterU
+          const sc = lerp(1, 0.42, eu) * lerp(0.82, 1, easeOutCubic(enterU))
+          const isDate = isTimeToken(labelText)
+
+          sky.save()
+          sky.font = isDate
+            ? '500 10.5px "Archivo Expanded",sans-serif'
+            : '400 12px "Glow Sans SC Extended",sans-serif'
+          const tw = sky.measureText(labelText).width
+          const pillH = 23,
+            dotR = 2,
+            dotGap = 5,
+            padX = 8
+          const pillW = padX * 2 + dotR * 2 + dotGap + tw
+          const drawX = !isInhaling ? clamp(px, 16 + pillW * 0.5, 374 - pillW * 0.5) : px
+          sky.translate(drawX, py)
+          sky.scale(sc, sc)
+          sky.globalAlpha = a
+
+          if (!behindFront) {
+            sky.fillStyle = 'rgba(250,250,246,0.94)'
+            sky.strokeStyle = isDate ? 'rgba(36,79,255,0.40)' : 'rgba(24,26,32,0.16)'
+            sky.lineWidth = 1
+            sky.beginPath()
+            sky.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, pillH / 2)
+            sky.fill()
+            sky.stroke()
+
+            sky.fillStyle = isDate ? blueColor : 'rgba(24,26,32,0.34)'
+            sky.beginPath()
+            sky.arc(-pillW / 2 + padX + dotR, 0, dotR, 0, tau)
+            sky.fill()
+
+            sky.fillStyle = u > 0.35 ? blueColor : isDate ? blueColor : inkColor
+          } else {
+            sky.fillStyle = '#fafaf6'
+          }
+          sky.textBaseline = 'middle'
+          sky.textAlign = 'left'
+          sky.fillText(labelText, -pillW / 2 + padX + dotR * 2 + dotGap, 0.5)
+          sky.restore()
+        }
+      }
+
+      if (!behindFront && (inSealed || (phase === 'gathering' && tGather >= CLOSE_END))) {
+        const idleA = inSealed ? (isStatic ? 1 : ease(0, 0.35, sealedT)) : ease(CLOSE_END, SEAL_SETTLE_T, tGather)
+        for (let i = 0; i < 14; i++) {
+          const ang = hash(i * 37 + 5) * tau + live * (0.42 + 0.2 * hash(i * 19))
+          const r = (94 + hash(i * 53 + 9) * 40) * capScale
+          const px = capX + cos(ang) * r
+          const py = capY + sin(ang) * r * 0.95 + sin(live * 1.5 + i) * 4
+          const a = idleA * (0.26 + 0.36 * sin(live * 2.8 + i * 1.7))
+          mark(i % 3 === 0 ? idxOf('+') : idxOf('.'), i % 2 ? 2 : 0, px, py, 6.5 * capScale, 8 * capScale, a)
+        }
+      }
+    }
+
     function drawCapsuleAssembly(
       cx: number,
       cy: number,
       sc: number,
-      tSealed: number,
+      tGather: number,
       live: number,
       openSep: number,
-      openT: number,
+      openTVal: number,
       openAlpha: number,
-      dragLift: number,
+      lift: number,
       lockFlash: number,
       usePaper: boolean,
     ) {
-      if (openAlpha <= 0.005) return
-      // Subtle alive nudge/thump every ~1.9s when closed & ready!
-      const isReady = phase === 'sealed' && tSealed >= PROC_END
-      const thumpPhase = (live * 0.55) % 1
+      if (openAlpha <= 0.005) {
+        if (phase === 'cover') drawFragmentsLayer(tGather, live, cx, cy, false)
+        return
+      }
+      const isReady = phase === 'sealed' || (phase === 'gathering' && tGather >= CLOSE_END)
+      const thumpPhase = (live * 0.85) % 1
       const thump =
-        isReady && !(scene.reducedMotion || forceStatic) && thumpPhase < 0.16
-          ? sin((thumpPhase / 0.16) * PI) * 2.4 * sc
+        isReady && !(scene.reducedMotion || forceStatic) && thumpPhase < 0.18
+          ? sin((thumpPhase / 0.18) * PI) * 2.2 * sc
           : 0
-      const wobbleY = (openSep > 0 ? 0 : sin(live * 1.8) * 3.0 * sc) + thump * 0.4
+      const wobbleY = (openSep > 0 ? 0 : sin(live * 1.8) * 2.6 * sc) + thump * 0.45
       const cyB = cy + wobbleY
       const cxB = cx + thump * sin(live * 14) * 0.8
 
-      const appearU = phase === 'sealed' ? ease(CHAOS_END - 0.12, APPEAR_END - 0.15, tSealed) : 1
-      const capA = openAlpha * appearU
-      const fillLevel = phase === 'sealed' ? ease(CHAOS_END + 0.88, PACK_END + 0.15, tSealed) : 1
-      const procEnergy = phase === 'sealed' ? ease(CLOSE_END - 0.3, PROC_END, tSealed) : 1
-      const pose = getCapPose(tSealed, live, openSep, openT, dragLift)
-      const drawSz = round(282 * sc * lerp(0.72, 1.0, easeOutCubic(appearU)))
-
-      // Ambient halo removed for crisp 1-bit print aesthetic
+      const capA = openAlpha
+      const fillLevel =
+        phase === 'cover' ? 0 : phase === 'gathering' ? ease(0.18, INHALE_END + 0.15, tGather) : 1
+      const procEnergy =
+        phase === 'cover' ? 0 : phase === 'gathering' ? ease(CLOSE_END - 0.25, SEAL_SETTLE_T, tGather) : 1
+      const pose = getCapPose(tGather, live, openSep, openTVal, lift)
+      const spanGuess = GEOM.viewSpanBase + min(pose.sep * GEOM.viewSpanSepMul, GEOM.viewSpanSepMax)
+      const drawSz = round(316 * sc * clamp(spanGuess / 1.18, 1.0, 1.32))
 
       const viewSpan = renderCapsuleBuffers(pose, fillLevel, procEnergy, usePaper, capA, lockFlash)
       const halfSz = drawSz * 0.5
-      // Projected open mouth center of lower cup (target where falling fragments dive!)
-      const mP = projectPoint(0, pose.sep * 0.52 + 0.12, 0, pose.M_bot)
+      const mP = projectPoint(0, pose.sep * 0.52 + 0.12, 0, pose.M_bot, GEOM.camDist)
       const mouthX = cxB + (mP[0] / viewSpan) * halfSz
       const mouthY = cyB + (mP[1] / viewSpan) * halfSz
 
-      // --- LAYER 1: Inner concave cavity & far shell walls ---
+      // Layer 1: Inner concave cavity
       sky.save()
       sky.imageSmoothingEnabled = true
       sky.drawImage(capBackCv, cxB - halfSz, cyB - halfSz, drawSz, drawSz)
       sky.restore()
 
-      // --- LAYER 2: TRUE OCCLUDED INTERIOR (falling items + rising ASCII scramble + stirring bird!) ---
+      // Layer 2: Occluded interior
       if (capA > 0.15 && (fillLevel > 0.02 || procEnergy > 0.05)) {
-        const isClosed = phase === 'opening' || (phase === 'sealed' && tSealed >= CLOSE_END - 0.12)
-        // Render interior onto offscreen clipped layer so it sits strictly BETWEEN back wall and front glass
+        const isClosed =
+          phase === 'sealed' || phase === 'opening' || (phase === 'gathering' && tGather >= CLOSE_END - 0.1)
         sky.save()
-        traceCapsuleInterior(sky, cxB, cyB, drawSz, viewSpan, pose, !isClosed)
+        traceCapsuleInterior(sky, cxB, cyB, drawSz, viewSpan, pose, !isClosed, GEOM)
         sky.clip()
 
-        // 2a. Rising boiling ASCII scramble filling the hollow capsule (softer so bird stands out)
         const denseCount = round(lerp(12, 42, fillLevel) * (isClosed ? 1.0 : 0.8))
-        const fillTop = lerp(cyB + 92 * sc, cyB - 86 * sc, fillLevel)
+        const fillTop = lerp(cyB + 98 * sc, cyB - 94 * sc, fillLevel)
         const tickB = floor(live * (6.5 + procEnergy * 5.0))
         for (let i = 0; i < denseCount; i++) {
-          const gx = cxB + (hash(i * 37 + tickB * 3) - 0.5) * 96 * sc
-          const gy = lerp(fillTop, cyB + 92 * sc, hash(i * 53 + tickB * 5))
+          const gx = cxB + (hash(i * 37 + tickB * 3) - 0.5) * 78 * sc
+          const gy = lerp(fillTop, cyB + 98 * sc, hash(i * 53 + tickB * 5))
           const p = hash(i * 71 + tickB * 11)
           const gIdx = scrambleGlyphs[floor(p * scrambleGlyphs.length)] || 6
           const band = p > 0.62 ? 2 : p > 0.28 ? 1 : 0
@@ -262,56 +474,52 @@ export const openingScene: SceneDefinition<'01'> = {
           markWhite(gIdx, band, gx, gy, (8.0 + p * 3.5) * sc, (9.8 + p * 4.0) * sc, a)
         }
 
-        // 2b. Living winged creature stirring & flapping INSIDE the charged capsule (enlarged 1.5x!)
         if (procEnergy > 0.08 && openSep < 0.35) {
           const bStir = procEnergy * (1 - openSep * 2.5) * capA
           const bx = cxB + sin(live * 1.65) * 8 * sc
           const by = cyB + cos(live * 1.25) * 7 * sc - 2 * sc
           const bRot = -0.46 + sin(live * 2.1) * 0.22
-          const bScale = 0.66 * sc * (1 + 0.06 * sin(live * 3.2))
-          bird(bx, by, bScale, bRot, live * 1.35, min(1, bStir * 1.0), { lightAtlas: whiteAtlas ?? atlas })
+          const bScale = 0.58 * sc * (1 + 0.06 * sin(live * 3.2))
+          bird(bx, by, bScale, bRot, live * 1.35, min(1, bStir), { lightAtlas: whiteAtlas ?? atlas })
         }
         sky.restore()
       }
 
-      // 2c. Fragments that have ALREADY crossed the rim and are falling inside Layer 2
-      if (phase === 'sealed') {
-        drawFragmentsLayer(tSealed, live, mouthX, mouthY, true)
+      if (phase === 'cover' || phase === 'gathering') {
+        drawFragmentsLayer(tGather, live, mouthX, mouthY, true)
       }
 
-      // --- LAYER 3: Translucent front glass shell, specular highlights & crisp cut rim ---
+      // Layer 3: Translucent front glass shell
       sky.save()
       sky.imageSmoothingEnabled = true
       sky.drawImage(capFrontCv, cxB - halfSz, cyB - halfSz, drawSz, drawSz)
       sky.restore()
 
-      // 3b. Charged outer ASCII shimmer wrapping across the closed full capsule (visually distinct from empty!)
+      // Outer ASCII shimmer across closed full capsule
       if (procEnergy > 0.15 && openSep < 0.22 && capA > 0.1) {
         const tickO = floor(live * 7.5)
         const shN = round(34 * procEnergy)
         const { M_mid } = pose
         for (let i = 0; i < shN; i++) {
           const th = (hash(i * 41 + floor(live * 1.5) * 7) - 0.5) * 2.4
-          const ly = (hash(i * 29 + 13) - 0.5) * (CAP_H * 2 + CAP_R * 1.1)
-          const r = abs(ly) > CAP_H ? sqrt(max(0, CAP_R * CAP_R - (abs(ly) - CAP_H) ** 2)) : CAP_R
+          const ly = (hash(i * 29 + 13) - 0.5) * (GEOM.h * 2 + GEOM.r * 1.1)
+          const r = abs(ly) > GEOM.h ? sqrt(max(0, GEOM.r * GEOM.r - (abs(ly) - GEOM.h) ** 2)) : GEOM.r
           const lx = r * 1.02 * sin(th),
             lz = r * 1.02 * cos(th)
-          const p = projectPoint(lx, ly, lz, M_mid)
+          const p = projectPoint(lx, ly, lz, M_mid, GEOM.camDist)
           if (p[2] < 0) continue
-          const px = cxB + (p[0] / viewSpan) * halfSz,
-            py = cyB + (p[1] / viewSpan) * halfSz
+          const px = cxB + (p[0] / viewSpan) * halfSz
+          const py = cyB + (p[1] / viewSpan) * halfSz
           const gIdx = scrambleGlyphs[floor(hash(i * 67 + tickO * 17) * scrambleGlyphs.length)] || 4
           const pulse = 0.35 + 0.65 * sin(live * 4.5 + i * 1.9)
           markWhite(gIdx, pulse > 0.6 ? 2 : 1, px, py, 6.8 * sc, 8.4 * sc, pulse * procEnergy * 0.68 * capA)
         }
       }
 
-      // 3c. Lock-in seam pulse ring when halves latch shut
       if (lockFlash > 0.01) {
         const ringR = (72 + (1 - lockFlash) * 48) * sc
-        const n = 32
-        for (let i = 0; i < n; i++) {
-          const th = (i / n) * tau + lockFlash * 0.35
+        for (let i = 0; i < 32; i++) {
+          const th = (i / 32) * tau + lockFlash * 0.35
           mark(
             idxOf(i % 3 === 0 ? '+' : '.'),
             2,
@@ -324,14 +532,12 @@ export const openingScene: SceneDefinition<'01'> = {
         }
       }
 
-      // 3d. Fragments still OUTSIDE approaching the mouth (drawn IN FRONT of the cup!)
-      if (phase === 'sealed') {
-        drawFragmentsLayer(tSealed, live, mouthX, mouthY, false)
+      if (phase === 'cover' || phase === 'sealed' || phase === 'gathering') {
+        drawFragmentsLayer(tGather, live, mouthX, mouthY, false)
       }
       sky.globalAlpha = 1
     }
 
-    // ---------- Typography & Scramble Reveal (07/08 Shared Language) ----------
     const { textFont, label, fitLines } = createCanvasText(sky, 0.92)
 
     function print(
@@ -354,6 +560,7 @@ export const openingScene: SceneDefinition<'01'> = {
       }
       ctx.globalAlpha = 1
     }
+
     interface RevealOptions {
       start: number
       span: number
@@ -439,7 +646,6 @@ export const openingScene: SceneDefinition<'01'> = {
       ctx.globalAlpha = 1
     }
 
-    // ---------- Living Single-Line ASCII Divider (05/08 Shared Language) ----------
     function drawDivider(y: number, progress: number, live: number, alpha = 1) {
       if (progress <= 0.01 || alpha <= 0.01) return
       const cols = 46,
@@ -468,16 +674,105 @@ export const openingScene: SceneDefinition<'01'> = {
       sky.globalAlpha = 1
     }
 
-    // ---------- Background Dotted Canvas + Blue-to-Paper Expansion Wave ----------
+    function drawCoverHeader(alpha: number, statusText: string, statusColor: string, yShift = 0) {
+      if (alpha <= 0.01) return
+      sky.save()
+      sky.translate(0, yShift)
+      sky.globalAlpha = alpha
+      sky.fillStyle = blueColor
+      sky.beginPath()
+      sky.arc(30.6, eyebrowY, 2.5, 0, tau)
+      sky.fill()
+      sky.font = '500 10px "Archivo Expanded",sans-serif'
+      sky.textBaseline = 'middle'
+      sky.textAlign = 'left'
+      sky.fillText('AGENT CAPSULE · ' + story.year, 39, eyebrowY)
+      print(sky, sealedHeadObj, alpha, inkColor, 0, 0, inkColor)
+      sky.font = '500 10.5px "Archivo Expanded",sans-serif'
+      sky.fillStyle = blueColor
+      sky.fillText(story.range, 29, subY)
+      const rangeW = sky.measureText(story.range).width
+      sky.font = '400 11.5px "Glow Sans SC Extended",sans-serif'
+      sky.fillStyle = statusColor
+      sky.fillText(' · ' + statusText, 29 + rangeW + 2, subY)
+      sky.restore()
+    }
+
+    function drawSourceMicroTag(alpha: number, customText?: string) {
+      if (alpha <= 0.01) return
+      sky.save()
+      sky.globalAlpha = alpha
+      sky.textBaseline = 'middle'
+      sky.textAlign = 'left'
+      sky.fillStyle = blueColor
+      sky.beginPath()
+      sky.arc(31.2, sourceTagY, 2.2, 0, tau)
+      sky.fill()
+      let x = 39
+      const maxX = 362
+      if (story.tools && story.tools.length >= 2) {
+        sky.font = '400 11.5px "Glow Sans SC Extended",sans-serif'
+        sky.fillStyle = mutedColor
+        const prefix = '来自 '
+        sky.fillText(prefix, x, sourceTagY)
+        x += sky.measureText(prefix).width
+        const sep = ' · '
+        sky.font = '400 11px "Glow Sans SC Extended",sans-serif'
+        const sepW = sky.measureText(sep).width
+        for (let i = 0; i < story.tools.length; i++) {
+          const name = story.tools[i]
+          sky.font = '500 10px "Archivo Expanded",sans-serif'
+          const nameW = sky.measureText(name).width
+          const hasMore = i < story.tools.length - 1
+          const suffix = ` 等 ${story.tools.length} 个窗口`
+          sky.font = '400 11px "Glow Sans SC Extended",sans-serif'
+          const suffixW = sky.measureText(suffix).width
+          const reserve = hasMore ? sepW + (i < story.tools.length - 2 ? suffixW : 0) : 0
+          if (i > 0 && x + nameW + reserve > maxX) {
+            sky.fillStyle = mutedColor
+            sky.fillText(suffix, x, sourceTagY)
+            break
+          }
+          sky.font = '500 10px "Archivo Expanded",sans-serif'
+          sky.fillStyle = blueColor
+          sky.fillText(name, x, sourceTagY)
+          x += nameW
+          if (hasMore) {
+            const nextName = story.tools[i + 1]
+            const nextW = sky.measureText(nextName).width
+            if (x + sepW + nextW > maxX) {
+              sky.font = '400 11px "Glow Sans SC Extended",sans-serif'
+              sky.fillStyle = mutedColor
+              sky.fillText(suffix, x, sourceTagY)
+              break
+            }
+            sky.font = '400 11px "Glow Sans SC Extended",sans-serif'
+            sky.fillStyle = mutedColor
+            sky.fillText(sep, x, sourceTagY)
+            x += sepW
+          }
+        }
+      } else {
+        sky.font = '400 11.5px "Glow Sans SC Extended",sans-serif'
+        sky.fillStyle = mutedColor
+        sky.fillText(customText || '以上是你今年散落的对话碎片', x, sourceTagY)
+      }
+      sky.restore()
+    }
+
     let height = 844,
       ratio = 1,
       c = 0
-    let headY = 49,
-      subY = 96,
+    let eyebrowY = 38,
+      headY = 54,
+      openedHeadY = 46,
+      subY = 94,
+      sourceTagY = 536,
       capX = 195,
-      capY = 348,
+      capY = 330,
       capScale = 1,
-      gatherNoteY = 590
+      gatherNoteY = 560,
+      openBtnY = 658
     let skyMidY = 215,
       birdScale = 0.76,
       dateY = 322,
@@ -488,10 +783,10 @@ export const openingScene: SceneDefinition<'01'> = {
     let sealedHeadObj: ReturnType<typeof label>,
       openedHeadObj: ReturnType<typeof label>,
       gatherNoteObj: ReturnType<typeof label>,
+      sealedNoteObj: ReturnType<typeof label>,
       quoteObj: ReturnType<typeof label>,
-      echoObj: ReturnType<typeof label>,
-      fragObjs: ReturnType<typeof label>[] = []
-    // ---------- Responsive Layout Across All 8 Viewports (320×568 .. 1440×900) ----------
+      echoObj: ReturnType<typeof label>
+
     function layout() {
       const w = scene.width,
         h = scene.height
@@ -515,32 +810,43 @@ export const openingScene: SceneDefinition<'01'> = {
         ctx.setTransform(ctx.canvas.width / 390, 0, 0, ctx.canvas.height / height, 0, 0)
       }
 
-      const headSize = round((28 - 2 * c) * 10) / 10
+      const headSize = round((28 - 2.2 * c) * 10) / 10
       const headStep = headSize * 1.24
-      headY = round(46 - 12 * c)
-      subY = headY + headStep + 16
-      replayBtn.style.top = round(headY - 6) + 'px'
+      eyebrowY = round(38 - 10 * c)
+      headY = eyebrowY + round(18 - 2 * c)
+      openedHeadY = round(46 - 12 * c)
+      subY = headY + headStep + 6
+      replayBtn.style.top = round(openedHeadY - 6) + 'px'
 
-      // --- Sealed layout ---
-      capScale = clamp((height - 290) / 460, 0.78, 1.06)
-      const noteFit = fitLines(story.gatherNote, round((18 - 1.4 * c) * 10) / 10, 13.5, false, 334, 2, 0.045, '', true)
+      // Cover & Gathering layout
+      const btnH = 48
+      openBtnY = min(height - 92, height - 96 + 14 * c)
+      const noteFit = fitLines(
+        story.gatherNote,
+        round((16.5 - 1.2 * c) * 10) / 10,
+        13.5,
+        false,
+        334,
+        2,
+        0.035,
+        '',
+        true,
+      )
       const noteSize = noteFit.size
-      const noteStep = noteSize * 1.76
+      const noteStep = noteSize * 1.72
       const noteH = noteStep * noteFit.lines.length
-      gatherNoteY = height - noteH - (44 - 12 * c)
-      // Reserve room beneath capsule for "里面好像有东西在动" and optional tools rows.
-      const reserveTools = story.tools.length > 4 ? 42 : story.tools.length ? 26 : 0
-      const reserveHint = 38
-      const capAvailTop = subY + 26
-      const capAvailBottom = gatherNoteY - reserveTools - reserveHint - 12
+      gatherNoteY = openBtnY - noteH - (22 - 6 * c)
+      sourceTagY = gatherNoteY - 22
+
+      const capAvailTop = subY + 24
+      const capAvailBottom = sourceTagY - 18
       capX = 195
       capY = round((capAvailTop + capAvailBottom) / 2)
-      const maxCapBySpace = (capAvailBottom - capAvailTop) / 242
-      capScale = min(capScale, max(0.72, maxCapBySpace))
+      capScale = min(clamp((height - 320) / 460, 0.72, 1.0), max(0.66, (capAvailBottom - capAvailTop) / 252))
+      layoutFragments(capX, capY, capScale, capAvailTop, capAvailBottom)
 
-      // Capsule hit target centered tightly around capsule
-      const hitW = round(194 * capScale),
-        hitH = round(220 * capScale)
+      const hitW = round(204 * capScale),
+        hitH = round(236 * capScale)
       capsuleHit.style.cssText =
         'left:' +
         round(capX - hitW / 2) +
@@ -551,10 +857,11 @@ export const openingScene: SceneDefinition<'01'> = {
         'px;height:' +
         hitH +
         'px'
-      openHint.style.top = round(capY + 114 * capScale) + 'px'
+      openBtn.style.top = round(openBtnY) + 'px'
+      openHint.style.top = round(openBtnY + btnH + 6) + 'px'
+      skipBtn.style.top = round(openBtnY) + 'px'
 
-      // --- Opened layout ---
-      // Fit quote & echo cleanly inside 334px safe width (28..362) with automatic wrapping
+      // Opened layout
       const quoteFit = fitLines(
         story.quoteLines,
         round((22 - 1.8 * c) * 10) / 10,
@@ -583,16 +890,14 @@ export const openingScene: SceneDefinition<'01'> = {
       const eSize = echoFit.size
       const eStep = eSize * 1.82
       const eH = eStep * echoFit.lines.length
-      const topPad = headY + headStep + 16
-      // Place opened block gracefully with generous upper bird sky
+      const topPad = openedHeadY + headStep + 16
       const actionsBlockH = 86
       actionsY = min(height - actionsBlockH - 18, round(height - 134 + 24 * c))
       echoY = actionsY - eH - (34 - 10 * c)
       quoteY = echoY - qH - (24 - 6 * c)
       dividerY = quoteY - (26 - 6 * c)
       dateY = dividerY - (24 - 4 * c)
-      // Ensure bird sky has ample room even on short viewports
-      const minSkyH = 140
+      const minSkyH = 156
       if (dateY - 20 - topPad < minSkyH) {
         const shift = minSkyH - (dateY - 20 - topPad)
         dateY += shift * 0.55
@@ -608,72 +913,79 @@ export const openingScene: SceneDefinition<'01'> = {
 
       openedActions.style.top = round(actionsY) + 'px'
 
-      // Build typography glyph objects
       sealedHeadObj = label([story.sealedTitle], headY, headSize, headStep, true, '', 28, 0.025)
-      openedHeadObj = label([story.openedTitle], headY, headSize, headStep, true, '', 28, 0.025)
-      gatherNoteObj = label(noteFit.lines, gatherNoteY, noteSize, noteStep, false, '', 28, 0.045)
+      openedHeadObj = label([story.openedTitle], openedHeadY, headSize, headStep, true, '', 28, 0.025)
+      const sealedFit = fitLines(
+        ['这一年的对话碎片，', '都已经安安静静收进这里了。'],
+        noteSize,
+        13.5,
+        false,
+        334,
+        2,
+        0.035,
+        '',
+        true,
+      )
+      gatherNoteObj = label(noteFit.lines, gatherNoteY, noteSize, noteStep, false, '', 28, 0.035)
+      sealedNoteObj = label(sealedFit.lines, gatherNoteY, sealedFit.size, sealedFit.size * 1.72, false, '', 28, 0.035)
       quoteObj = label(quoteFit.lines, quoteY, qSize, qStep, true, story.highlight, 28, 0.025)
       echoObj = label(echoFit.lines, echoY, eSize, eStep, false, '', 28, 0.045)
 
-      // Keep reading mirror synced
       syncAria()
     }
 
     function syncAria() {
-      if (phase === 'sealed') {
+      if (phase === 'cover') {
         readingEl.textContent =
-          story.sealedTitle + '。' + story.range + '。' + story.gatherNote.join('') + '。点按打开胶囊。'
+          `AGENT CAPSULE ${story.year}。${story.sealedTitle}。${story.range}。${story.gatherNote.join('')}。点按收集进 ${story.year} 胶囊。`
+      } else if (phase === 'gathering') {
+        readingEl.textContent = '正在把这一年的对话碎片收进胶囊。'
+      } else if (phase === 'sealed') {
+        readingEl.textContent =
+          `AGENT CAPSULE ${story.year}。已为你收拢今年的对话碎片。点按开启 ${story.year} 年度胶囊。`
       } else if (phase === 'opened') {
         readingEl.textContent =
-          story.openedTitle +
-          '。' +
-          story.firstDate +
-          ' ' +
-          story.firstMeta +
-          '。' +
-          story.quoteLines.join('') +
-          ' ' +
-          story.echoLines.join('')
+          `${story.openedTitle}。${story.firstDate} ${story.firstMeta}。${story.quoteLines.join('')} ${story.echoLines.join('')}`
       }
     }
-
-    // ---------- 5-Beat State Machine ----------
-    const CHAOS_END = 1.15
-    const APPEAR_END = 2.05
-    const PACK_END = 3.55
-    const CLOSE_END = 4.35
-    const PROC_END = 5.45
-    const GATHER_DUR = PROC_END
-    const OPEN_DUR = 2.85
-    const EXIT_DUR = 0.85
-    let phase = forceOpened ? 'opened' : 'sealed' // 'sealed' | 'opening' | 'opened' | 'exiting'
-    let ready = false,
-      raf = 0,
-      lastNow = 0
-    let gatherT = 0,
-      openT = 0,
-      exitT = 0,
-      liveT = 0
-    let dragStartY: number | null = null,
-      dragLift = 0,
-      dragOpened = false
-    let maxWaveR = 980
 
     function updateBodyPhase() {
       const p = phase === 'opening' && openT >= 0.42 ? 'opened' : phase
       scene.root.dataset.phase = p
       const isStatic = scene.reducedMotion || forceStatic
-      const showSealedCtrls = phase === 'sealed' && (isStatic || gatherT >= PROC_END - 0.35)
-      capsuleHit.hidden = phase !== 'sealed'
-      openHint.hidden = !showSealedCtrls
-      if (showSealedCtrls) {
-        const a = isStatic ? 1 : clamp((gatherT - (PROC_END - 0.35)) / 0.35)
-        openHint.style.opacity = (a * 0.84).toFixed(3)
+      replayBtn.hidden = isStatic || phase !== 'opened'
+      const showCoverCtrls = phase === 'cover'
+      const showSealedCtrls = phase === 'sealed'
+      const showCta = showCoverCtrls || showSealedCtrls
+      capsuleHit.hidden = !showCta
+      openBtn.hidden = !showCta
+      openHint.hidden = !showCta
+      if (showCoverCtrls) {
+        const btnTxt = `收集进 ${story.year} 胶囊`
+        if (openBtnLabel.textContent !== btnTxt) openBtnLabel.textContent = btnTxt
+        capsuleHit.setAttribute('aria-label', btnTxt)
+        const hintTxt = '点按按钮或胶囊，把这一年收进去'
+        if (openHint.textContent !== hintTxt) openHint.textContent = hintTxt
+        const a = isStatic ? 1 : ease(1.88, 2.3, coverT)
+        openBtn.style.opacity = a.toFixed(3)
+        openHint.style.opacity = (a * 0.88).toFixed(3)
+      } else if (showSealedCtrls) {
+        const btnTxt = `开启 ${story.year} 年度胶囊`
+        if (openBtnLabel.textContent !== btnTxt) openBtnLabel.textContent = btnTxt
+        capsuleHit.setAttribute('aria-label', btnTxt)
+        const hintTxt = '点按或上滑胶囊，启封这一年'
+        if (openHint.textContent !== hintTxt) openHint.textContent = hintTxt
+        const a = isStatic ? 1 : ease(0.14, 0.5, sealedT)
+        openBtn.style.opacity = a.toFixed(3)
+        openHint.style.opacity = (a * 0.88).toFixed(3)
       }
-      const showOpenedCtrls = phase === 'opened' && (isStatic || openT >= 2.45)
+      const showSkip = !isStatic && (phase === 'gathering' || (phase === 'opening' && openT < 1.25))
+      skipBtn.hidden = !showSkip
+      skipBtn.textContent = phase === 'gathering' ? '跳过收纳 ›' : '跳过动画 ›'
+      const showOpenedCtrls = phase === 'opened' && (isStatic || openT >= 2.35)
       openedActions.hidden = !showOpenedCtrls
       if (showOpenedCtrls) {
-        const a = isStatic ? 1 : clamp((openT - 2.45) / 0.35)
+        const a = isStatic ? 1 : clamp((openT - 2.35) / 0.32)
         openedActions.style.opacity = a.toFixed(3)
       }
       if (phase === 'exiting') {
@@ -681,149 +993,6 @@ export const openingScene: SceneDefinition<'01'> = {
       }
     }
 
-    function drawFragmentsLayer(
-      t: number,
-      live: number,
-      mouthX: number,
-      mouthY: number,
-      behindFront: boolean,
-    ) {
-      // Draw multi-tool source labels on the front pass (wraps cleanly across rows for 1..12 tools).
-      if (!behindFront && story.tools.length && phase === 'sealed') {
-        const toolsA = ease(0.12, 0.6, t) * (t >= PACK_END ? clamp(1 - (t - PACK_END) / 0.4) : 1)
-        if (toolsA > 0.01) {
-          sky.save()
-          sky.font = '400 10.5px "SF Mono",Menlo,monospace'
-          sky.textBaseline = 'middle'
-          sky.textAlign = 'left'
-          const gap = 16
-          const dotW = 10
-          const maxRowW = 330
-          const rows: Array<Array<{ label: string; w: number }>> = []
-          let curRow: Array<{ label: string; w: number }> = []
-          let curW = 0
-          for (const tool of story.tools) {
-            const w = dotW + sky.measureText(tool).width
-            if (curRow.length > 0 && curW + gap + w > maxRowW) {
-              rows.push(curRow)
-              curRow = [{ label: tool, w }]
-              curW = w
-            } else {
-              curW += (curRow.length > 0 ? gap : 0) + w
-              curRow.push({ label: tool, w })
-            }
-          }
-          if (curRow.length) rows.push(curRow)
-          const rowStep = 16
-          const baseRowY = gatherNoteY - 18 - (rows.length - 1) * rowStep
-          rows.forEach((row, ri) => {
-            const rowW = row.reduce((s, it) => s + it.w, 0) + gap * (row.length - 1)
-            let ux = 195 - rowW / 2
-            const yTools = baseRowY + ri * rowStep
-            for (const it of row) {
-              sky.globalAlpha = toolsA * 0.85
-              sky.fillStyle = '#5c82ff'
-              sky.beginPath()
-              sky.arc(ux + 2.2, yTools, 2.2, 0, tau)
-              sky.fill()
-              sky.globalAlpha = toolsA * 0.74
-              sky.fillText(it.label, ux + dotW, yTools)
-              ux += it.w + gap
-            }
-          })
-          sky.restore()
-        }
-      }
-
-      // 1. Scattered ASCII shards & tiny rounded dialogue chips -> dive into mouthX, mouthY
-      for (let i = 0; i < wisps.length; i++) {
-        const w = wisps[i]
-        const u = t < APPEAR_END ? 0 : clamp((t - (APPEAR_END + w.delay * 0.95)) / w.dur)
-        if (u >= 1) continue
-        const isInside = u > 0.62
-        if (isInside !== behindFront) continue
-        const bobX = sin(live * 1.1 + w.bobPh) * w.bobAmp * 0.6
-        const bobY = cos(live * 1.4 + w.bobPh) * w.bobAmp
-        const x0 = w.sx + bobX,
-          y0 = w.sy + bobY
-        // Control point arcs cleanly ABOVE the open mouth so it visibly drops down inside!
-        const cpx = lerp(x0, mouthX, 0.58)
-        const cpy = min(y0, mouthY) - 42 - hash(w.id * 29) * 38
-        const eu = easeInOutCubic(u)
-        const mu = 1 - eu
-        const px = mu * mu * x0 + 2 * mu * eu * cpx + eu * eu * mouthX
-        const py = mu * mu * y0 + 2 * mu * eu * cpy + eu * eu * (mouthY + eu * 14)
-        const a = ease(0.05, 0.35, t) * (1 - ease(0.78, 1, u)) * (w.isChip ? 0.72 : 0.86)
-        const sc = lerp(1, 0.52, eu)
-        if (w.isChip) {
-          sky.save()
-          sky.translate(px, py)
-          sky.rotate(w.rot * (1 - eu))
-          sky.globalAlpha = a
-          sky.strokeStyle = behindFront ? 'rgba(250,250,246,.78)' : 'rgba(36,79,255,.62)'
-          sky.lineWidth = 1
-          sky.fillStyle = behindFront ? 'rgba(250,250,246,.22)' : 'rgba(36,79,255,.10)'
-          const rw = w.w * sc,
-            rh = 7 * sc
-          sky.beginPath()
-          sky.roundRect(-rw / 2, -rh / 2, rw, rh, 3.5 * sc)
-          sky.fill()
-          sky.stroke()
-          sky.restore()
-        } else {
-          if (behindFront)
-            markWhite(w.gIdx, u > 0.45 ? 2 : 1, px, py, (7 + w.sz * 4) * sc, (9 + w.sz * 4.5) * sc, a)
-          else mark(w.gIdx, u > 0.45 ? 2 : 0, px, py, (7 + w.sz * 4) * sc, (9 + w.sz * 4.5) * sc, a)
-        }
-      }
-
-      // 2. Readable memory words drifting in chaos, then plunging into the open capsule mouth!
-      const frags = story.fragments
-      sky.save()
-      sky.font = textFont(13.5, false)
-      sky.textBaseline = 'middle'
-      sky.textAlign = 'center'
-      for (let i = 0; i < fragItems.length; i++) {
-        const f = fragItems[i]
-        const u = t < APPEAR_END ? 0 : clamp((t - (APPEAR_END + f.delay)) / f.dur)
-        if (u >= 1) continue
-        const isInside = u > 0.64
-        if (isInside !== behindFront) continue
-        const x0 = f.sx + sin(live * 0.95 + f.bobPh) * 4.5
-        const y0 = f.sy + cos(live * 1.15 + f.bobPh) * f.bobAmp
-        const cpx = lerp(x0, mouthX, 0.55)
-        const cpy = min(y0, mouthY) - 48
-        const eu = easeInOutCubic(u)
-        const mu = 1 - eu
-        const px = mu * mu * x0 + 2 * mu * eu * cpx + eu * eu * mouthX
-        const py = mu * mu * y0 + 2 * mu * eu * cpy + eu * eu * (mouthY + eu * 16)
-        const a = ease(0.04, 0.32, t) * (1 - ease(0.72, 1, u))
-        const sc = lerp(1, 0.42, eu)
-        sky.save()
-        sky.translate(px, py)
-        sky.scale(sc, sc)
-        sky.globalAlpha = a
-        sky.fillStyle = behindFront ? '#fafaf6' : u > 0.4 ? blueColor : inkColor
-        sky.fillText(frags[i % frags.length], 0, 0)
-        sky.restore()
-      }
-      sky.restore()
-
-      // 3. Subtle orbiting motes around the charged closed capsule (only on front pass)
-      if (!behindFront && t >= CLOSE_END) {
-        const idleA = ease(CLOSE_END, PROC_END, t)
-        for (let i = 0; i < 14; i++) {
-          const ang = hash(i * 37 + 5) * tau + live * (0.32 + 0.18 * hash(i * 19))
-          const r = (96 + hash(i * 53 + 9) * 42) * capScale
-          const px = capX + cos(ang) * r,
-            py = capY + sin(ang) * r * 0.95 + sin(live * 1.5 + i) * 4
-          const a = idleA * (0.26 + 0.34 * sin(live * 2.4 + i * 1.7))
-          mark(i % 3 === 0 ? idxOf('+') : idxOf('.'), i % 2 ? 2 : 0, px, py, 6.5 * capScale, 8 * capScale, a)
-        }
-      }
-    }
-
-    // Single C∞ smooth emergence curve from capsule mouth to hover perch
     function birdPose(tOpen: number, live: number, tExit = 0) {
       const hx = 198,
         hy = skyMidY
@@ -839,24 +1008,21 @@ export const openingScene: SceneDefinition<'01'> = {
       if (phase === 'opened' && (scene.reducedMotion || forceStatic)) {
         return { x: hx, y: hy, sc: birdScale, angle: -0.18, a: 1 }
       }
-      // Emergence from (capX, capY) over tOpen in [0.34, 1.80]
       const u = clamp((tOpen - 0.34) / 1.46)
-      const s = 1 - exp(-4.4 * u) * (1 + 4.4 * u) // Smooth damped critically-settled approach (C∞ feel, no hard brake)
+      const s = 1 - exp(-4.4 * u) * (1 + 4.4 * u)
       const norm = s / (1 - exp(-4.4) * (1 + 4.4))
       const x0 = capX,
         y0 = capY - 12 * capScale
-      // Sweeping left-up then right-perch S-arc
       const x = lerp(x0, hx, norm) - sin(u * PI) * 72 * (1 - u * 0.3) + sin(live * 1.1) * 6 * ease(0.75, 1, u)
       const y =
         lerp(y0, hy, norm) - sin(u * PI) * 58 * (1 - u * 0.35) + sin(live * 1.9) * 5.2 * ease(0.7, 1, u)
       const sc = lerp(0.24, birdScale, easeOutCubic(clamp(u * 1.12)))
-      // Tangent angle blends from crisp upward launch (-1.05 rad) to poised hover (-0.18 rad)
       const angle = lerp(-1.02, -0.18, easeInOutCubic(u)) + 0.06 * sin(live * 1.9 - 0.6) * ease(0.7, 1, u)
       const a = ease(0, 0.12, u)
       return { x, y, sc, angle, a }
     }
 
-    function drawDateLine(tEff: number, live: number, a: number) {
+    function drawDateLine(tEff: number, _live: number, a: number) {
       if (a <= 0.01) return
       sky.save()
       const isStatic = scene.reducedMotion || forceStatic
@@ -892,8 +1058,8 @@ export const openingScene: SceneDefinition<'01'> = {
       sky.globalAlpha = 1
     }
 
-    function drawOpeningSparks(openT: number) {
-      const u = clamp((openT - 0.22) / 0.95)
+    function drawOpeningSparks(openTVal: number) {
+      const u = clamp((openTVal - 0.22) / 0.95)
       if (u <= 0 || u >= 1) return
       for (let i = 0; i < burstPts.length; i++) {
         const sp = burstPts[i]
@@ -911,11 +1077,10 @@ export const openingScene: SceneDefinition<'01'> = {
       const isStatic = scene.reducedMotion || forceStatic
       sky.clearRect(0, 0, 390, height)
 
-      // Compute background polarity wave
       let waveR = 0,
         inPaper = false
       if (phase === 'opening') {
-        const wU = clamp((openT - 0.18) / 0.76)
+        const wU = clamp((openT - 0.16) / 0.72)
         waveR = easeInOutCubic(wU) * maxWaveR
         inPaper = wU >= 1
       } else if (phase === 'opened' || phase === 'exiting') {
@@ -924,66 +1089,70 @@ export const openingScene: SceneDefinition<'01'> = {
       }
       drawBackground(height, inPaper ? { top: dateY - 18, height: echoY - dateY + 96 } : undefined)
 
-      // --- SEALED (5-beat lifecycle: chaos -> open-empty -> inhale -> close -> processing/alive!) ---
-      if (phase === 'sealed') {
-        const gT = isStatic ? PROC_END + 0.2 : gatherT
-        const lockFlash = isStatic
-          ? 0
-          : max(0, 1 - abs(gT - CLOSE_END) / 0.28) * (gT >= CLOSE_END - 0.08 ? 1 : 0)
-        // Header + live phase status immediately visible at t = 0
-        print(sky, sealedHeadObj, 1, inkColor, 0, 0, inkColor)
-        const spinChars = ['|', '/', '-', '\\']
-        const spin = spinChars[floor(liveT * 8) % 4]
-        let statusText = story.metaRight + '已封存'
-        if (!isStatic) {
-          if (gT < CHAOS_END) statusText = '散落的这一年'
-          else if (gT < APPEAR_END) statusText = '空胶囊已展开'
-          else if (gT < PACK_END) statusText = '正在收进胶囊'
-          else if (gT < CLOSE_END) statusText = '缓缓合拢中'
-          else if (gT < PROC_END) statusText = '凝聚显影中 ' + spin
-          else statusText = story.metaRight + '已封存'
-        }
-        sky.save()
-        sky.font = '500 10.5px "Archivo Expanded",sans-serif'
-        sky.textBaseline = 'middle'
-        sky.textAlign = 'left'
-        sky.fillStyle = blueColor
-        sky.fillText(story.range, 29, subY)
-        const rangeW = sky.measureText(story.range).width
-        sky.fillStyle = gT >= CLOSE_END && gT < PROC_END ? inkColor : mutedColor
-        sky.font = '400 12px "Glow Sans SC Extended",sans-serif'
-        sky.fillText(' · ' + statusText, 29 + rangeW + 4, subY)
-        sky.restore()
+      if (phase === 'cover') {
+        const statusText =
+          story.tools && story.tools.length >= 2
+            ? `跨 ${story.tools.length} 个窗口 · ${story.activeDays} 天对话`
+            : story.activeDays > 0
+              ? `你的 ${story.activeDays} 天 AI 对话记录`
+              : '你的年度 AI 对话记录'
+        const capAlpha = isStatic ? 1 : ease(0.72, 1.3, coverT)
+        const headA = isStatic ? 1 : ease(1.42, 1.92, coverT)
+        const noteA = isStatic ? 1 : ease(1.66, 2.14, coverT)
+        drawCoverHeader(headA, statusText, mutedColor, (1 - headA) * 6)
+        drawCapsuleAssembly(capX, capY, capScale, 0, isStatic ? 1.2 : liveT, 0, 0, capAlpha, dragLift, 0, true)
+        drawSourceMicroTag(noteA, '以上是你今年散落的对话碎片')
+        print(sky, gatherNoteObj, noteA, inkColor, 0, (1 - noteA) * 6, inkColor)
+        updateBodyPhase()
+        return
+      }
 
+      if (phase === 'sealed') {
+        const statusText =
+          story.tools && story.tools.length >= 2
+            ? `跨 ${story.tools.length} 个窗口 · 已封存`
+            : story.activeDays > 0
+              ? `你的 ${story.activeDays} 天已收进胶囊`
+              : '已为你收拢今年'
+        const noteA = isStatic ? 1 : ease(0.0, 0.42, sealedT)
+        drawCoverHeader(1, statusText, blueColor, 0)
         drawCapsuleAssembly(
           capX,
           capY,
           capScale,
-          gT,
+          SEAL_SETTLE_T,
           isStatic ? 1.2 : liveT,
           0,
           0,
           1,
           dragLift,
-          lockFlash,
+          0,
           true,
         )
-
-        printScrambleReveal(sky, gatherNoteObj, gT, isStatic ? 0 : liveT, {
-          bedStart: CLOSE_END + 0.12,
-          bedEnd: CLOSE_END + 0.42,
-          start: CLOSE_END + 0.36,
-          span: 0.58,
-          charDur: 0.4,
-          white: false,
-          baseColor: inkColor,
-          litColor: blueColor,
-        })
+        drawSourceMicroTag(noteA, '已为你收拢今年的对话碎片')
+        print(sky, sealedNoteObj, noteA, inkColor, 0, (1 - noteA) * 5, inkColor)
         updateBodyPhase()
         return
       }
 
-      // --- OPENING (3D explosion burst + wave-edge polarity flip + bird emergence!) ---
+      if (phase === 'gathering') {
+        const spinChars = ['|', '/', '-', '\\']
+        const spin = spinChars[floor(liveT * 8) % 4]
+        let statusText = '正在收拢对话碎片…'
+        if (gatherT >= CLOSE_END) statusText = '正在封存 ' + spin
+        else if (gatherT >= INHALE_END) statusText = '已装入同一枚胶囊'
+        drawCoverHeader(1, statusText, blueColor)
+
+        const lockFlash = max(0, 1 - abs(gatherT - CLOSE_END) / 0.24) * (gatherT >= CLOSE_END - 0.06 ? 1 : 0)
+        drawCapsuleAssembly(capX, capY, capScale, gatherT, liveT, 0, 0, 1, 0, lockFlash, true)
+
+        const copyFade = clamp(1 - ease(CLOSE_END - 0.15, SEAL_SETTLE_T, gatherT))
+        drawSourceMicroTag(clamp(1 - ease(0.1, 0.55, gatherT)), '以上是你今年散落的对话碎片')
+        print(sky, gatherNoteObj, 0.78 * copyFade, inkColor, 0, 0, inkColor)
+        updateBodyPhase()
+        return
+      }
+
       if (phase === 'opening') {
         if (waveR < maxWaveR) {
           sky.save()
@@ -991,7 +1160,7 @@ export const openingScene: SceneDefinition<'01'> = {
           sky.rect(0, 0, 390, height)
           if (waveR > 1) sky.arc(capX, capY, waveR, 0, tau, true)
           sky.clip('evenodd')
-          print(sky, sealedHeadObj, 1, inkColor, 0, 0, inkColor)
+          print(sky, sealedHeadObj, clamp(1 - openT / 0.45), inkColor, 0, 0, inkColor)
           sky.restore()
         }
         if (waveR > 1) {
@@ -1003,74 +1172,46 @@ export const openingScene: SceneDefinition<'01'> = {
           sky.restore()
         }
 
-        // Anticipation tremor (0..0.20s), then 3D tumbling explosion (0.18..1.05s)
-        const tremor = openT < 0.2 ? sin(openT * 95) * 2.8 * clamp(openT / 0.2) : 0
-        const openSep = ease(0.18, 1.02, openT)
-        const capFade = clamp(1 - ease(0.54, 1.02, openT))
-        const flare = openT < 0.24 ? ease(0, 0.2, openT) : clamp(1 - (openT - 0.2) / 0.3)
+        const tremor = openT < 0.18 ? sin(openT * 95) * 2.8 * clamp(openT / 0.18) : 0
+        const openSep = ease(0.16, 0.96, openT)
+        const capFade = clamp(1 - ease(0.5, 0.96, openT))
+        const flare = openT < 0.22 ? ease(0, 0.18, openT) : clamp(1 - (openT - 0.18) / 0.28)
         if (waveR < 12) {
-          drawCapsuleAssembly(
-            capX + tremor,
-            capY,
-            capScale,
-            PROC_END + 0.2,
-            liveT,
-            openSep,
-            openT,
-            capFade,
-            0,
-            flare,
-            true,
-          )
+          drawCapsuleAssembly(capX + tremor, capY, capScale, CHARGE_END, liveT, openSep, openT, capFade, 0, flare, true)
         } else {
           sky.save()
           sky.beginPath()
           sky.arc(capX, capY, waveR, 0, tau)
           sky.clip()
-          drawCapsuleAssembly(
-            capX + tremor,
-            capY,
-            capScale,
-            PROC_END + 0.2,
-            liveT,
-            openSep,
-            openT,
-            capFade,
-            0,
-            flare,
-            true,
-          )
+          drawCapsuleAssembly(capX + tremor, capY, capScale, CHARGE_END, liveT, openSep, openT, capFade, 0, flare, true)
           sky.restore()
         }
 
-        // Expanding paper shockwave ring + ASCII sparks
-        drawOpeningWaveRing(waveR, clamp(1 - openT / 0.96))
+        drawOpeningWaveRing(waveR, clamp(1 - openT / 0.92))
         drawOpeningSparks(openT)
 
-        // Articulated 3D electric-blue ASCII swallow breaks free
-        if (openT >= 0.34) {
+        if (openT >= 0.32) {
           const bp = birdPose(openT, liveT)
           bird(bp.x, bp.y, bp.sc, bp.angle, liveT * 0.92 + 1.2, bp.a)
         }
 
-        // Reveal date, living divider, first quote & echo
         drawDateLine(openT, liveT, 1)
-        drawDivider(dividerY, ease(1.02, 1.52, openT), liveT, 1)
+        drawDivider(dividerY, ease(0.95, 1.42, openT), liveT, 1)
         printScrambleReveal(sky, quoteObj, openT, liveT, {
-          bedStart: 1.08,
-          bedEnd: 1.28,
-          start: 1.24,
-          span: 0.64,
-          charDur: 0.4,
+          bedStart: 1.0,
+          bedEnd: 1.22,
+          start: 1.16,
+          span: 0.62,
+          charDur: 0.38,
           baseColor: inkColor,
           litColor: blueColor,
         })
         printScrambleReveal(sky, echoObj, openT, liveT, {
-          bedStart: 1.72,
-          bedEnd: 1.92,
-          start: 1.86,
-          span: 0.58,
-          charDur: 0.38,
+          bedStart: 1.62,
+          bedEnd: 1.82,
+          start: 1.76,
+          span: 0.56,
+          charDur: 0.36,
           baseColor: inkColor,
           litColor: blueColor,
         })
@@ -1078,11 +1219,9 @@ export const openingScene: SceneDefinition<'01'> = {
         return
       }
 
-      // --- OPENED & EXITING ---
       const exitFade = phase === 'exiting' ? clamp(1 - exitT / 0.45) : 1
       print(sky, openedHeadObj, exitFade, inkColor, 0, 0, inkColor)
       const bp = birdPose(OPEN_DUR, isStatic ? 0 : liveT, exitT)
-      // Subtle ASCII slipstream trail during handoff to P02
       if (phase === 'exiting') {
         for (let i = 0; i < 18; i++) {
           const lag = 0.04 + i * 0.03
@@ -1108,15 +1247,23 @@ export const openingScene: SceneDefinition<'01'> = {
       updateBodyPhase()
     }
 
-    // ---------- Animation Loop ----------
     function tick(now: number) {
       raf = 0
       if (!ready) return
       const dt = lastNow ? clamp((now - lastNow) / 1000, 0, 0.05) : 0.016
       lastNow = now
       liveT += dt
-      if (phase === 'sealed') {
+      if (phase === 'cover') {
+        coverT += dt
+      } else if (phase === 'sealed') {
+        sealedT += dt
+      } else if (phase === 'gathering') {
         gatherT += dt
+        if (gatherT >= SEAL_SETTLE_T) {
+          phase = 'sealed'
+          sealedT = 0
+          syncAria()
+        }
       } else if (phase === 'opening') {
         openT += dt
         if (openT >= OPEN_DUR) {
@@ -1139,6 +1286,7 @@ export const openingScene: SceneDefinition<'01'> = {
         raf = requestAnimationFrame(tick)
       }
     }
+
     function ensureLoop() {
       if (scene.reducedMotion || forceStatic) {
         compose()
@@ -1150,7 +1298,25 @@ export const openingScene: SceneDefinition<'01'> = {
       }
     }
 
-    // ---------- Actions ----------
+    function triggerGather() {
+      if (phase !== 'cover') return
+      dragLift = 0
+      if (scene.reducedMotion || forceStatic) {
+        phase = 'sealed'
+        sealedT = 1
+        gatherT = SEAL_SETTLE_T
+        syncAria()
+        compose()
+        return
+      }
+      phase = 'gathering'
+      gatherT = 0
+      openT = 0
+      syncAria()
+      compose()
+      ensureLoop()
+    }
+
     function triggerOpen() {
       if (phase !== 'sealed') return
       dragLift = 0
@@ -1164,31 +1330,19 @@ export const openingScene: SceneDefinition<'01'> = {
       phase = 'opening'
       openT = 0
       syncAria()
-      ensureLoop()
-    }
-    function triggerReseal() {
-      if (phase !== 'opened' && phase !== 'exiting') return
-      phase = 'sealed'
-      gatherT = GATHER_DUR
-      openT = 0
-      exitT = 0
-      dragLift = 0
-      syncAria()
       compose()
       ensureLoop()
     }
-    function triggerReplay() {
-      if (scene.reducedMotion || forceStatic) {
-        phase = 'sealed'
-        gatherT = GATHER_DUR
-        openT = 0
-        exitT = 0
-        dragLift = 0
-        syncAria()
-        compose()
-        return
-      }
-      phase = 'sealed'
+
+    function triggerStepCta() {
+      if (phase === 'cover') triggerGather()
+      else if (phase === 'sealed') triggerOpen()
+    }
+
+    function triggerBackToCover() {
+      phase = 'cover'
+      coverT = 2.4
+      sealedT = 0
       gatherT = 0
       openT = 0
       exitT = 0
@@ -1197,31 +1351,61 @@ export const openingScene: SceneDefinition<'01'> = {
       compose()
       ensureLoop()
     }
+
+    function triggerReplay() {
+      phase = 'cover'
+      coverT = scene.reducedMotion || forceStatic ? 2.4 : 0
+      sealedT = 0
+      gatherT = 0
+      openT = 0
+      exitT = 0
+      dragLift = 0
+      syncAria()
+      compose()
+      ensureLoop()
+    }
+
     function triggerEnter() {
       if (phase !== 'opened') return
       scene.navigate(1)
     }
 
-    // Events: click, swipe-up on capsule, keyboard
-    scene.on(resealBtn, 'click', triggerReseal)
+    scene.on(openBtn, 'click', triggerStepCta)
+    scene.on(skipBtn, 'click', () => {
+      if (phase === 'gathering') {
+        phase = 'sealed'
+        sealedT = 1
+        gatherT = SEAL_SETTLE_T
+        syncAria()
+        compose()
+        ensureLoop()
+      } else if (phase === 'opening') {
+        phase = 'opened'
+        openT = OPEN_DUR
+        syncAria()
+        compose()
+        ensureLoop()
+      }
+    })
+    scene.on(resealBtn, 'click', triggerBackToCover)
     scene.on(replayBtn, 'click', triggerReplay)
     scene.on(enterBtn, 'click', triggerEnter)
 
     scene.on(capsuleHit, 'pointerdown', (e) => {
-      if (phase !== 'sealed') return
+      if (phase !== 'cover' && phase !== 'sealed') return
       dragStartY = e.clientY
       dragLift = 0
       dragOpened = false
       capsuleHit.setPointerCapture?.(e.pointerId)
     })
     scene.on(capsuleHit, 'pointermove', (e) => {
-      if (dragStartY === null || phase !== 'sealed' || dragOpened) return
+      if (dragStartY === null || (phase !== 'cover' && phase !== 'sealed') || dragOpened) return
       const dy = dragStartY - e.clientY
       dragLift = clamp(dy, 0, 58)
-      if (dy >= 30) {
+      if (dy >= 24) {
         dragOpened = true
         dragStartY = null
-        triggerOpen()
+        triggerStepCta()
       } else if (scene.reducedMotion || forceStatic) {
         compose()
       }
@@ -1230,8 +1414,8 @@ export const openingScene: SceneDefinition<'01'> = {
       if (dragStartY === null) return
       const dy = dragStartY - e.clientY
       dragStartY = null
-      if (!dragOpened && phase === 'sealed') {
-        if (abs(dy) < 14 || dy >= 22) triggerOpen()
+      if (!dragOpened && (phase === 'cover' || phase === 'sealed')) {
+        if (abs(dy) < 14 || dy >= 20) triggerStepCta()
         else {
           dragLift = 0
           compose()
@@ -1244,15 +1428,14 @@ export const openingScene: SceneDefinition<'01'> = {
       compose()
     })
     scene.on(capsuleHit, 'click', (e) => {
-      // Keyboard activation (detail === 0)
-      if (e.detail === 0) triggerOpen()
+      if (e.detail === 0) triggerStepCta()
     })
 
     scene.on(window, 'keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
-        if (phase === 'sealed' && document.activeElement !== replayBtn) {
+        if ((phase === 'cover' || phase === 'sealed') && document.activeElement !== replayBtn) {
           e.preventDefault()
-          triggerOpen()
+          triggerStepCta()
         }
       } else if (e.key === 'ArrowRight') {
         if (phase === 'opened') {
@@ -1262,17 +1445,17 @@ export const openingScene: SceneDefinition<'01'> = {
       } else if (e.key === 'Escape') {
         if (phase === 'opened') {
           e.preventDefault()
-          triggerReseal()
+          triggerBackToCover()
         }
       }
     })
 
     scene.on(window, 'hashchange', () => {
       layout()
-      if (phase === 'opened') {
-        openT = OPEN_DUR
-      } else {
-        gatherT = scene.reducedMotion || forceStatic ? GATHER_DUR : 0
+      if (phase === 'opened') openT = OPEN_DUR
+      else {
+        coverT = 0
+        gatherT = 0
       }
       syncAria()
       compose()
@@ -1284,23 +1467,19 @@ export const openingScene: SceneDefinition<'01'> = {
         compose()
       }
     })
+
     function onMotionChange() {
       if (!ready) return
-      replayBtn.hidden = scene.reducedMotion || forceStatic
+      replayBtn.hidden = scene.reducedMotion || forceStatic || phase !== 'opened'
       if (scene.reducedMotion) {
-        if (phase === 'opening') {
+        if (phase === 'gathering' || phase === 'opening') {
           phase = 'opened'
           openT = OPEN_DUR
-        }
-        if (phase === 'sealed') {
-          gatherT = GATHER_DUR
         }
         compose()
       } else ensureLoop()
     }
 
-    // Bootstrap
-    /* shared atlas preloaded */
     Promise.all([
       Promise.resolve(),
       ...[400, 700].map((w) => document.fonts.load(w + ' 28px "Glow Sans SC Extended"')),
@@ -1310,14 +1489,13 @@ export const openingScene: SceneDefinition<'01'> = {
       whiteAtlas = buildWhiteAtlas(atlas)
       layout()
       ready = true
-      replayBtn.hidden = scene.reducedMotion || forceStatic
       if (scene.reducedMotion || forceStatic) {
         if (forceOpened) {
           phase = 'opened'
           openT = OPEN_DUR
         } else {
-          phase = 'sealed'
-          gatherT = GATHER_DUR
+          phase = 'cover'
+          coverT = 2.4
         }
         compose()
       } else {
@@ -1336,25 +1514,30 @@ export const openingScene: SceneDefinition<'01'> = {
         if (typeof compose === 'function') compose()
       },
       autoplayStep: () => {
-        if (phase === 'sealed' && typeof triggerOpen === 'function') triggerOpen()
+        if (phase === 'cover') triggerGather()
+        else if (phase === 'sealed') triggerOpen()
       },
       step: (dir) => {
         if (dir === 1) {
+          if (phase === 'cover') {
+            triggerGather()
+            return true
+          }
+          if (phase === 'gathering' || phase === 'opening') return true
           if (phase === 'sealed') {
             triggerOpen()
             return true
           }
-          if (phase === 'opening') return true
           return false
         }
-        if (phase === 'opened') {
-          triggerReseal()
+        if (phase === 'opened' || phase === 'sealed') {
+          triggerBackToCover()
           return true
         }
-        if (phase === 'opening') return true
+        if (phase === 'gathering' || phase === 'opening') return true
         return false
       },
-      getState: () => ({ phase, gatherT, openT, capX, capY, skyMidY, ready }),
+      getState: () => ({ phase, coverT, sealedT, gatherT, openT, capX, capY, skyMidY, ready }),
     }
   },
 }
