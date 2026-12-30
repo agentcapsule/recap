@@ -20,161 +20,231 @@ function sameJson(a, b) {
   return JSON.stringify(a) === JSON.stringify(b)
 }
 
-function verifyStats(id, body, facts) {
-  if (id === 'rhythm') {
-    if (body.activeDays !== facts.activeDays) throw Error('rhythm.activeDays 与统计不符')
-    if (body.sessions !== facts.sessions) throw Error('rhythm.sessions 与统计不符')
-    if (body.turns !== undefined && body.turns !== facts.turns)
-      throw Error('rhythm.turns 与统计不符')
-    if (!sameJson(body.streak, facts.streak)) throw Error('rhythm.streak 与统计不符')
-    if (!sameJson(body.gap, facts.gap)) throw Error('rhythm.gap 与统计不符')
-    if (!sameJson(body.monthDays, expectedMonthDays(facts)))
-      throw Error('rhythm.monthDays 与统计或覆盖范围不符')
-  } else if (id === 'clock') {
-    if (!sameJson(body.hours, facts.hours)) throw Error('clock.hours 与统计不符')
-    if (body.night?.days !== facts.nightDays) throw Error('clock.night.days 与统计不符')
-    const expectedLatest = facts.latestNight
-      ? { date: facts.latestNight.at.slice(0, 10), time: facts.latestNight.at.slice(11, 16) }
-      : null
-    if (!sameJson(body.night?.latest, expectedLatest))
-      throw Error('clock.night.latest 与统计不符')
-    if (body.busiestDay !== null) {
-      if (
-        !facts.busiestDay ||
-        body.busiestDay.date !== facts.busiestDay.day ||
-        body.busiestDay.turns !== facts.busiestDay.turns
-      )
-        throw Error('clock.busiestDay 与统计不符')
-    }
+function cleanText(value) {
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  return trimmed.length ? trimmed : undefined
+}
+
+function assertCleanObject(id, raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+    throw Error(id + ' 必须是 JSON 对象')
+  if ('refs' in raw || 'body' in raw || 'data' in raw)
+    throw Error(id + ' 请直接输出语义字段，不要使用旧版 refs / data / body 包装')
+}
+
+function buildOpening(draft, facts) {
+  assertCleanObject('opening', draft)
+  const firstDate = facts.firstTurn?.date ?? facts.first
+  if (draft.firstDate !== undefined && firstDate && draft.firstDate !== firstDate)
+    throw Error('opening.firstDate 与统计首日不符')
+  return {
+    ...(firstDate ? { firstDate } : {}),
+    ...draft,
   }
 }
 
-function verifyEmphasis(id, body) {
-  if (body.emphasis === undefined) return
-  const paragraphs = id === 'phrases' ? [body.note] : body.paragraphs
-  if (!['phrases', 'deepest', 'change', 'pushback', 'letter'].includes(id) ||
-      !Array.isArray(paragraphs) || !Array.isArray(body.emphasis) ||
-      !body.emphasis.length || body.emphasis.length > 2)
-    throw Error(id + ' 的 emphasis 需要 1 至 2 处正文摘录')
+function buildRhythm(draft, facts) {
+  assertCleanObject('rhythm', draft)
+  if (!facts.activeDays) throw Error('没有可用活跃日，rhythm 应输出 {"skip":"无有效对话"}')
+  const monthDays = expectedMonthDays(facts)
+  if (draft.activeDays !== undefined && draft.activeDays !== facts.activeDays)
+    throw Error('rhythm.activeDays 与统计不符')
+  if (draft.sessions !== undefined && draft.sessions !== facts.sessions)
+    throw Error('rhythm.sessions 与统计不符')
+  if (draft.turns !== undefined && draft.turns !== facts.turns)
+    throw Error('rhythm.turns 与统计不符')
+  if (draft.streak !== undefined && !sameJson(draft.streak, facts.streak))
+    throw Error('rhythm.streak 与统计不符')
+  if (draft.gap !== undefined && !sameJson(draft.gap, facts.gap))
+    throw Error('rhythm.gap 与统计不符')
+  if (draft.monthDays !== undefined && !sameJson(draft.monthDays, monthDays))
+    throw Error('rhythm.monthDays 与统计或覆盖范围不符')
 
-  const used = new Set()
-  let hasLine = false
-  for (const text of body.emphasis) {
-    if (typeof text !== 'string' || !text || text !== text.trim() || text.length > 36 || /[\r\n]/.test(text))
-      throw Error(id + ' 的 emphasis 必须是 36 字以内的单行原文')
-    const matches = paragraphs.filter(p => typeof p === 'string' && p.includes(text))
-    const p = matches[0]
-    if (matches.length !== 1 || p.indexOf(text) !== p.lastIndexOf(text) ||
-        (id === 'letter' && /^(?:\*\*\*$|> |\*\*.+\*\*$)/.test(p)))
-      throw Error(id + ' 的 emphasis 必须在普通正文中恰好出现一次')
-    if (used.has(p)) throw Error(id + ' 的 emphasis 每段至多一处')
-    used.add(p)
-    if (text === p) {
-      if (hasLine) throw Error(id + ' 的 emphasis 每页至多一个完整短段')
-      hasLine = true
+  const out = {
+    activeDays: facts.activeDays,
+    sessions: facts.sessions,
+    turns: facts.turns,
+    streak: facts.streak,
+    gap: facts.gap,
+    monthDays,
+  }
+  const note = cleanText(draft.note)
+  if (note) out.note = note
+  return out
+}
+
+function buildClock(draft, facts) {
+  assertCleanObject('clock', draft)
+  if (!facts.hours?.some(n => n > 0))
+    throw Error('没有带具体时刻的对话，clock 应输出 {"skip":"缺少具体时刻记录"}')
+
+  if (draft.hours !== undefined && !sameJson(draft.hours, facts.hours))
+    throw Error('clock.hours 与统计不符')
+
+  const expectedLatest = facts.latestNight
+    ? {
+        date: facts.latestNight.at.slice(0, 10),
+        time: facts.latestNight.at.slice(11, 16),
+      }
+    : null
+
+  if (draft.night !== undefined) {
+    if (draft.night?.days !== facts.nightDays)
+      throw Error('clock.night.days 与统计不符')
+    if ((draft.night?.latest === null) !== (expectedLatest === null))
+      throw Error('clock.night.latest 与统计不符')
+    if (expectedLatest && draft.night?.latest) {
+      if (
+        draft.night.latest.date !== expectedLatest.date ||
+        draft.night.latest.time !== expectedLatest.time
+      )
+        throw Error('clock.night.latest 日期或时刻与统计不符')
     }
+  }
+
+  const nightStory = cleanText(draft.nightStory ?? draft.night?.latest?.story)
+  const night = {
+    days: facts.nightDays,
+    latest: expectedLatest
+      ? {
+          ...expectedLatest,
+          ...(nightStory ? { story: nightStory } : {}),
+        }
+      : null,
+  }
+
+  let busiestDay = null
+  if (draft.busiestDay === null) {
+    busiestDay = null
+  } else {
+    if (draft.busiestDay !== undefined) {
+      if (
+        !facts.busiestDay ||
+        (draft.busiestDay.date !== undefined && draft.busiestDay.date !== facts.busiestDay.day) ||
+        (draft.busiestDay.turns !== undefined && draft.busiestDay.turns !== facts.busiestDay.turns)
+      ) {
+        throw Error('clock.busiestDay 与统计不符')
+      }
+    }
+    if (facts.busiestDay) {
+      busiestDay = {
+        date: facts.busiestDay.day,
+        turns: facts.busiestDay.turns,
+      }
+    }
+  }
+
+  const out = {
+    hours: facts.hours,
+    night,
+    busiestDay,
+  }
+  if (draft.bands && typeof draft.bands === 'object') {
+    const bands = {}
+    for (const k of ['peak', 'morning', 'afternoon', 'evening']) {
+      const val = cleanText(draft.bands[k])
+      if (val) bands[k] = val
+    }
+    if (Object.keys(bands).length) out.bands = bands
+  }
+  return out
+}
+
+function buildLetter(draft, facts) {
+  assertCleanObject('letter', draft)
+  const date = cleanText(draft.date) ?? facts.last ?? `${facts.year}-12-31`
+  return {
+    ...draft,
+    date,
   }
 }
 
 export function assemble(meta, order, load, evidence) {
-  const messages = new Map(evidence.turns.map(t => [t.ref, t]))
-  const modules = order.sections.flatMap(s => s.modules)
-  const ids = [...modules, order.letter]
-  if (new Set(ids).size !== ids.length || ids.some(id => !/^[a-z][a-z0-9-]*$/.test(id)))
-    throw Error('模块 ID 重复或无效')
+  const { facts } = evidence
+  const modules = order.modules
+  if (!Array.isArray(modules) || !modules.includes('letter'))
+    throw Error('order.json 必须包含 modules 数组且包含 letter')
 
-  function read(id) {
-    const { skip, refs, body, data } = load(id)
-    if (skip && !body && id !== order.letter) return null
-    if (!body || !Array.isArray(refs) || !refs.length)
-      throw Error(id + ' 缺少正文或证据')
-    for (const ref of refs) {
-      if (messages.has(ref)) continue
-      if (ref.startsWith('facts.') && Object.hasOwn(evidence.facts, ref.slice(6))) continue
-      throw Error(id + ' 的证据不存在：' + ref)
+  const report = { version: 3, year: meta.year }
+  const recipient = typeof meta.recipient === 'string'
+    ? cleanText(meta.recipient)
+    : cleanText(meta.recipient?.name)
+  if (recipient) report.recipient = recipient
+
+  if (facts.first && facts.last) {
+    report.observed = { first: facts.first, last: facts.last }
+  }
+  if (facts.tools?.length || facts.deviceCount > 0) {
+    report.sources = {
+      tools: facts.tools ?? [],
+      ...(facts.deviceCount > 0 ? { deviceCount: facts.deviceCount } : {}),
     }
-    if (id === order.letter) {
-      if ('type' in body || 'signature' in body)
-        throw Error('letter 不应包含 type 或 signature')
+  }
+
+  for (const id of modules) {
+    const raw = load(id)
+    if (raw === null) {
+      if (id === 'letter') throw Error('缺少必需的 letter.json')
+      continue
+    }
+    assertCleanObject(id, raw)
+    if (typeof raw.skip === 'string' && Object.keys(raw).length === 1) {
+      if (id === 'letter') throw Error('letter 不可跳过')
+      continue
+    }
+
+    if (id === 'opening') report.opening = buildOpening(raw, facts)
+    else if (id === 'rhythm') report.rhythm = buildRhythm(raw, facts)
+    else if (id === 'clock') report.clock = buildClock(raw, facts)
+    else if (id === 'letter') report.letter = buildLetter(raw, facts)
+    else if (['tracks', 'phrases', 'project', 'shift', 'portrait', 'seal'].includes(id)) {
+      report[id] = raw
     } else {
-      if (body.type !== id) throw Error(id + ' 的 body.type 必须为 ' + id)
-      verifyStats(id, body, evidence.facts)
-      const cited = ref => refs.includes(ref) && messages.get(ref)
-      const spansSessions = turns => new Set(turns.map(t => t.session)).size >= 2
-      if (id === 'change') {
-        const earlier = data?.earlierRefs
-        const later = data?.laterRefs
-        if (![earlier, later].every(group => Array.isArray(group) && group.length && group.every(cited)))
-          throw Error('change 需要在 earlierRefs 和 laterRefs 中分别列出前后依据')
-        const before = earlier.map(cited)
-        const after = later.map(cited)
-        if (!spansSessions([...before, ...after]))
-          throw Error('change 的前后依据至少需要两个独立会话')
-        if (Math.max(...before.map(t => t.time)) >= Math.min(...after.map(t => t.time)))
-          throw Error('change 的前组依据必须早于后组')
-      } else if (id === 'pushback') {
-        if (!spansSessions(refs.map(ref => messages.get(ref)).filter(Boolean)))
-          throw Error('pushback 至少需要两个独立会话的证据')
-      } else if (id === 'portrait') {
-        const groups = data?.tagRefs
-        if (!Array.isArray(body.tags) || !Array.isArray(groups) ||
-            groups.length !== body.tags.length + Number(!!body.mbti))
-          throw Error('portrait 的每个标签都需要对应的 tagRefs')
-        for (const group of groups) {
-          if (!Array.isArray(group) || !group.every(cited) || !spansSessions(group.map(cited)))
-            throw Error('portrait 的每个标签至少需要两个独立会话的证据')
-        }
-      } else if (id === 'deepest') {
-        const first = cited(data?.initialRef)
-        const followups = data?.followupRefs
-        if (!first || !Array.isArray(followups) || followups.length !== body.rounds)
-          throw Error('deepest 的轮数必须等于实际跟进数')
-        let last = first
-        for (const ref of followups) {
-          const turn = cited(ref)
-          if (!turn || turn.session !== first.session || turn.time <= last.time)
-            throw Error('deepest 跟进必须来自同一会话且按时间递增')
-          last = turn
-        }
-      }
+      throw Error('未知模块：' + id)
     }
-    verifyEmphasis(id, body)
-    return body
   }
 
-  const chapters = modules.map(read).filter(Boolean)
-  if (!chapters.length || chapters.length > 11) throw Error('需要 1 至 11 个章节')
+  if (!report.seal && meta.seal && typeof meta.seal === 'object') {
+    const seal = {}
+    const sampleNote = cleanText(meta.seal.sampleNote)
+    const posterQuote = cleanText(meta.seal.posterQuote)
+    if (sampleNote) seal.sampleNote = sampleNote
+    if (posterQuote) seal.posterQuote = posterQuote
+    if (Object.keys(seal).length) report.seal = seal
+  }
 
-  const report = { version: 2, year: meta.year }
-  if (typeof meta.recipient === 'string' && meta.recipient.trim()) {
-    report.recipient = meta.recipient.trim()
-  } else if (meta.recipient?.name) {
-    report.recipient = meta.recipient.name.trim()
-  }
-  if (evidence.facts.first && evidence.facts.last) {
-    report.observed = { first: evidence.facts.first, last: evidence.facts.last }
-  }
-  report.chapters = chapters
-  report.letter = read(order.letter)
-  if (Array.isArray(meta.posters) && meta.posters.length) {
-    report.posters = meta.posters.map(p => (typeof p === 'string' ? p : p.text))
-  }
   return validateReport(report)
 }
 
 function main() {
-  const [dir, source, order] = process.argv.slice(2)
+  const [dir, source, orderPath] = process.argv.slice(2)
   if (!dir || !source) throw Error('assemble.mjs <工作目录> <导出目录> [顺序文件]')
   const meta = json(join(dir, 'meta.json'))
   const factsFile = join(dir, 'facts.json')
   const prepared = existsSync(factsFile) ? json(factsFile) : undefined
-  const evidence = history(source, meta.year, meta.zone, prepared)
-  const report = assemble(meta, json(order ?? defaultOrder), id => json(join(dir, id + '.json')), evidence)
+  const scope = {
+    source: meta.source ?? meta.sources ?? prepared?.coverage?.scope?.sources,
+    harness: meta.harness ?? meta.harnesses ?? prepared?.coverage?.scope?.harnesses,
+  }
+  const evidence = history(source, meta.year, meta.zone, prepared, scope)
+  const order = json(orderPath ?? defaultOrder)
+  const load = id => {
+    const file = join(dir, id + '.json')
+    if (!existsSync(file)) {
+      if (id === 'seal') return null
+      throw Error(`缺少模块文件：${id}.json（若无足够素材请写 {"skip":"原因"}）`)
+    }
+    return json(file)
+  }
+  const report = assemble(meta, order, load, evidence)
   const output = join(dir, 'report.json')
   const contents = JSON.stringify(report, null, 2) + '\n'
   checkSize(contents)
   writeFileSync(output, contents, { mode: 0o600, flag: 'wx' })
-  console.log(output + ' · ' + report.chapters.length + ' 个章节 + 信件')
+  const count = ['opening', 'rhythm', 'clock', 'tracks', 'phrases', 'project', 'shift', 'portrait', 'letter', 'seal']
+    .filter(k => report[k] !== undefined).length
+  console.log(output + ' · Capsule v3 · ' + count + ' 个板块')
 }
 
 if (isMain(import.meta)) {
