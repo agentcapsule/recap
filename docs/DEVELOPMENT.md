@@ -15,7 +15,7 @@
 | 01 | [`opening`](../skills/capsule-recap/prompts/opening.md) | 开封胶囊与年度第一声（`firstDate` 自动注入，Agent 提炼首日引语、高亮词、回声与记忆词片） |
 | 02 | [`rhythm`](../skills/capsule-recap/prompts/rhythm.md) | 聊天节律与十二个月（全部统计数字与 `monthDays` 自动注入，Agent 仅写可选 `note`） |
 | 03 | [`clock`](../skills/capsule-recap/prompts/clock.md) | 生物钟与深夜时刻（`hours` / `night.days` / 最晚时刻 / 最密集日自动注入，Agent 补全深夜短句与分时段注脚） |
-| 04 | [`tracks`](../skills/capsule-recap/prompts/tracks.md) | 这一年，念头的变化（早 / 中 / 后期主线迁移、主线注脚与可选旧念头回访） |
+| 04 | [`tracks`](../skills/capsule-recap/prompts/tracks.md) | 这一年，念头的变化（早 / 中 / 后期主线迁移、高亮词与画面感注脚） |
 | 05 | [`phrases`](../skills/capsule-recap/prompts/phrases.md) | 听见你的口头禅（1–3 句口头禅与解释注脚） |
 | 06 | [`project`](../skills/capsule-recap/prompts/project.md) | 今年最在意的项目（方案 A：保留开场引导页，去除天数/场次计数；支持删减型与渐进型项目） |
 | 07 | [`shift`](../skills/capsule-recap/prompts/shift.md) | 年初的你，和现在不一样了（前后气泡对比、主标题与一段收束观察） |
@@ -93,7 +93,7 @@ pnpm encode examples/sample.json
 | `opening` | 否 | 01 屏首日引语、高亮词、回声与记忆词片 |
 | `rhythm` | 否 | 02 屏活跃天数、会话/条数、连续与空档、12 月天数与注脚 |
 | `clock` | 否 | 03 屏 24 小时分布、深夜与最密集日、分时段注脚 |
-| `tracks` | 否 | 04 屏早/中/后期念头主线、高亮词、注脚与可选旧念头回访 |
+| `tracks` | 否 | 04 屏早/中/后期念头主线、高亮词与注脚 |
 | `phrases` | 否 | 05 屏 1–3 句口头禅与解读注脚 |
 | `project` | 否 | 06 屏项目名称、跨度、印章、3–5 条稿纸条目（`cut` 可选）、2–4 步演进与总结 |
 | `shift` | 否 | 07 屏前后气泡对比、主标题与一段观察 |

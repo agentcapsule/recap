@@ -118,21 +118,12 @@ try {
   }
   await page.screenshot({ path: 'test-results/scene03-evening.png' })
 
-  // Scene 04 (6, 7): #skip and #memory removed; step(+1) opens revisit -> step(-1) returns -> step(+1) -> step(+1) enters Scene 05
+  // Scene 04: #skip and #memory removed; no revisit sub-step, step(+1) enters Scene 05 directly
   await page.evaluate(() => (window as any).__recapQA.goTo('04', { instant: true }))
   await page.locator('.scene-host[data-sid="04"]').waitFor()
   await page.waitForTimeout(220)
   assert.equal(await page.locator('.scene-host[data-sid="04"] #skip').count(), 0)
   assert.equal(await page.locator('.scene-host[data-sid="04"] #memory').count(), 0)
-  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.opened), false)
-  await page.evaluate(() => (window as any).__recapQA.step(1))
-  await page.waitForTimeout(140)
-  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.opened), true)
-  await page.evaluate(() => (window as any).__recapQA.step(-1))
-  await page.waitForTimeout(140)
-  assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.opened), false)
-  await page.evaluate(() => (window as any).__recapQA.step(1))
-  await page.waitForTimeout(140)
   await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.locator('.scene-host[data-sid="05"]').waitFor()
   await page.waitForTimeout(220)
@@ -375,7 +366,7 @@ try {
   assert.equal(await page.title(), '2027 年度胶囊')
   assert.match(await page.locator('.scene-host[data-sid="01"] main').getAttribute('aria-label') ?? '', /2027/)
 
-  // Scene 04 without revisit skips straight to Scene 06 on step(+1)
+  // Scene 04 steps straight to Scene 06 on step(+1)
   await page.evaluate(() => (window as any).__recapQA.goTo('04', { instant: true }))
   await page.locator('.scene-host[data-sid="04"]').waitFor()
   await page.waitForTimeout(200)

@@ -318,9 +318,6 @@ function buildTracks(capsule: Capsule): RecapTracks | null {
     later: splitTwoLines(tr.later, 11, tr.accent),
     accent: tr.accent ?? '',
     note: splitTwoLines(tr.note, 15),
-    revisit: tr.revisit?.label ?? '',
-    date: tr.revisit?.date ?? '',
-    detail: tr.revisit ? splitTwoLines(tr.revisit.detail, 16) : ['', ''],
   }
 }
 

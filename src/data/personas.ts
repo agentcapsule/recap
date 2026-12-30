@@ -98,11 +98,6 @@ export const PERSONA_AZHOU: Capsule = {
     later: '到了秋天，你把这个小工具开源了。',
     accent: '开源',
     note: '你写给自己用的几行代码，如今别人也能用上了。',
-    revisit: {
-      label: '回到九月',
-      date: '9 月',
-      detail: '上次聊它还是六月。到了九月，你又把它捡了起来。',
-    },
   },
   phrases: {
     items: [

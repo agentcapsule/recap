@@ -56,9 +56,7 @@ export const tracksScene: SceneDefinition<'04'> = {
       start: number,
       time = 0,
       raf = 0,
-      opened = false,
-      ready = false,
-      memSwapAt = -1
+      ready = false
     const { textFont, label } = createCanvasText(sky, 0.91)
     type Label = ReturnType<typeof label>
 
@@ -128,8 +126,6 @@ export const tracksScene: SceneDefinition<'04'> = {
       bridge: Label,
       last: Label,
       note: Label,
-      detail: Label,
-      date: Label,
       routeTop: number,
       routeScale: number,
       zoom: number
@@ -197,9 +193,6 @@ export const tracksScene: SceneDefinition<'04'> = {
       last = label(story.later, base, lSize, round(lSize * 1.25), true, story.accent)
       const nSize = fitSize(story.note, 18, false, 332)
       note = label(story.note, foot, nSize, 32 - 4 * c, false)
-      date = label([story.date], foot - 11 + 3 * c, 16, 25, false)
-      const dSize = fitSize(story.detail, 17, false, 332)
-      detail = label(story.detail, foot + 15 + 3 * c, dSize, 27 - 2 * c, false)
       buildRoad()
     }
     // Every row is a cross section of one continuous ASCII trail. No path or edge
@@ -366,56 +359,17 @@ export const tracksScene: SceneDefinition<'04'> = {
         span: 0.56,
         charDur: 0.36,
       })
-      if (opened) {
-        if (memSwapAt >= 0 && !scene.reducedMotion) {
-          printScrambleReveal(sky, date, live - memSwapAt, live, {
-            bedStart: 0,
-            bedEnd: 0.1,
-            start: 0.04,
-            span: 0.2,
-            charDur: 0.24,
-            baseColor: blue,
-          })
-          printScrambleReveal(sky, detail, live - memSwapAt, live, {
-            bedStart: 0.06,
-            bedEnd: 0.2,
-            start: 0.14,
-            span: 0.42,
-            charDur: 0.28,
-          })
-        } else {
-          print(sky, date, 1, blue)
-          print(sky, detail)
-        }
-      } else {
-        if (memSwapAt >= 0 && !scene.reducedMotion) {
-          printScrambleReveal(sky, note, live - memSwapAt, live, {
-            bedStart: 0,
-            bedEnd: 0.14,
-            start: 0.06,
-            span: 0.42,
-            charDur: 0.28,
-          })
-        } else {
-          printScrambleReveal(sky, note, intro, live, {
-            bedStart: 3.82,
-            bedEnd: 4.08,
-            start: 4.0,
-            span: 0.52,
-            charDur: 0.34,
-          })
-        }
-      }
+      printScrambleReveal(sky, note, intro, live, {
+        bedStart: 3.82,
+        bedEnd: 4.08,
+        start: 4.0,
+        span: 0.52,
+        charDur: 0.34,
+      })
     }
 
     function caption() {
-      const lines = [
-        ...headingLines,
-        ...story.early,
-        ...story.middle,
-        ...story.later,
-        ...(opened ? [story.date, ...story.detail] : story.note),
-      ]
+      const lines = [...headingLines, ...story.early, ...story.middle, ...story.later, ...story.note]
       $('#reading').textContent = lines.join('')
     }
     function tickLoop() {
@@ -428,7 +382,6 @@ export const tracksScene: SceneDefinition<'04'> = {
       raf = requestAnimationFrame(frame)
     }
     function finish() {
-      memSwapAt = -1
       if (scene.reducedMotion) {
         cancelAnimationFrame(raf)
         compose(duration)
@@ -440,33 +393,13 @@ export const tracksScene: SceneDefinition<'04'> = {
     }
     function play() {
       cancelAnimationFrame(raf)
-      opened = false
-      memSwapAt = -1
       caption()
       if (scene.reducedMotion) return finish()
       start = performance.now()
       compose(0)
       tickLoop()
     }
-    function setOpened(next: boolean) {
-      if (opened === next && time >= duration) return
-      opened = next
-      caption()
-      if (scene.reducedMotion) {
-        memSwapAt = -1
-        compose(duration)
-      } else {
-        if (time < duration) finish()
-        memSwapAt = max(time, duration)
-        compose(memSwapAt)
-      }
-    }
     scene.on(replay, 'click', play)
-    scene.on(window, 'keydown', (e) => {
-      if (!ready) return
-      if (e.key === 'Escape' || e.key === 'ArrowRight') setOpened(false)
-      if (e.key === 'ArrowLeft' && story.revisit) setOpened(true)
-    })
     scene.on(window, 'hashchange', () => {
       if (!ready) return
       layout()
@@ -499,25 +432,7 @@ export const tracksScene: SceneDefinition<'04'> = {
       redraw: () => {
         if (ready) compose(time)
       },
-      autoplayStep: () => {
-        if (story.revisit && !opened) setOpened(true)
-      },
-      step: (dir) => {
-        if (!story.revisit) return false
-        if (dir === 1) {
-          if (!opened) {
-            setOpened(true)
-            return true
-          }
-          return false
-        }
-        if (opened) {
-          setOpened(false)
-          return true
-        }
-        return false
-      },
-      getState: () => ({ ready, time, opened }),
+      getState: () => ({ ready, time }),
     }
   },
 }

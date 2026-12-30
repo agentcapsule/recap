@@ -65,9 +65,6 @@ export interface RecapTracks {
   later: [string, string]
   accent: string
   note: [string, string]
-  revisit: string
-  date: string
-  detail: [string, string]
 }
 
 export interface RecapPhraseItem {

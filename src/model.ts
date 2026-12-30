@@ -82,13 +82,6 @@ const tracksSchema = z.strictObject({
   later: short(36),
   accent: short(14).optional(),
   note: short(48),
-  revisit: z
-    .strictObject({
-      label: short(12),
-      date: short(18),
-      detail: short(52),
-    })
-    .optional(),
 })
 
 const phrasesSchema = z.strictObject({

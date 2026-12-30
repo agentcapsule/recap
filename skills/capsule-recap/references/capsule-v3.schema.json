@@ -362,32 +362,6 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 48
-        },
-        "revisit": {
-          "type": "object",
-          "properties": {
-            "label": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 12
-            },
-            "date": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 18
-            },
-            "detail": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 52
-            }
-          },
-          "required": [
-            "label",
-            "date",
-            "detail"
-          ],
-          "additionalProperties": false
         }
       },
       "required": [

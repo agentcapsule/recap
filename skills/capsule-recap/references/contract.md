@@ -39,7 +39,7 @@ node "$S/scripts/history.mjs" "$SRC" --prepare "$RUN" --year 2026 --zone Asia/Sh
 | `opening.json` | 01 · 今年的第一声 | `firstDate`（来自 `facts.firstTurn.date`） | `quote`（≤56）、可选 `highlight`（≤18，须在 `quote` 内）、`echo`（≤56）、可选 `fragments`（3–10 个 ≤8 字短词） |
 | `rhythm.json` | 02 · 相处的日子 | `activeDays`、`sessions`、`turns`、`streak`、`gap`、`monthDays` | 可选 `note`（≤96 字，适配 3–4 短行）；无可写内容时直接输出 `{}` |
 | `clock.json` | 03 · 生物钟表盘 | `hours`、`night.days`、`night.latest.{date,time}`、`busiestDay.{date,turns}` | 可选 `nightStory`（≤48，深夜最晚那条在聊什么）、可选 `bands: { peak?, morning?, afternoon?, evening? }`（每条 ≤72） |
-| `tracks.json` | 04 · 念头的变化 | — | `early`（≤40）、`middle`（≤40）、`later`（≤36）、可选 `accent`（≤14，须在 `later` 内）、`note`（≤48）、可选 `revisit: { label, date, detail }` |
+| `tracks.json` | 04 · 念头的变化 | — | `early`（≤40）、`middle`（≤40）、`later`（≤36）、可选 `accent`（≤14，须在 `later` 内）、`note`（≤48） |
 | `phrases.json` | 05 · 听见你的口头禅 | — | `items`（1–3 项 `{ text ≤32, highlight? ≤12 }`）、`note`（≤90）、可选 `emphasis`（≤28，须在 `note` 内） |
 | `project.json` | 06 · 最在意的项目 | — | 可选 `title`（≤16）、`name`（≤28）、`span`（≤20）、可选 `stamp`（2 字印章词如「定稿/上线/成形/在途」）、`items`（3–5 项 `{ text ≤18, cut? }`）、`stages`（2–4 项 `{ label ≤6, period ≤18, text ≤72, highlight? ≤22 }`）、可选 `summary`（≤68） |
 | `shift.json` | 07 · 年初与现在 | — | `before: { period, code, quote ≤64, echo ≤18 }`、`after: { period, code, quote ≤64, highlight? ≤20, echo ≤18 }`、`headline`（≤40）、`reflection`（≤56） |
