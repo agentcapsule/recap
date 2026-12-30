@@ -5,8 +5,8 @@ import type { CompiledSceneDef } from '../../core/SceneRunner';
 export const scene03Def: CompiledSceneDef = {
   id: "03",
   initialPhase: "",
-  css: ".scene-host[data-sid=\"03\"]{--paper:#fafaf6;--ink:#181a20;--dot:#101114;--blue:#244fff;--muted:#626775;--subtle:#515563}\n.scene-host[data-sid=\"03\"] *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.scene-host[data-sid=\"03\"] ::selection{background:var(--blue);color:var(--paper)}\n.scene-host[data-sid=\"03\"]{margin:0;overflow:hidden;background:#e3e5e6;color:var(--ink);font:400 18px/1.82 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}\n@media(max-aspect-ratio:2/3){.scene-host[data-sid=\"03\"]{background:var(--paper)}\n}\n.scene-host[data-sid=\"03\"] main{position:relative;margin:auto;background:var(--paper);overflow:hidden}\n.scene-host[data-sid=\"03\"] #sheet{position:absolute;transform-origin:0 0;width:390px}\n.scene-host[data-sid=\"03\"] canvas{display:block;position:absolute;width:390px;left:0;top:0;pointer-events:none}\n.scene-host[data-sid=\"03\"] button{background:none;padding:0;border:0;cursor:pointer;color:inherit;font:inherit;touch-action:manipulation;position:relative;transition:color 150ms ease-out,scale 120ms ease-out}\n.scene-host[data-sid=\"03\"] [hidden],.scene-host[data-sid=\"03\"] #toggle-memory[hidden],.scene-host[data-sid=\"03\"] #mem-night[hidden],.scene-host[data-sid=\"03\"] #mem-busiest[hidden],.scene-host[data-sid=\"03\"] #peak-btn[hidden]{display:none!important}\n.scene-host[data-sid=\"03\"] button:focus-visible{outline:2px dotted var(--blue);outline-offset:-2px}\n.scene-host[data-sid=\"03\"] svg[data-icon]{display:block;width:24px;height:24px;flex:none;shape-rendering:crispEdges;pointer-events:none}\n.scene-host[data-sid=\"03\"] .num{font-family:Silkscreen,monospace;font-weight:400;line-height:1;letter-spacing:-.07em;font-variant-numeric:tabular-nums}\n.scene-host[data-sid=\"03\"] header{position:absolute;left:28px;right:16px;display:flex;align-items:flex-start;justify-content:space-between}\n.scene-host[data-sid=\"03\"] h1{margin:0;font:700 28px/1.24 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;font-synthesis:none;letter-spacing:.025em;text-wrap:balance}\n.scene-host[data-sid=\"03\"] #replay{width:46px;height:46px;display:grid;place-items:center;margin-top:-6px;flex:none}\n.scene-host[data-sid=\"03\"] #replay:hover,.scene-host[data-sid=\"03\"] #replay:active{color:var(--blue)}\n.scene-host[data-sid=\"03\"] #chart{position:absolute;left:0;width:390px;cursor:pointer;touch-action:none}\n.scene-host[data-sid=\"03\"] #chart:focus-visible{outline:2px dotted var(--blue);outline-offset:-12px}\n.scene-host[data-sid=\"03\"] #axis{position:absolute;inset:0;pointer-events:none}\n.scene-host[data-sid=\"03\"] .axis-btn{position:absolute;transform:translate(-50%,-50%);font-family:Silkscreen,monospace;font-weight:400;line-height:1;letter-spacing:-.06em;color:var(--ink);opacity:.88;padding:6px;min-width:30px;min-height:28px;display:grid;place-items:center;pointer-events:auto;cursor:pointer;transition:color 140ms ease-out,opacity 140ms ease-out}\n.scene-host[data-sid=\"03\"] .axis-btn:hover{color:var(--blue);opacity:1}\n.scene-host[data-sid=\"03\"] .axis-btn.active{color:var(--blue);opacity:1}\n.scene-host[data-sid=\"03\"] #clock-hint{position:absolute;left:28px;right:28px;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;z-index:2;font:400 13.5px/1 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.04em;color:var(--blue);opacity:0;transition:color 220ms ease-out}\n.scene-host[data-sid=\"03\"] #clock-hint svg{width:14px;height:14px;flex:none;shape-rendering:crispEdges}\n.scene-host[data-sid=\"03\"] #clock-hint.settled{color:#555b68}\n.scene-host[data-sid=\"03\"] #readout{position:absolute;left:28px;right:28px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;z-index:2;pointer-events:none}\n.scene-host[data-sid=\"03\"] #amount{display:flex;align-items:baseline;gap:5px;color:var(--blue);white-space:nowrap;line-height:1}\n.scene-host[data-sid=\"03\"] #n{font-size:40px;letter-spacing:-.08em}\n.scene-host[data-sid=\"03\"] #unit{font:400 16px/1 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;color:var(--blue)}\n.scene-host[data-sid=\"03\"] #readout-right{display:flex;flex-direction:column;align-items:flex-end;gap:7px;text-align:right;pointer-events:auto}\n.scene-host[data-sid=\"03\"] #range-bar{display:flex;align-items:center;justify-content:flex-end;gap:6px;pointer-events:auto}\n.scene-host[data-sid=\"03\"] #range{display:flex;align-items:center;justify-content:center;gap:4px;font-size:15.5px;color:var(--ink);white-space:nowrap;letter-spacing:-.05em}\n.scene-host[data-sid=\"03\"] #range i{width:8px;height:1.5px;background:currentColor;display:inline-block}\n.scene-host[data-sid=\"03\"] #peak-label{font:400 12px/1 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.03em;color:#4b5060;opacity:.92;white-space:nowrap}\n.scene-host[data-sid=\"03\"] #peak-btn{font:400 12px/1 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.035em;color:var(--blue);padding:4px 8px;border:1px solid rgba(36,79,255,.38);background:rgba(36,79,255,.055);pointer-events:auto;white-space:nowrap;transition:background 140ms ease-out,border-color 140ms ease-out,scale 120ms ease-out}\n.scene-host[data-sid=\"03\"] #peak-btn:hover{border-color:var(--blue);background:rgba(36,79,255,.12)}\n.scene-host[data-sid=\"03\"] #peak-btn:active{scale:.96}\n.scene-host[data-sid=\"03\"] #memory-box{position:absolute;left:29px;right:27px;margin:0;font:400 18px/1.82 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.045em;color:var(--ink);user-select:text;-webkit-user-select:text}\n.scene-host[data-sid=\"03\"] #memory-box .line{display:block;white-space:nowrap}\n.scene-host[data-sid=\"03\"] #memory-box .em{color:var(--blue)}\n.scene-host[data-sid=\"03\"] #memory-box .em-num{font-family:Silkscreen,monospace;font-weight:400;font-size:.94em;letter-spacing:-.06em;color:var(--blue);padding:0 1px}\n.scene-host[data-sid=\"03\"] #memory-box .b-head{display:block;color:var(--blue);margin-bottom:2px;font-weight:700;font-size:.93em;letter-spacing:.02em;white-space:nowrap}\n.scene-host[data-sid=\"03\"] #toggle-memory{position:absolute;left:28px;height:40px;padding:0 11px 0 9px;display:flex;align-items:center;gap:7px;font:400 15px/1 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.035em;color:var(--blue);border:1px solid rgba(36,79,255,.42);background:rgba(36,79,255,.045);transition:background 140ms ease-out,border-color 140ms ease-out,scale 120ms ease-out}\n.scene-host[data-sid=\"03\"] #toggle-memory::before{content:\"\";position:absolute;inset:-4px}\n.scene-host[data-sid=\"03\"] #toggle-memory:hover{background:rgba(36,79,255,.10);border-color:var(--blue)}\n.scene-host[data-sid=\"03\"] #toggle-memory:active{scale:.97}\n.scene-host[data-sid=\"03\"] #toggle-memory svg{width:18px;height:18px}\n.scene-host[data-sid=\"03\"] #live{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}\n@media(prefers-reduced-motion:reduce){.scene-host[data-sid=\"03\"] *,.scene-host[data-sid=\"03\"] *::before,.scene-host[data-sid=\"03\"] *::after{transition:none!important}\n}\n",
-  html: "<main aria-label=\"03 · 什么时候，最容易遇到你\"><div id=\"sheet\">\n<canvas id=\"paper\" aria-hidden=\"true\"></canvas>\n<canvas id=\"sky\" aria-hidden=\"true\"></canvas>\n\n<header>\n  <h1 id=\"title\">晚上十点，<br>最容易遇见你</h1>\n  <button type=\"button\" id=\"replay\" aria-label=\"重播飞鸟转场\"><svg data-icon=\"refresh\" aria-hidden=\"true\" focusable=\"false\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M13 20H9V18H13V20ZM19 16H21V18H19V20H17V18H15V16H17V8H19V16ZM9 18H7V16H9V18ZM7 6H9V8H7V16H5V8H3V6H5V4H7V6ZM15 16H13V14H15V16ZM23 16H21V14H23V16ZM3 10H1V8H3V10ZM11 10H9V8H11V10ZM17 8H15V6H17V8ZM15 6H11V4H15V6Z\" fill=\"currentColor\"/></svg></button>\n</header>\n\n<div id=\"chart\" role=\"slider\" aria-label=\"全年各小时消息分布，顺时针一圈为一天。点按或拖动表盘分支切换时段，轻点圆心回到峰值\" aria-valuemin=\"0\" aria-valuemax=\"23\" tabindex=\"0\">\n  <div id=\"axis\" aria-hidden=\"true\"></div>\n</div>\n\n<div id=\"clock-hint\" aria-hidden=\"true\">\n  <svg data-icon=\"tap\" aria-hidden=\"true\" focusable=\"false\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M3 1H5V3H7V5H9V7H11V9H13V11H9V13H11V15H9V13H7V11H5V13H3V1ZM5 4V10H6V9H8V10H10V9H8V7H6V5H5V4Z\" fill=\"currentColor\"/></svg>\n  <span>点按任意分支，切换时段</span>\n</div>\n\n<div id=\"readout\">\n  <div id=\"amount\"><span id=\"n\" class=\"num\">178</span><span id=\"unit\">条</span></div>\n  <div id=\"readout-right\">\n    <div id=\"range-bar\">\n      <div id=\"range\" class=\"num\"><span id=\"a\">22:00</span><i></i><span id=\"b\">23:00</span></div>\n    </div>\n    <div id=\"peak-label\">全年峰值</div>\n    <button type=\"button\" id=\"peak-btn\" hidden>« 回到峰值</button>\n  </div>\n</div>\n\n<section id=\"memory-box\" aria-label=\"作息记忆\">\n  <div id=\"mem-night\"></div>\n  <div id=\"mem-busiest\" hidden></div>\n</section>\n\n<button type=\"button\" id=\"toggle-memory\" hidden aria-expanded=\"false\" aria-controls=\"mem-busiest\">\n  <svg id=\"icon-cal\" data-icon=\"calendar\" aria-hidden=\"true\" focusable=\"false\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"5\" y=\"4\" width=\"14\" height=\"2\" fill=\"currentColor\"/><rect x=\"5\" y=\"20\" width=\"14\" height=\"2\" fill=\"currentColor\"/><rect x=\"3\" y=\"10\" width=\"2\" height=\"10\" fill=\"currentColor\"/><rect x=\"3\" y=\"6\" width=\"2\" height=\"2\" fill=\"currentColor\"/><rect x=\"19\" y=\"6\" width=\"2\" height=\"2\" fill=\"currentColor\"/><rect x=\"19\" y=\"10\" width=\"2\" height=\"10\" fill=\"currentColor\"/><rect x=\"3\" y=\"8\" width=\"18\" height=\"2\" fill=\"currentColor\"/><rect x=\"15\" y=\"2\" width=\"2\" height=\"2\" fill=\"currentColor\"/><rect x=\"7\" y=\"2\" width=\"2\" height=\"2\" fill=\"currentColor\"/></svg>\n  <svg id=\"icon-back\" data-icon=\"back\" aria-hidden=\"true\" focusable=\"false\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" hidden><path fill=\"currentColor\" d=\"M3 11h2V9h2V7h2V5h2v14H9v-2H7v-2H5v-2H3zm10 0h2V9h2V7h2V5h2v14h-2v-2h-2v-2h-2v-2h-2z\"/></svg>\n  <span id=\"toggle-label\">查看单日最多</span>\n  <svg id=\"icon-chevron\" data-icon=\"chevron-right\" aria-hidden=\"true\" focusable=\"false\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"currentColor\" d=\"M8 5h2v2h2v2h2v2h2v2h-2v2h-2v2h-2v2H8v-2h2v-2h2v-2h2v-2h-2V9h-2V7H8V5z\"/></svg>\n</button>\n<div id=\"live\" aria-live=\"polite\"></div>\n</div></main>",
+  css: ".scene-host[data-sid=\"03\"]{--paper:#fafaf6;--ink:#181a20;--dot:#101114;--blue:#244fff;--muted:#626775;--subtle:#515563}\n.scene-host[data-sid=\"03\"] *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.scene-host[data-sid=\"03\"] ::selection{background:var(--blue);color:var(--paper)}\n.scene-host[data-sid=\"03\"]{margin:0;overflow:hidden;background:#e3e5e6;color:var(--ink);font:400 18px/1.82 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}\n@media(max-aspect-ratio:2/3){.scene-host[data-sid=\"03\"]{background:var(--paper)}\n}\n.scene-host[data-sid=\"03\"] main{position:relative;margin:auto;background:var(--paper);overflow:hidden}\n.scene-host[data-sid=\"03\"] #sheet{position:absolute;transform-origin:0 0;width:390px}\n.scene-host[data-sid=\"03\"] canvas{display:block;position:absolute;width:390px;left:0;top:0;pointer-events:none}\n.scene-host[data-sid=\"03\"] button{background:none;padding:0;border:0;cursor:pointer;color:inherit;font:inherit;touch-action:manipulation;position:relative;transition:color 150ms ease-out,scale 120ms ease-out}\n.scene-host[data-sid=\"03\"] [hidden],.scene-host[data-sid=\"03\"] #mem-night[hidden],.scene-host[data-sid=\"03\"] #mem-busiest[hidden],.scene-host[data-sid=\"03\"] #peak-btn[hidden]{display:none!important}\n.scene-host[data-sid=\"03\"] button:focus-visible{outline:2px dotted var(--blue);outline-offset:-2px}\n.scene-host[data-sid=\"03\"] svg[data-icon]{display:block;width:24px;height:24px;flex:none;shape-rendering:crispEdges;pointer-events:none}\n.scene-host[data-sid=\"03\"] .num{font-family:Silkscreen,monospace;font-weight:400;line-height:1;letter-spacing:-.07em;font-variant-numeric:tabular-nums}\n.scene-host[data-sid=\"03\"] header{position:absolute;left:28px;right:16px;display:flex;align-items:flex-start;justify-content:space-between}\n.scene-host[data-sid=\"03\"] h1{margin:0;font:700 28px/1.24 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;font-synthesis:none;letter-spacing:.025em;text-wrap:balance}\n.scene-host[data-sid=\"03\"] #replay{width:46px;height:46px;display:grid;place-items:center;margin-top:-6px;flex:none}\n.scene-host[data-sid=\"03\"] #replay:hover,.scene-host[data-sid=\"03\"] #replay:active{color:var(--blue)}\n.scene-host[data-sid=\"03\"] #chart{position:absolute;left:0;width:390px;cursor:pointer;touch-action:none}\n.scene-host[data-sid=\"03\"] #chart:focus-visible{outline:2px dotted var(--blue);outline-offset:-12px}\n.scene-host[data-sid=\"03\"] #axis{position:absolute;inset:0;pointer-events:none}\n.scene-host[data-sid=\"03\"] .axis-btn{position:absolute;transform:translate(-50%,-50%);font-family:Silkscreen,monospace;font-weight:400;line-height:1;letter-spacing:-.06em;color:var(--ink);opacity:.88;padding:6px;min-width:30px;min-height:28px;display:grid;place-items:center;pointer-events:auto;cursor:pointer;transition:color 140ms ease-out,opacity 140ms ease-out}\n.scene-host[data-sid=\"03\"] .axis-btn:hover{color:var(--blue);opacity:1}\n.scene-host[data-sid=\"03\"] .axis-btn.active{color:var(--blue);opacity:1}\n.scene-host[data-sid=\"03\"] #clock-hint{position:absolute;left:28px;right:28px;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;z-index:2;font:400 13.5px/1 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.04em;color:var(--blue);opacity:0;transition:color 220ms ease-out}\n.scene-host[data-sid=\"03\"] #clock-hint svg{width:14px;height:14px;flex:none;shape-rendering:crispEdges}\n.scene-host[data-sid=\"03\"] #clock-hint.settled{color:#555b68}\n.scene-host[data-sid=\"03\"] #readout{position:absolute;left:28px;right:28px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;z-index:2;pointer-events:none}\n.scene-host[data-sid=\"03\"] #amount{display:flex;align-items:baseline;gap:5px;color:var(--blue);white-space:nowrap;line-height:1}\n.scene-host[data-sid=\"03\"] #n{font-size:40px;letter-spacing:-.08em}\n.scene-host[data-sid=\"03\"] #unit{font:400 16px/1 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;color:var(--blue)}\n.scene-host[data-sid=\"03\"] #readout-right{display:flex;flex-direction:column;align-items:flex-end;gap:7px;text-align:right;pointer-events:auto}\n.scene-host[data-sid=\"03\"] #range-bar{display:flex;align-items:center;justify-content:flex-end;gap:6px;pointer-events:auto}\n.scene-host[data-sid=\"03\"] #range{display:flex;align-items:center;justify-content:center;gap:4px;font-size:15.5px;color:var(--ink);white-space:nowrap;letter-spacing:-.05em}\n.scene-host[data-sid=\"03\"] #range i{width:8px;height:1.5px;background:currentColor;display:inline-block}\n.scene-host[data-sid=\"03\"] #peak-label{font:400 12px/1 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.03em;color:#4b5060;opacity:.92;white-space:nowrap}\n.scene-host[data-sid=\"03\"] #peak-btn{font:400 12px/1 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.035em;color:var(--blue);padding:4px 8px;border:1px solid rgba(36,79,255,.38);background:rgba(36,79,255,.055);pointer-events:auto;white-space:nowrap;transition:background 140ms ease-out,border-color 140ms ease-out,scale 120ms ease-out}\n.scene-host[data-sid=\"03\"] #peak-btn:hover{border-color:var(--blue);background:rgba(36,79,255,.12)}\n.scene-host[data-sid=\"03\"] #peak-btn:active{scale:.96}\n.scene-host[data-sid=\"03\"] #memory-box{position:absolute;left:29px;right:27px;margin:0;font:400 18px/1.82 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;letter-spacing:.045em;color:var(--ink);user-select:text;-webkit-user-select:text}\n.scene-host[data-sid=\"03\"] #memory-box .line{display:block;white-space:nowrap}\n.scene-host[data-sid=\"03\"] #memory-box .em{color:var(--blue)}\n.scene-host[data-sid=\"03\"] #memory-box .em-num{font-family:Silkscreen,monospace;font-weight:400;font-size:.94em;letter-spacing:-.06em;color:var(--blue);padding:0 1px}\n.scene-host[data-sid=\"03\"] #memory-box .b-head{display:block;color:var(--blue);margin-bottom:2px;font-weight:700;font-size:.93em;letter-spacing:.02em;white-space:nowrap}\n.scene-host[data-sid=\"03\"] #live{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}\n@media(prefers-reduced-motion:reduce){.scene-host[data-sid=\"03\"] *,.scene-host[data-sid=\"03\"] *::before,.scene-host[data-sid=\"03\"] *::after{transition:none!important}\n}\n\n.scene-host[data-sid=\"03\"] .busiest-footnote{display:block;margin-top:8px;font:400 13px/1.45 \"Capsule Dot SC\",\"PingFang SC\",sans-serif;color:var(--muted);letter-spacing:.03em}\n.scene-host[data-sid=\"03\"] .busiest-footnote b{font-weight:400;color:var(--blue)}\n",
+  html: "<main aria-label=\"03 · 什么时候，最容易遇到你\"><div id=\"sheet\">\n<canvas id=\"paper\" aria-hidden=\"true\"></canvas>\n<canvas id=\"sky\" aria-hidden=\"true\"></canvas>\n\n<header>\n  <h1 id=\"title\">晚上十点，<br>最容易遇见你</h1>\n  <button type=\"button\" id=\"replay\" aria-label=\"重播飞鸟转场\"><svg data-icon=\"refresh\" aria-hidden=\"true\" focusable=\"false\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M13 20H9V18H13V20ZM19 16H21V18H19V20H17V18H15V16H17V8H19V16ZM9 18H7V16H9V18ZM7 6H9V8H7V16H5V8H3V6H5V4H7V6ZM15 16H13V14H15V16ZM23 16H21V14H23V16ZM3 10H1V8H3V10ZM11 10H9V8H11V10ZM17 8H15V6H17V8ZM15 6H11V4H15V6Z\" fill=\"currentColor\"/></svg></button>\n</header>\n\n<div id=\"chart\" role=\"slider\" aria-label=\"全年各小时消息分布，顺时针一圈为一天。点按或拖动表盘分支切换时段，轻点圆心回到峰值\" aria-valuemin=\"0\" aria-valuemax=\"23\" tabindex=\"0\">\n  <div id=\"axis\" aria-hidden=\"true\"></div>\n</div>\n\n<div id=\"clock-hint\" aria-hidden=\"true\">\n  <svg data-icon=\"tap\" aria-hidden=\"true\" focusable=\"false\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M3 1H5V3H7V5H9V7H11V9H13V11H9V13H11V15H9V13H7V11H5V13H3V1ZM5 4V10H6V9H8V10H10V9H8V7H6V5H5V4Z\" fill=\"currentColor\"/></svg>\n  <span>点按任意分支，切换时段</span>\n</div>\n\n<div id=\"readout\">\n  <div id=\"amount\"><span id=\"n\" class=\"num\">178</span><span id=\"unit\">条</span></div>\n  <div id=\"readout-right\">\n    <div id=\"range-bar\">\n      <div id=\"range\" class=\"num\"><span id=\"a\">22:00</span><i></i><span id=\"b\">23:00</span></div>\n    </div>\n    <div id=\"peak-label\">全年峰值</div>\n    <button type=\"button\" id=\"peak-btn\" hidden>« 回到峰值</button>\n  </div>\n</div>\n\n<section id=\"memory-box\" aria-label=\"作息记忆\">\n  <div id=\"mem-night\"></div>\n  <div id=\"mem-busiest\" hidden></div>\n</section>\n\n\n<div id=\"live\" aria-live=\"polite\"></div>\n</div></main>",
   run(__win: any, document: any, __ctrl: any, requestAnimationFrame: any, cancelAnimationFrame: any, setTimeout: any, clearTimeout: any, setInterval: any, clearInterval: any) {
 const stories={
   xiaoman:{
@@ -304,7 +304,7 @@ let axisSpans=[];
 const titleEl=$('#title'),replayBtn=$('#replay'),chartEl=$('#chart'),axisEl=$('#axis'),hintEl=$('#clock-hint');
 const readoutEl=$('#readout'),nEl=$('#n'),aEl=$('#a'),bEl=$('#b'),peakLabelEl=$('#peak-label'),peakBtnEl=$('#peak-btn');
 const memBox=$('#memory-box'),memNight=$('#mem-night'),memBusiest=$('#mem-busiest');
-const toggleBtn=$('#toggle-memory'),iconCal=$('#icon-cal'),iconBack=$('#icon-back'),iconChevron=$('#icon-chevron'),toggleLabel=$('#toggle-label'),liveEl=$('#live');
+const toggleBtn=null,liveEl=$('#live');
 const domCache={read:-1,axis:-1,hint:-1,mem:-1,tog:-1};
 
 function escapeHTML(str){return String(str).replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))}
@@ -348,7 +348,8 @@ function renderHourMemory(h,animate=false){
   const wasBusiest=busiestOpen;
   if(slot.key===currentMemKey&&!wasBusiest)return;
   currentMemKey=slot.key;
-  memNight.innerHTML=slot.lines.map(l=>'<span class="line">'+formatHighlights(l,slot.highlights)+'</span>').join('');
+  const footHtml=(h===peak&&story.busiestDay)?('<span class="busiest-footnote"><b>●</b> '+escapeHTML(story.busiestDay.header)+'</span>'):'';
+  memNight.innerHTML=slot.lines.map(l=>'<span class="line">'+formatHighlights(l,slot.highlights)+'</span>').join('')+footHtml;
   if(wasBusiest){
     busiestOpen=false;
     syncMemoryToggleUI();
@@ -384,18 +385,8 @@ function buildStoryDOM(){
 }
 
 function syncMemoryToggleUI(){
-  const hasBusiest=Boolean(story.busiestDay);
-  const open=busiestOpen&&hasBusiest;
-  memNight.hidden=open;
-  memBusiest.hidden=!open;
-  toggleBtn.setAttribute('aria-expanded',String(open));
-  iconCal.toggleAttribute('hidden',open);
-  iconCal.style.display=open?'none':'block';
-  iconChevron.toggleAttribute('hidden',open);
-  iconChevron.style.display=open?'none':'block';
-  iconBack.toggleAttribute('hidden',!open);
-  iconBack.style.display=open?'block':'none';
-  toggleLabel.textContent=open?'返回当前时段':'查看单日最多';
+  memNight.hidden=false;
+  memBusiest.hidden=true;
 }
 
 function measureMemoryGlyphs(){
@@ -472,7 +463,8 @@ function drawMemoryScramble(tEff,live,glyphs,cfg){
   return true;
 }
 
-function setBusiestOpen(open){
+function setBusiestOpen(_open){return;}
+function _unusedBusiestOpen(open){
   if(!story.busiestDay)return;
   busiestOpen=Boolean(open);
   syncMemoryToggleUI();
@@ -713,7 +705,7 @@ function layout(){
   headY=round(49-20*c);
   $('header').style.top=headY+'px';
   chartTop=round(118-18*c);
-  readoutTop=height-round(332-64*c);
+  readoutTop=height-round(296-52*c);
   hintY=readoutTop-round(28-4*c);
   chartH=max(254,hintY-chartTop-round(6-2*c));
   cy=chartTop+chartH*.50;
@@ -730,8 +722,7 @@ function layout(){
 
   const memSize=18-1.5*c,memLH=1.82-.18*c;
   memBox.style.cssText='top:'+bottomTop+'px;font-size:'+memSize.toFixed(1)+'px;line-height:'+memLH.toFixed(2);
-  btnTop=min(height-48,bottomTop+round(122-14*c));
-  toggleBtn.style.top=btnTop+'px';
+  btnTop=height-28;
 
   // Subtle paper dot grid, breathing gently behind the sunburst stage
   paper.clearRect(0,0,390,height);
@@ -909,6 +900,37 @@ function drawSunRays(seconds,clock){
     else markChar(inkAtlas,ch,3,d.x,dividerY,5.4,7.0,.36+.14*hash(d.col*19));
   }
 
+
+  // --- Peak / Max dot marker directly on the clock dial ---
+  if(seconds>=duration*0.65){
+    const mAlpha=ease(duration*0.65,duration,seconds);
+    const pA=angleOf(peak);
+    const rPeakTip=(hourMaxR[peak]||140*scale)+9*scale;
+    const mx=max(16,min(374,195+rPeakTip*sin(pA)));
+    const my=max(chartTop+10,min(chartTop+chartH-10,cy-rPeakTip*cos(pA)));
+    const pulseR=(5.8+1.6*sin(clock*3.0))*scale;
+    sky.save();
+    sky.globalAlpha=mAlpha*0.55;
+    sky.strokeStyle='#244fff';
+    sky.lineWidth=1.4;
+    sky.beginPath();
+    sky.arc(mx,my,pulseR,0,tau);
+    sky.stroke();
+    sky.globalAlpha=mAlpha;
+    sky.fillStyle='#244fff';
+    sky.beginPath();
+    sky.arc(mx,my,3.4*scale,0,tau);
+    sky.fill();
+    const lblSide=sin(pA)>=0?1:-1;
+    const lx=max(28,min(362,mx+lblSide*20*scale));
+    const ly=max(chartTop+12,min(chartTop+chartH-10,my+(cos(pA)>0.5?14*scale:0)));
+    sky.font='400 10.5px "Capsule Dot SC","PingFang SC",sans-serif';
+    sky.textAlign='center';
+    sky.textBaseline='middle';
+    sky.fillText('最多',lx,ly);
+    sky.restore();
+  }
+  sky.globalAlpha=1;
   // Crisp outward blue ASCII gust when switching hours
   if(isGust&&gustAge<0.46){
     for(const g of switchGust){
@@ -968,9 +990,7 @@ function compose(seconds,clockOverride=null,snapHand=(clockOverride!==null)){
   }
   if(domCache.mem!==memOp){memBox.style.opacity=String(memOp);memBox.style.transform='none';domCache.mem=memOp}
 
-  const hasBusiest=Boolean(story.busiestDay);
-  const th=(seconds<duration)||!hasBusiest;
-  if(domCache.tog!==th){toggleBtn.hidden=th;domCache.tog=th}
+  /* toggle-memory removed; peak marker dot drawn directly on clock dial */
 }
 
 function spawnSwitchGust(h){
@@ -1101,6 +1121,11 @@ function seek(e,isDown=false){
   const dx=(e.clientX-rect.left)/ratio-195;
   const dy=(e.clientY-rect.top)/ratio-chartH/2;
   const r=Math.hypot(dx,dy);
+  const _pA=angleOf(peak),_pR=(hourMaxR[peak]||140*scale)+12*scale;
+  if(isDown&&Math.hypot(dx-_pR*sin(_pA),dy+_pR*cos(_pA))<22*scale){
+    selectHour(peak);
+    return;
+  }
   if(isDown&&r<26*scale){
     if(selected!==peak)selectHour(peak);
     return;
@@ -1139,7 +1164,7 @@ chartEl.addEventListener('keydown',e=>{
 });
 
 peakBtnEl.addEventListener('click',()=>{if(time<duration)finish();selectHour(peak)});
-toggleBtn.addEventListener('click',()=>{if(time<duration)finish();setBusiestOpen(!busiestOpen)});
+/* toggleBtn removed */
 replayBtn.addEventListener('click',play);
 __win.addEventListener('keydown',e=>{if(e.key==='Escape'&&busiestOpen)setBusiestOpen(false)});
 __win.addEventListener('hashchange',()=>{

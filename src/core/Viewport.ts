@@ -50,30 +50,32 @@ function readSafeInsets(): { top: number; bottom: number; left: number; right: n
 export function computeMetrics(
   stageEl: HTMLElement,
   stackEl: HTMLElement,
-  dockEl: HTMLElement,
   fxCanvas: HTMLCanvasElement,
   birdCanvas: HTMLCanvasElement
 ): StageMetrics | null {
-  const vw = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0);
-  const vh = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
-  if (vw < 80 || vh < 80) return null;
+  const vvW = window.visualViewport?.width || 0;
+  const vvH = window.visualViewport?.height || 0;
+  const rawW = Math.round(vvW || window.innerWidth || document.documentElement.clientWidth || 0);
+  const rawH = Math.round(vvH || window.innerHeight || document.documentElement.clientHeight || 0);
+  if (rawW < 80 || rawH < 80) return null;
 
   const insets = readSafeInsets();
-  const isPortrait = vw / vh <= 0.68;
+  const isPortrait = rawW / rawH <= 0.68;
+  const ae = document.activeElement;
+  const keyboardLikely = isPortrait && !!ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName);
+  const vw = rawW;
+  const vh = keyboardLikely ? Math.max(rawH, window.innerHeight || rawH) : rawH;
   const dpr = Math.min(2.5, Math.max(2, window.devicePixelRatio || 2));
 
   let stackW: number;
   let stackH: number;
   let fit: number;
   let logicalH: number;
-  let dockBaseH: number;
-  let dockH: number;
+  const dockH = 0;
 
   if (isPortrait) {
-    dockBaseH = vh <= 620 ? 34 : 40;
-    dockH = dockBaseH + insets.bottom;
     stackW = vw;
-    stackH = Math.max(300, vh - dockH);
+    stackH = Math.max(300, vh);
     fit = Math.max(0.25, stackW / 390);
     logicalH = clamp(stackH / fit, 580, 960);
 
@@ -82,9 +84,7 @@ export function computeMetrics(
     stageEl.classList.add('is-portrait');
     stageEl.classList.remove('is-desktop');
   } else {
-    dockBaseH = 42;
-    dockH = dockBaseH;
-    const availH = Math.max(300, vh - dockH - 20);
+    const availH = Math.max(300, vh - 24);
     const availW = Math.max(240, vw - 24);
     fit = Math.max(0.25, Math.min(availW / 390, availH / 844));
     stackW = Math.round(390 * fit);
@@ -92,15 +92,13 @@ export function computeMetrics(
     logicalH = 844;
 
     stageEl.style.width = `${stackW}px`;
-    stageEl.style.height = `${stackH + dockH}px`;
+    stageEl.style.height = `${stackH}px`;
     stageEl.classList.remove('is-portrait');
     stageEl.classList.add('is-desktop');
   }
 
   stackEl.style.width = `${stackW}px`;
   stackEl.style.height = `${stackH}px`;
-  dockEl.style.height = `${dockH}px`;
-  dockEl.style.paddingBottom = isPortrait ? `${insets.bottom}px` : '0px';
 
   const resizeCanvas = (cv: HTMLCanvasElement) => {
     const cw = Math.max(1, Math.round(stackW * dpr));

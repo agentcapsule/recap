@@ -47,17 +47,25 @@
 }
 
 html, body {
+  position: fixed;
+  inset: 0;
   margin: 0;
   padding: 0;
   width: 100%;
-  height: 100dvh;
+  height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
+  touch-action: none;
   background: #ecece7;
   color: var(--ink);
   font-family: "Capsule Dot SC", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  transition: background-color 360ms ease;
+}
+
+textarea, input, #chapter-list, .share-img-wrap {
+  touch-action: pan-y;
 }
 
 body[data-surface="dark"] {
