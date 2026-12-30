@@ -21,6 +21,13 @@ import {
   projectPoint,
   traceCapsuleInterior,
 } from '../shared/capsule'
+import {
+  drawArchivalField,
+  drawSeamRipple3D,
+  layoutArchivalSpecimens,
+  type ArchivalSpecimen,
+  type ArchivalSpecimenInput,
+} from '../shared/capsuleField'
 import html from './template.html?raw'
 import css from './style.css?raw'
 
@@ -86,8 +93,6 @@ export const sealScene: SceneDefinition<'10'> = {
       .map(idxOf)
       .filter((i) => i >= 0)
     const softGlyphs = ['.', ':', '~', '-', "'", '`', '^', '/'].map(idxOf).filter((i) => i >= 0)
-
-    const wispGlyphs = ['.', ':', "'", '`', '~', '-', '+', '/', 'o', 'x'].map(idxOf).filter((i) => i >= 0)
 
     // Exact articulated 3D swallow from 04/07/08
 
@@ -198,32 +203,6 @@ export const sealScene: SceneDefinition<'10'> = {
       ctx.globalAlpha = 1
     }
 
-    // Inbound ASCII shards & tiny pill wisps (same aesthetic as 01-开场胶囊)
-    const WISP_COUNT = 32
-    const wisps = Array.from({ length: WISP_COUNT }, (_, i) => {
-      const side = i % 4
-      const x =
-        side === 0 ? 38 + hash(i * 17) * 78 : side === 1 ? 274 + hash(i * 23) * 82 : 42 + hash(i * 31) * 306
-      const y =
-        side === 2 ? 140 + hash(i * 37) * 88 : side === 3 ? 470 + hash(i * 41) * 88 : 170 + hash(i * 43) * 360
-      const gIdx = wispGlyphs[floor(hash(i * 101 + 5) * wispGlyphs.length)] || 0
-      const isChip = i % 5 === 0
-      return {
-        sx: x,
-        sy: y,
-        rot: (hash(i * 53) - 0.5) * 1.4,
-        bobPh: hash(i * 59) * tau,
-        bobAmp: 5 + hash(i * 67) * 10,
-        delay: (i / WISP_COUNT) * 0.72 + hash(i * 71) * 0.16,
-        dur: 0.68 + hash(i * 79) * 0.26,
-        gIdx,
-        isChip,
-        w: 18 + floor(hash(i * 83) * 24),
-        id: i,
-        sz: 0.85 + hash(i * 113 + 7) * 0.55,
-      }
-    })
-
     // Layout metrics
     let height = 844,
       ratio = 1,
@@ -240,7 +219,9 @@ export const sealScene: SceneDefinition<'10'> = {
       capScale = 0.98,
       closingY = 538,
       summaryY = 622,
-      sealedActionsY = 732
+      sealedActionsY = 732,
+      fieldTopY = 114,
+      fieldBotY = 516
     let writeHeadObj: ReturnType<typeof label>,
       sealedHeadObj: ReturnType<typeof label>,
       closingObj: ReturnType<typeof label>
@@ -265,7 +246,8 @@ export const sealScene: SceneDefinition<'10'> = {
       peekOpen = false,
       isComposing = false,
       toastTimer = 0
-    let inhaleTokens: ReturnType<typeof tokenizeNote> = []
+    let inhaleInputs: ArchivalSpecimenInput[] = []
+    let inhaleSpecimens: ArchivalSpecimen[] = []
 
     function sanitizeNote(raw: string) {
       return raw
@@ -275,9 +257,9 @@ export const sealScene: SceneDefinition<'10'> = {
         .slice(0, 120)
     }
 
-    function tokenizeNote(note: string) {
+    function tokenizeNote(note: string): ArchivalSpecimenInput[] {
       const clean = sanitizeNote(note)
-      const items = []
+      const items: string[] = []
       if (clean) {
         // Break user's note into poetic 3-5 char floating phrases so their actual words dive into the cup
         const parts = clean
@@ -297,34 +279,32 @@ export const sealScene: SceneDefinition<'10'> = {
           if (items.length >= 8) break
         }
       }
+      const userCount = clean.length > 0 ? items.length : 0
       // Fill the remaining space with echoes from the report.
       for (const tok of story.fallbackTokens) {
         if (items.length >= 10) break
         items.push(tok)
       }
-      const spots = [
-        [82, 196],
-        [296, 182],
-        [68, 314],
-        [318, 298],
-        [88, 430],
-        [306, 418],
-        [132, 166],
-        [258, 470],
-        [74, 506],
-        [296, 502],
-      ]
       return items.slice(0, 10).map((text, i) => ({
         text,
-        sx: spots[i][0],
-        sy: spots[i][1],
-        bobPh: i * 1.29,
-        bobAmp: 5 + (i % 3) * 3,
-        delay: 0.04 + i * 0.085,
-        dur: 0.82,
-        isUser:
-          i < min(8, clean ? items.length : 0) && clean.length > 0 && !story.fallbackTokens.includes(text),
+        accent: i < userCount && !story.fallbackTokens.includes(text),
       }))
+    }
+
+    function syncInhaleLayout() {
+      if (!inhaleInputs.length) {
+        inhaleSpecimens = []
+        return
+      }
+      inhaleSpecimens = layoutArchivalSpecimens(sky, inhaleInputs, {
+        capX,
+        capY,
+        capScale,
+        topY: fieldTopY,
+        bottomY: fieldBotY,
+        staggerSpan: 0.62,
+        flightDur: 0.8,
+      })
     }
 
     function drawSealWaveRing(waveR: number, alpha: number) {
@@ -366,103 +346,6 @@ export const sealScene: SceneDefinition<'10'> = {
       return { sep, rx, ry, rz, M_top, M_bot, M_mid, topShiftX: 0, botShiftX: 0 }
     }
 
-    function drawInhaleLayer(
-      tSeal: number,
-      live: number,
-      mouthX: number,
-      mouthY: number,
-      behindFront: boolean,
-    ) {
-      if (phase !== 'sealing') return
-      // 1. ASCII wisps & tiny dialogue chips curving over rim into lower cup
-      for (let i = 0; i < wisps.length; i++) {
-        const w = wisps[i]
-        const u = tSeal < INHALE_START ? 0 : clamp((tSeal - (INHALE_START + w.delay * 0.9)) / w.dur)
-        if (u <= 0 || u >= 1) continue
-        const isInside = u > 0.62
-        if (isInside !== behindFront) continue
-        const x0 = w.sx + sin(live * 1.1 + w.bobPh) * w.bobAmp * 0.6
-        const y0 = w.sy + cos(live * 1.4 + w.bobPh) * w.bobAmp
-        const cpx = lerp(x0, mouthX, 0.58)
-        const cpy = min(y0, mouthY) - 42 - hash(w.id * 29) * 36
-        const eu = easeInOutCubic(u),
-          mu = 1 - eu
-        const px = mu * mu * x0 + 2 * mu * eu * cpx + eu * eu * mouthX
-        const py = mu * mu * y0 + 2 * mu * eu * cpy + eu * eu * (mouthY + eu * 14)
-        const a =
-          ease(INHALE_START, INHALE_START + 0.25, tSeal) * (1 - ease(0.78, 1, u)) * (w.isChip ? 0.74 : 0.88)
-        const sc = lerp(1, 0.5, eu)
-        if (w.isChip) {
-          sky.save()
-          sky.translate(px, py)
-          sky.rotate(w.rot * (1 - eu))
-          sky.globalAlpha = a
-          sky.strokeStyle = behindFront ? 'rgba(250,250,246,.78)' : 'rgba(36,79,255,.62)'
-          sky.lineWidth = 1
-          sky.fillStyle = behindFront ? 'rgba(250,250,246,.22)' : 'rgba(36,79,255,.10)'
-          const rw = w.w * sc,
-            rh = 7 * sc
-          sky.beginPath()
-          sky.roundRect(-rw / 2, -rh / 2, rw, rh, 3.5 * sc)
-          sky.fill()
-          sky.stroke()
-          sky.restore()
-        } else {
-          if (behindFront)
-            markWhite(w.gIdx, u > 0.45 ? 2 : 1, px, py, (7 + w.sz * 4) * sc, (9 + w.sz * 4.5) * sc, a)
-          else mark(w.gIdx, u > 0.45 ? 2 : 0, px, py, (7 + w.sz * 4) * sc, (9 + w.sz * 4.5) * sc, a)
-        }
-      }
-
-      // 2. Tokens from the user's note and year echoes diving into the cup
-      sky.save()
-      sky.font = textFont(13.5, false)
-      sky.textBaseline = 'middle'
-      sky.textAlign = 'center'
-      for (let i = 0; i < inhaleTokens.length; i++) {
-        const f = inhaleTokens[i]
-        const u = tSeal < INHALE_START ? 0 : clamp((tSeal - (INHALE_START + f.delay)) / f.dur)
-        if (u <= 0 || u >= 1) continue
-        const isInside = u > 0.64
-        if (isInside !== behindFront) continue
-        const x0 = f.sx + sin(live * 0.95 + f.bobPh) * 4.5
-        const y0 = f.sy + cos(live * 1.15 + f.bobPh) * f.bobAmp
-        const cpx = lerp(x0, mouthX, 0.55)
-        const cpy = min(y0, mouthY) - 48
-        const eu = easeInOutCubic(u),
-          mu = 1 - eu
-        const px = mu * mu * x0 + 2 * mu * eu * cpx + eu * eu * mouthX
-        const py = mu * mu * y0 + 2 * mu * eu * cpy + eu * eu * (mouthY + eu * 16)
-        const a = ease(INHALE_START, INHALE_START + 0.26, tSeal) * (1 - ease(0.72, 1, u))
-        const sc = lerp(1, 0.42, eu)
-        sky.save()
-        sky.translate(px, py)
-        sky.scale(sc, sc)
-        sky.globalAlpha = a
-        sky.fillStyle = behindFront ? '#fafaf6' : f.isUser ? blueColor : inkColor
-        sky.fillText(f.text, 0, 0)
-        sky.restore()
-      }
-      sky.restore()
-
-      // 3. Orbiting motes once capsule seals
-      if (!behindFront && tSeal >= CLOSE_START + 0.3) {
-        const idleA = ease(CLOSE_START + 0.3, SEAL_DUR, tSeal)
-        drawOrbitMotes(idleA, live)
-      }
-    }
-
-    function drawOrbitMotes(alpha: number, live: number) {
-      for (let i = 0; i < 14; i++) {
-        const ang = hash(i * 37 + 5) * tau + live * (0.32 + 0.18 * hash(i * 19))
-        const r = (96 + hash(i * 53 + 9) * 42) * capScale
-        const px = capX + cos(ang) * r,
-          py = capY + sin(ang) * r * 0.95 + sin(live * 1.5 + i) * 4
-        const a = alpha * (0.26 + 0.34 * sin(live * 2.4 + i * 1.7))
-        mark(i % 3 === 0 ? idxOf('+') : idxOf('.'), i % 2 ? 2 : 0, px, py, 6.5 * capScale, 8 * capScale, a)
-      }
-    }
-
     function drawCapsuleAssembly(tSeal: number, live: number) {
       const isSealed = phase === 'sealed'
       const appearU = isSealed ? 1 : ease(0.26, CAP_APPEAR_END - 0.12, tSeal)
@@ -473,8 +356,15 @@ export const sealScene: SceneDefinition<'10'> = {
         isSealed && !isStatic && thumpPhase < 0.16 ? sin((thumpPhase / 0.16) * PI) * 2.4 * capScale : 0
       const lockFlash =
         !isSealed && !isStatic
-          ? max(0, 1 - abs(tSeal - CLOSE_END) / 0.28) * (tSeal >= CLOSE_END - 0.08 ? 1 : 0)
+          ? max(0, 1 - abs(tSeal - CLOSE_END) / 0.26) * (tSeal >= CLOSE_END - 0.08 ? 1 : 0)
           : 0
+      const seamWaveU = isStatic
+        ? 0
+        : isSealed
+          ? nudgeT > 0
+            ? clamp(1 - nudgeT)
+            : 0
+          : clamp((tSeal - (CLOSE_END - 0.03)) / 0.56)
       const fillLevel = isSealed ? 1 : ease(INHALE_START + 0.12, CLOSE_START + 0.12, tSeal)
       const procEnergy = isSealed ? 1 : ease(CLOSE_END - 0.32, SEAL_DUR - 0.25, tSeal)
 
@@ -482,15 +372,15 @@ export const sealScene: SceneDefinition<'10'> = {
       const wobbleY = (pose.sep > 0 ? 0 : sin(live * 1.8) * 2.8 * capScale) + thump * 0.4
       const cxB = capX + thump * sin(live * 14) * 0.8
       const cyB = capY + wobbleY
-      const drawSz = round(282 * capScale * lerp(0.7, 1.0, easeOutCubic(appearU)))
+      const drawSz = round(282 * capScale * lerp(0.76, 1.0, easeOutCubic(appearU)))
       const halfSz = drawSz * 0.5
 
-      // Ambient halo removed for crisp 1-bit print aesthetic
-
       const viewSpan = renderCapsuleBuffers(pose, fillLevel, procEnergy, true, appearU, lockFlash)
-      const mP = projectPoint(0, pose.sep * 0.52 + 0.12, 0, pose.M_bot)
-      const mouthX = cxB + (mP[0] / viewSpan) * halfSz
-      const mouthY = cyB + (mP[1] / viewSpan) * halfSz
+
+      // LAYER 0: Back arc of 3D perspective equatorial seam ripple (occluded behind capsule)
+      if (seamWaveU > 0.004 && seamWaveU < 0.996) {
+        drawSeamRipple3D(sky, atlas, cxB, cyB, drawSz, viewSpan, pose, seamWaveU, true, appearU)
+      }
 
       // LAYER 1: Concave inner cavity
       sky.save()
@@ -532,8 +422,30 @@ export const sealScene: SceneDefinition<'10'> = {
         sky.restore()
       }
 
-      // Fragments diving inside lower cup
-      if (!isSealed) drawInhaleLayer(tSeal, live, mouthX, mouthY, true)
+      // Archival specimens & ASCII airstream trails diving inside lower cup
+      if (!isSealed && tSeal < CLOSE_END) {
+        drawArchivalField({
+          ctx: sky,
+          atlas,
+          whiteAtlas,
+          specimens: inhaleSpecimens,
+          t: tSeal,
+          live,
+          appearStart: INHALE_START - 0.16,
+          appearEnd: INHALE_START + 0.16,
+          inhaleStart: INHALE_START,
+          packEnd: CLOSE_START,
+          cx: cxB,
+          cy: cyB,
+          drawSz,
+          viewSpan,
+          capScale,
+          pose,
+          behindFront: true,
+          topY: fieldTopY,
+          bottomY: fieldBotY,
+        })
+      }
 
       // LAYER 3: Translucent front glass shell & crisp white cut rim
       sky.save()
@@ -570,25 +482,34 @@ export const sealScene: SceneDefinition<'10'> = {
         }
       }
 
-      // Lock-in seam pulse ring when halves latch shut
-      if (lockFlash > 0.01) {
-        const ringR = (72 + (1 - lockFlash) * 48) * capScale
-        for (let i = 0; i < 32; i++) {
-          const th = (i / 32) * tau + lockFlash * 0.35
-          mark(
-            idxOf(i % 3 === 0 ? '+' : '.'),
-            2,
-            cxB + cos(th) * ringR,
-            cyB + sin(th) * ringR,
-            7.5 * capScale,
-            9.5 * capScale,
-            lockFlash * 0.72,
-          )
-        }
+      // Front arc of 3D perspective equatorial seam ripple (wrapping across front glass)
+      if (seamWaveU > 0.004 && seamWaveU < 0.996) {
+        drawSeamRipple3D(sky, atlas, cxB, cyB, drawSz, viewSpan, pose, seamWaveU, false, appearU)
       }
 
-      if (!isSealed) drawInhaleLayer(tSeal, live, mouthX, mouthY, false)
-      else drawOrbitMotes(1, isStatic ? 0.4 : live)
+      if (!isSealed && tSeal < CLOSE_END) {
+        drawArchivalField({
+          ctx: sky,
+          atlas,
+          whiteAtlas,
+          specimens: inhaleSpecimens,
+          t: tSeal,
+          live,
+          appearStart: INHALE_START - 0.16,
+          appearEnd: INHALE_START + 0.16,
+          inhaleStart: INHALE_START,
+          packEnd: CLOSE_START,
+          cx: cxB,
+          cy: cyB,
+          drawSz,
+          viewSpan,
+          capScale,
+          pose,
+          behindFront: false,
+          topY: fieldTopY,
+          bottomY: fieldBotY,
+        })
+      }
       sky.globalAlpha = 1
     }
 
@@ -658,6 +579,9 @@ export const sealScene: SceneDefinition<'10'> = {
       capX = 195
       capY = round((capAvailTop + capAvailBot) / 2)
       capScale = clamp((capAvailBot - capAvailTop) / 246, 0.66, 1.02)
+      fieldTopY = subY + 24
+      fieldBotY = closingY - (isCompact ? 16 : 24)
+      syncInhaleLayout()
 
       const hitW = round(194 * capScale),
         hitH = round(220 * capScale)
@@ -916,7 +840,7 @@ export const sealScene: SceneDefinition<'10'> = {
       peekOpen = false
       noteInput.blur()
       scene.setUserNote(sealedNote)
-      inhaleTokens = tokenizeNote(sealedNote)
+      inhaleInputs = tokenizeNote(sealedNote)
       layout()
 
       if (scene.reducedMotion) {
@@ -1089,7 +1013,7 @@ export const sealScene: SceneDefinition<'10'> = {
       captureSeal: (note: string) => {
         sealedNote = sanitizeNote(note || '')
         noteInput.value = sealedNote
-        inhaleTokens = tokenizeNote(sealedNote)
+        inhaleInputs = tokenizeNote(sealedNote)
         phase = 'sealed'
         sealT = SEAL_DUR
         peekOpen = false
