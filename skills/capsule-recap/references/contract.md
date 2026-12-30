@@ -26,6 +26,7 @@ node "$S/scripts/history.mjs" "$SRC" --prepare "$RUN" --year 2026 --zone Asia/Sh
 
 - **通过 Capsule 收集的历史**：直接遵循已安装 `cap` Skill 的 `recall/README.md`（*Look up existing history* / *Browse chats by month* / *Add selected web chats and resume*），使用 `cap history` 系列命令跨月份、跨客户端读原文（包括用 `cap history --status --year 2026 --json` 复核各端覆盖与 `undated` 情况，用 `cap history --session <id> --json` 结合 `facts.firstTurn` / `facts.latestNight` / `facts.busiestDay` 和 `sessions.jsonl` 中的 16 位 `session` ID 核实原话与上下文）。
 - **离线 `manifest.json` 快照**：直接读取 `$SRC` 下 `sessions.jsonl` 指向的 JSONL 文件，按 JSON 解析原话。
+- **兼顾主线与人的侧面**：`facts.bySession` 里条数最多的通常是长线编码或工作任务；读原文时，除了主线事项，请刻意跨月份、跨客户端（特别是网页端 ChatGPT / Gemini / DeepSeek 及日常非编码对话）去翻那些短但有情绪温度、个人困惑、生活切片、自我反思或语气起伏的会话，先整体感受对方的聊天生态，再决定各屏的重心。
 - 只把过滤后的用户发言当本人原话，分清用户写的、粘贴的材料与助手的回复。
 
 ## 3. 按屏写模块 JSON（无 `refs` 包装）
@@ -41,10 +42,10 @@ node "$S/scripts/history.mjs" "$SRC" --prepare "$RUN" --year 2026 --zone Asia/Sh
 | `clock.json` | 03 · 生物钟表盘 | `hours`、`night.days`、`night.latest.{date,time}`、`busiestDay.{date,turns}` | 可选 `nightStory`（≤48，对应 00:00–04:59 最晚那条）、可选 `bands: { peak?, morning?, afternoon?, evening? }`（每条 ≤56，`morning` 05–11、`afternoon` 12–17、`evening` 18–23） |
 | `tracks.json` | 04 · 念头的变化 | — | `early`（≤40）、`middle`（≤40）、`later`（≤36）、可选 `accent`（≤14，须在 `later` 内）、`note`（≤48） |
 | `phrases.json` | 05 · 听见你的口头禅 | — | `items`（1–3 项 `{ text ≤32, highlight? ≤12 }`）、`note`（≤90）、可选 `emphasis`（≤28，须在 `note` 内） |
-| `project.json` | 06 · 最上心的一件事 | — | 可选 `title`（≤16，默认「今年，最上心的一件事」）、`name`（≤28）、`span`（≤20）、可选 `stamp`（2 字状态词如「落地/成形/上线/定稿/通关/入住/在途」）、`items`（3–5 项 `{ text ≤18, cut? }`）、`stages`（2–4 项 `{ label ≤6, period ≤18, text ≤72, highlight? ≤22 }`）、可选 `summary`（≤68） |
+| `project.json` | 06 · 最上心的一件事 | — | 可选 `title`（≤16，默认「今年，最上心的一件事」）、`name`（≤28）、`span`（≤20）、可选 `stamp`（建议 2 字，最多 4 字，如「落地/成形/上线/定稿/通关/入住/在途」）、`items`（3–5 项 `{ text ≤18, cut? }`）、`stages`（2–4 项 `{ label ≤6, period ≤18, text ≤72, highlight? ≤22 }`）、可选 `summary`（≤68） |
 | `shift.json` | 07 · 年初与现在 | — | `before: { period, quote ≤64, echo ≤18 }`、`after: { period, quote ≤64, highlight? ≤20, echo ≤18 }`、`headline`（≤40）、`reflection`（≤56） |
-| `portrait.json` | 08 · 我眼里的你 | — | `titleLines`（2 项数组，显式两行称呼，如 `["给日常留声的", "收藏家"]`）、`subtitle`（≤40）、`tags`（2–4 项、推荐 3–4 项不重复 `{ label ≤8, evidence ≤160 }`） |
-| `letter.json` | 09 · 写给你的一封长信 | — | 可选 `salutation`（≤36）、`paragraphs`（1–200 段，每段 ≤3000，仅整段支持 `> ` 引用、`***` 分隔、`**加粗**`，勿用行内星号）、可选 `emphasis`（1–3 处、建议 2–3 处普通正文单行原文，各 ≤48 字且在正文恰好出现一次、每段至多一处）、可选 `ps`（≤180） |
+| `portrait.json` | 08 · 我眼里的你 | — | `titleLines`（固定 2 行，每行最多 12 字，第二行建议不超过 10 字，如 `["给日常留声的", "收藏家"]`）、`subtitle`（≤40）、`tags`（2–4 项、推荐 3 项不重复 `{ label ≤8, evidence ≤160 }`，每条取证建议 80–100 字） |
+| `letter.json` | 09 · 写给你的一封长信 | — | 可选 `salutation`（≤36）、`paragraphs`（1–200 段，每段 ≤3000，正文建议总长 1000–1500 字；仅整段支持 `> ` 引用、`***` 分隔、`**加粗**`，勿用行内星号）、可选 `emphasis`（建议 1–2 处，最多 3 处，每处 ≤48 字，须为普通正文单行原文且在正文恰好出现一次、每段至多一处）、可选 `ps`（≤180） |
 
 ### 元信息与第 10 屏封存（`meta.json`）
 
@@ -60,9 +61,9 @@ node "$S/scripts/history.mjs" "$SRC" --prepare "$RUN" --year 2026 --zone Asia/Sh
 }
 ```
 
-第 10 屏 `seal` 写作要点（均可选，但建议用心填写以替代前端默认兜底）：
-- `sampleNote`（≤48 字）：点击输入框示例时填入的参考句，像替对方起一个头——紧扣今年真正聊过的小事或小约定，自然轻巧，不写空泛鸡汤。
-- `posterQuote`（≤40 字）：会印在可公开分享的封存纪念卡上，凝练、有回味、**绝不带隐私细节或内部代号**。
+第 10 屏 `seal` 写作要点（均可选，建议结合今年聊过的事用心填写）：
+- `sampleNote`（≤48 字）：点击输入框示例时填入的参考句，像替对方起一个头——紧扣今年真正聊过的小事或小约定，自然轻巧。
+- `posterQuote`（≤40 字）：会印在可公开分享的封存纪念卡上，凝练有回味，不带隐私细节或内部代号。
 
 > 若第 1 步 `--prepare` 使用了 `--source` 或 `--harness` 过滤范围，可在 `meta.json` 中写入相同的 `source` / `harness`（字符串数组或字符串）以便组装复核。
 
