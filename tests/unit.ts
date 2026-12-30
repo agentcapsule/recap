@@ -247,7 +247,7 @@ test('hydrator resolves all 10 screens for sample/azhou and skips omitted option
     letter: { paragraphs: ['这一年的信，短短几句也算数。'] },
   })
   assert.deepEqual(resolveSceneIds(minimal), ['01', '09', '10'])
-  assert.equal(minimal.seal.writeTitle, '留给 2028')
+  assert.equal(minimal.seal.writeTitle, '轮到你说了')
   assert.equal(minimal.seal.sealedTitle, '2027 年度胶囊')
   assert.equal(minimal.letter.ps, undefined)
 

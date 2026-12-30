@@ -53,18 +53,26 @@ try {
   assert.equal(initState.surface, 'paper')
   assert.equal(await page.title(), `${capsule.year} 年度胶囊`)
   assert.ok(await page.locator('#report-header').isHidden(), 'header hidden on opening')
-  // 1-3, 6: Swipe cue visible right on Page 01; #open-btn and #skip-btn removed; #open-hint sits below capsule
-  assert.ok(await page.locator('#swipe-cue').isVisible(), 'swipe cue visible right on Scene 01 sealed')
-  assert.equal(await page.locator('.scene-host[data-sid="01"] #open-btn').count(), 0)
-  assert.equal(await page.locator('.scene-host[data-sid="01"] #skip-btn').count(), 0)
+  // Scene 01 two-step cover -> sealed -> opened ritual; #swipe-cue and #share-entry stay hidden until opened
+  assert.equal(await page.locator('.scene-host[data-sid="01"]').getAttribute('data-phase'), 'cover')
+  assert.ok(await page.locator('#swipe-cue').isHidden(), 'swipe cue hidden on Scene 01 cover')
+  assert.ok(await page.locator('#share-entry').isHidden(), 'share entry hidden on Scene 01 cover')
+  assert.ok(await page.locator('.scene-host[data-sid="01"] #open-btn').isVisible())
+  assert.match((await page.locator('.scene-host[data-sid="01"] #open-btn').textContent()) ?? '', /收集进/)
   assert.ok(await page.locator('.scene-host[data-sid="01"] #open-hint').isVisible())
+  await page.screenshot({ path: 'test-results/scene01-cover.png' })
+
+  await page.locator('.scene-host[data-sid="01"] #open-btn').click()
+  await page.locator('.scene-host[data-sid="01"][data-phase="sealed"]').waitFor()
+  assert.ok(await page.locator('#swipe-cue').isHidden(), 'swipe cue hidden on Scene 01 sealed')
+  assert.match((await page.locator('.scene-host[data-sid="01"] #open-btn').textContent()) ?? '', /开启/)
   await page.screenshot({ path: 'test-results/scene01-sealed.png' })
 
-  // Swipe-cue click / step(+1) opens Scene 01 -> opened phase -> step(+1) enters Scene 02
-  await page.locator('#swipe-cue').click()
+  await page.locator('.scene-host[data-sid="01"] #open-btn').click()
   await page.locator('.scene-host[data-sid="01"][data-phase="opened"]').waitFor()
   assert.equal(await page.locator('#stage').getAttribute('data-surface'), 'paper')
-  assert.ok(await page.locator('#swipe-cue').isVisible(), 'swipe cue stays visible after opening Scene 01')
+  assert.ok(await page.locator('#swipe-cue').isVisible(), 'swipe cue appears after opening Scene 01')
+  assert.ok(await page.locator('#share-entry').isVisible(), 'share entry appears after opening Scene 01')
   await page.locator('#swipe-cue').click()
   await page.locator('.scene-host[data-sid="02"]').waitFor()
   await page.waitForTimeout(260)
@@ -226,14 +234,25 @@ try {
     await page.locator('.scene-host[data-sid="08"] #evidence-text').textContent(),
     capsule.portrait!.tags[1].evidence,
   )
+  assert.equal(await page.locator('.scene-host[data-sid="08"] #export-btn').count(), 0)
+  await page.locator('#share-entry').click()
+  await page.locator('#share-modal:not([hidden])').waitFor()
+  assert.equal(await page.locator('#share-count').textContent(), '8 / 10')
+  await page.waitForFunction(() => !document.getElementById('share-img')?.classList.contains('is-loading') && (document.getElementById('share-img') as HTMLImageElement)?.src.startsWith('data:image/png'))
   const [dl08] = await Promise.all([
     page.waitForEvent('download'),
-    page.locator('.scene-host[data-sid="08"] #export-btn').click(),
+    page.locator('#share-save-btn').click(),
   ])
   const png08 = await readDownloadedPngDimensions(dl08)
-  assert.equal(png08.width, 1080)
-  assert.equal(png08.height, 1440)
-  assert.match(png08.name, /^agent-capsule-2026-.*\.png$/)
+  assert.equal(png08.width, 975)
+  assert.equal(png08.height, 2110)
+  assert.equal(png08.name, 'agent-capsule-2026-08.png')
+  await page.locator('#share-next').click()
+  assert.equal(await page.locator('#share-count').textContent(), '9 / 10')
+  await page.locator('#share-prev').click()
+  assert.equal(await page.locator('#share-count').textContent(), '8 / 10')
+  await page.locator('#share-close').click()
+  await page.locator('#share-modal[hidden]').waitFor({ state: 'attached' })
 
   // Step through remaining items of Scene 08 -> enters Scene 09
   for (let i = 2; i < itemCount08; i++) {
@@ -244,8 +263,9 @@ try {
   await page.locator('.scene-host[data-sid="09"]').waitFor()
   await page.waitForTimeout(300)
 
-  // Scene 09 (6, 12): #skip-btn removed, #export-btn preserved, scrollable .note-body + adaptive PNG
+  // Scene 09: #skip-btn & #export-btn removed, scrollable .note-body + ShareStudio original-layout PNG
   assert.equal(await page.locator('.scene-host[data-sid="09"] #skip-btn').count(), 0)
+  assert.equal(await page.locator('.scene-host[data-sid="09"] #export-btn').count(), 0)
   assert.equal(await page.locator('.scene-host[data-sid="09"] #formal-block').count(), 0)
   assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-meta').textContent(), 'LETTER · 2026')
   assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-to').textContent(), 'TO: 小满')
@@ -275,14 +295,20 @@ try {
   assert.ok(afterWheel.scrollTop > 0, 'wheel inside long letter must scroll #note-body')
   await page.screenshot({ path: 'test-results/scene09-long-letter.png' })
 
+  await page.locator('#share-entry').click()
+  await page.locator('#share-modal:not([hidden])').waitFor()
+  assert.equal(await page.locator('#share-count').textContent(), '9 / 10')
+  await page.waitForFunction(() => !document.getElementById('share-img')?.classList.contains('is-loading') && (document.getElementById('share-img') as HTMLImageElement)?.src.startsWith('data:image/png'))
   const [dl09] = await Promise.all([
     page.waitForEvent('download'),
-    page.locator('.scene-host[data-sid="09"] #export-btn').click(),
+    page.locator('#share-save-btn').click(),
   ])
   const png09 = await readDownloadedPngDimensions(dl09)
-  assert.equal(png09.width, 1080)
-  assert.ok(png09.height >= 1440, `letter PNG height should be >= 1440, got ${png09.height}`)
-  assert.equal(png09.name, 'agent-capsule-2026-letter.png')
+  assert.equal(png09.width, 975)
+  assert.equal(png09.height, 2110)
+  assert.equal(png09.name, 'agent-capsule-2026-09.png')
+  await page.locator('#share-close').click()
+  await page.locator('#share-modal[hidden]').waitFor({ state: 'attached' })
 
   // Scene 10 (6, 13, 14): #skip-write-btn, #skip-btn, #backup-btn removed; #seal-btn seals empty or with note; #unseal-btn & #export-btn preserved
   await page.evaluate(() => (window as any).__recapQA.goTo('10', { instant: true }))
@@ -300,15 +326,22 @@ try {
   assert.ok(await page.locator('#report-header').isHidden(), 'header hidden on finale')
   assert.ok(await page.locator('.scene-host[data-sid="10"] #unseal-btn').isVisible())
   assert.ok(await page.locator('.scene-host[data-sid="10"] #export-btn').isVisible())
+  await page.locator('.scene-host[data-sid="10"] #export-btn').click()
+  await page.locator('#share-modal:not([hidden])').waitFor()
+  assert.equal(await page.locator('#share-count').textContent(), '10 / 10')
+  await page.waitForFunction(() => !document.getElementById('share-img')?.classList.contains('is-loading') && (document.getElementById('share-img') as HTMLImageElement)?.src.startsWith('data:image/png'))
   const [dl10] = await Promise.all([
     page.waitForEvent('download'),
-    page.locator('.scene-host[data-sid="10"] #export-btn').click(),
+    page.locator('#share-save-btn').click(),
   ])
   await page.waitForTimeout(100)
   await page.screenshot({ path: 'test-results/scene10-sealed.png' })
   const png10 = await readDownloadedPngDimensions(dl10)
-  assert.equal(png10.width, 1080)
-  assert.equal(png10.height, 1440)
+  assert.equal(png10.width, 975)
+  assert.equal(png10.height, 2110)
+  assert.equal(png10.name, 'agent-capsule-2026-10.png')
+  await page.locator('#share-close').click()
+  await page.locator('#share-modal[hidden]').waitFor({ state: 'attached' })
 
   // Chapter drawer opened via keyboard 'g' + JSON backup export
   await page.keyboard.press('g')
@@ -403,7 +436,7 @@ try {
   assert.equal(await page.locator('.scene-host[data-sid="06"] #count-num').textContent(), '02')
   await page.screenshot({ path: 'test-results/scene06-additive.png' })
 
-  // Scene 09 very long 12-para letter without P.S. -> adaptive tall PNG (> 2000px)
+  // Scene 09 very long 12-para letter without P.S. -> ShareStudio snapshot PNG
   await page.evaluate(() => (window as any).__recapQA.goTo('09', { instant: true }))
   await page.locator('.scene-host[data-sid="09"]').waitFor()
   await page.waitForTimeout(260)
@@ -412,13 +445,17 @@ try {
   assert.equal(await page.locator('.scene-host[data-sid="09"] .blue-mark').count(), 3)
   assert.ok(await page.locator('.scene-host[data-sid="09"] #p-ps').isHidden())
   assert.ok(await page.locator('.scene-host[data-sid="09"] #divider-slot').isHidden())
+  await page.locator('#share-entry').click()
+  await page.locator('#share-modal:not([hidden])').waitFor()
+  await page.waitForFunction(() => !document.getElementById('share-img')?.classList.contains('is-loading') && (document.getElementById('share-img') as HTMLImageElement)?.src.startsWith('data:image/png'))
   const [dlLong] = await Promise.all([
     page.waitForEvent('download'),
-    page.locator('.scene-host[data-sid="09"] #export-btn').click(),
+    page.locator('#share-save-btn').click(),
   ])
   const pngLong = await readDownloadedPngDimensions(dlLong)
-  assert.equal(pngLong.width, 1080)
-  assert.ok(pngLong.height > 2000, `12-paragraph long letter PNG should grow > 2000px, got ${pngLong.height}`)
+  assert.equal(pngLong.width, 975)
+  assert.equal(pngLong.height, 2110)
+  await page.locator('#share-close').click()
 
   await page.goto(base + '?persona=azhou&stages=4#06')
   await page.locator('.scene-host[data-sid="06"]').waitFor()
@@ -474,11 +511,15 @@ try {
   const styleCount = await page.locator('head style').count()
   await transitionTo('09')
   assert.equal(await page.locator('head style').count(), styleCount, 'no duplicate styles on remount')
+  await page.locator('#share-entry').click()
+  await page.locator('#share-modal:not([hidden])').waitFor()
+  await page.waitForFunction(() => !document.getElementById('share-img')?.classList.contains('is-loading') && (document.getElementById('share-img') as HTMLImageElement)?.src.startsWith('data:image/png'))
   const [revisitedLetter] = await Promise.all([
     page.waitForEvent('download'),
-    page.locator('.scene-host[data-sid="09"] #export-btn').click(),
+    page.locator('#share-save-btn').click(),
   ])
-  assert.equal((await readDownloadedPngDimensions(revisitedLetter)).width, 1080)
+  assert.equal((await readDownloadedPngDimensions(revisitedLetter)).width, 975)
+  await page.locator('#share-close').click()
 
   // 5. Max-length & space-separated long-quote overflow stress test across all 10 screens
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -620,7 +661,9 @@ try {
   await page.goto(base + encode(stressCapsule))
   await page.locator('.scene-host[data-sid="01"]').waitFor()
   await page.waitForTimeout(260)
-  await page.locator('#swipe-cue').click()
+  await page.locator('.scene-host[data-sid="01"] #open-btn').click()
+  await page.locator('.scene-host[data-sid="01"][data-phase="sealed"]').waitFor()
+  await page.locator('.scene-host[data-sid="01"] #open-btn').click()
   await page.locator('.scene-host[data-sid="01"][data-phase="opened"]').waitFor()
   await page.waitForTimeout(180)
   await page.screenshot({ path: 'test-results/stress-01-opened.png' })
@@ -700,11 +743,15 @@ try {
   await page.waitForTimeout(220)
   await assertDomWithinSheet('stress-08-vp', '.scene-host[data-sid="08"] #viewport')
   await page.screenshot({ path: 'test-results/stress-08.png' })
+  await page.locator('#share-entry').click()
+  await page.locator('#share-modal:not([hidden])').waitFor()
+  await page.waitForFunction(() => !document.getElementById('share-img')?.classList.contains('is-loading') && (document.getElementById('share-img') as HTMLImageElement)?.src.startsWith('data:image/png'))
   const [dlStress08] = await Promise.all([
     page.waitForEvent('download'),
-    page.locator('.scene-host[data-sid="08"] #export-btn').click(),
+    page.locator('#share-save-btn').click(),
   ])
-  assert.equal((await readDownloadedPngDimensions(dlStress08)).width, 1080)
+  assert.equal((await readDownloadedPngDimensions(dlStress08)).width, 975)
+  await page.locator('#share-close').click()
 
   // Stress Scene 10 (seal): verify >= 16px input font-size (no iOS zoom) & portrait lock when soft keyboard shrinks visualViewport
   await page.evaluate(() => (window as any).__recapQA.goTo('10', { instant: true }))
@@ -745,11 +792,15 @@ try {
   await page.locator('.scene-host[data-sid="10"] #note-input').fill(stressCapsule.seal!.sampleNote!)
   await page.locator('.scene-host[data-sid="10"] #seal-btn').click()
   await page.locator('.scene-host[data-sid="10"][data-phase="sealed"]').waitFor()
+  await page.locator('.scene-host[data-sid="10"] #export-btn').click()
+  await page.locator('#share-modal:not([hidden])').waitFor()
+  await page.waitForFunction(() => !document.getElementById('share-img')?.classList.contains('is-loading') && (document.getElementById('share-img') as HTMLImageElement)?.src.startsWith('data:image/png'))
   const [dlStress10] = await Promise.all([
     page.waitForEvent('download'),
-    page.locator('.scene-host[data-sid="10"] #export-btn').click(),
+    page.locator('#share-save-btn').click(),
   ])
-  assert.equal((await readDownloadedPngDimensions(dlStress10)).width, 1080)
+  assert.equal((await readDownloadedPngDimensions(dlStress10)).width, 975)
+  await page.locator('#share-close').click()
 
   // 6. Scene 02 dot-matrix compatibility across 1-digit (7), 2-digit (14), and max 3-digit (365) counts
   for (const variant of [

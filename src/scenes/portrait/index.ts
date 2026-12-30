@@ -1,8 +1,7 @@
 import { clamp, ease, easeIO, hash, lerp, LETTERS as letters, TAU as tau } from '../../core/AsciiEffects'
 import { createMark, createFlight } from '../shared/flight'
-import { wrapCanvasLine } from '../shared/canvasText'
 import type { SceneDefinition } from '../../core/SceneTypes'
-import { layoutCard, drawCardLogo, createCardExport } from '../shared/cardCanvas'
+import { layoutCard } from '../shared/cardCanvas'
 import { escapeHtml, scramblePool, scramblePortrait } from '../shared/cardText'
 import html from './template.html?raw'
 import css from './style.css?raw'
@@ -38,7 +37,6 @@ export const portraitScene: SceneDefinition<'08'> = {
       secStatus = $('#sec-status'),
       evidenceText = $('#evidence-text')
     const statusText = $('#status-text')
-    const exportBtn = $('#export-btn')
     const address = `capsule://${story.year}/${story.slug}`
     const daysLabel = story.days > 0 ? `${story.year} · ${story.days} 天` : `${story.year} 年度档案`
     browser.setAttribute('aria-label', `${story.year} 年度档案浏览器`)
@@ -144,7 +142,6 @@ export const portraitScene: SceneDefinition<'08'> = {
       secLabel.textContent = cur.sec
       secStatus.textContent = `${activeIdx + 1}/${items.length} · 200 OK`
       browserWrap.classList.toggle('is-share', mode === 'share')
-      exportBtn.hidden = false
 
       const btns = navTagsEl.querySelectorAll('.web-link')
       btns.forEach((b, i) => {
@@ -214,10 +211,10 @@ export const portraitScene: SceneDefinition<'08'> = {
       const card = layoutCard(scene, paper, sky, 0.048)
       ratio = card.ratio
       height = card.height
-      const { isCompact, headBottom, btnTop } = card
+      const { isCompact, headBottom } = card
       fitHeroDom(isCompact)
       const availTop = headBottom + (isCompact ? 12 : 18)
-      const availBot = btnTop - (isCompact ? 14 : 20)
+      const availBot = height - (isCompact ? 48 : 62)
       const targetH = round(clamp(availBot - availTop - 8, isCompact ? 420 : 520, 620))
       browser.style.minHeight = targetH + 'px'
       const winH = browser.offsetHeight || targetH
@@ -425,206 +422,6 @@ export const portraitScene: SceneDefinition<'08'> = {
       if (scene.reducedMotion || forceStatic) compose(duration, 0)
     }
 
-    function exportSharePng() {
-      const ctx = createCardExport('portrait', 1440)
-
-      // Top header
-      ctx.fillStyle = '#181a20'
-      ctx.font = '600 60px "Glow Sans SC Extended",sans-serif'
-      ctx.textAlign = 'left'
-      ctx.textBaseline = 'top'
-      ctx.fillText('我眼里的你', 86, 104)
-
-      // Retro Browser Window
-      const bx = 86,
-        by = 300,
-        bw = 908,
-        bh = 840
-      // 1-bit blue stipple offset shadow
-      ctx.fillStyle = 'rgba(36,79,255,.42)'
-      for (let y = by + 18; y <= by + bh + 18; y += 9) {
-        for (let x = bx + 18; x <= bx + bw + 18; x += 9) {
-          if (x > bx + bw || y > by + bh) {
-            ctx.beginPath()
-            ctx.arc(x, y, 2.5, 0, tau)
-            ctx.fill()
-          }
-        }
-      }
-      ctx.fillStyle = '#fafaf6'
-      ctx.fillRect(bx, by, bw, bh)
-      ctx.strokeStyle = '#181a20'
-      ctx.lineWidth = 3.5
-      ctx.strokeRect(bx, by, bw, bh)
-
-      // Title bar
-      ctx.fillStyle = '#f3f3ed'
-      ctx.fillRect(bx, by, bw, 62)
-      ctx.strokeRect(bx, by, bw, 62)
-      ctx.fillStyle = '#181a20'
-      ctx.font = '500 21px "Archivo Expanded",sans-serif'
-      ctx.textBaseline = 'middle'
-      ctx.fillText('CAPSULE BROWSER v2.6', bx + 24, by + 31)
-      ctx.fillStyle = '#244fff'
-      ctx.textAlign = 'right'
-      ctx.font = '400 24px Menlo,monospace'
-      ctx.fillText('=-~:=~-:=~:=~', bx + bw - 24, by + 31)
-
-      // Toolbar
-      const ty = by + 62,
-        th = 88
-      ctx.fillStyle = '#fafaf6'
-      ctx.fillRect(bx, ty, bw, th)
-      ctx.strokeRect(bx, ty, bw, th)
-      ctx.textAlign = 'center'
-      ctx.fillStyle = '#181a20'
-      ctx.font = '400 32px Menlo,monospace'
-      ;['‹', '›', '↻'].forEach((g, i) => {
-        const qx = bx + 18 + i * 66,
-          qy = ty + 16
-        ctx.strokeStyle = '#181a20'
-        ctx.lineWidth = 2.5
-        ctx.strokeRect(qx, qy, 56, 56)
-        ctx.fillText(g, qx + 28, qy + 29)
-      })
-      // Address bar
-      const ax = bx + 222,
-        ay = ty + 16,
-        aw = bw - 222 - 92,
-        ah = 56
-      ctx.fillStyle = '#fff'
-      ctx.fillRect(ax, ay, aw, ah)
-      ctx.strokeRect(ax, ay, aw, ah)
-      drawCardLogo(ctx, 'portrait', ax + 28, ay + 28)
-      ctx.textAlign = 'left'
-      ctx.fillStyle = '#181a20'
-      ctx.font = '400 25px Menlo,monospace'
-      ctx.fillText(address, ax + 58, ay + 29)
-      // Throbber box
-      const tx = bx + bw - 76,
-        tqy = ty + 16
-      ctx.fillStyle = 'rgba(36,79,255,.07)'
-      ctx.fillRect(tx, tqy, 58, 56)
-      ctx.strokeRect(tx, tqy, 58, 56)
-      ctx.textAlign = 'center'
-      ctx.fillStyle = '#244fff'
-      ctx.font = '700 18px Menlo,monospace'
-      ctx.fillText('v~v', tx + 29, tqy + 29)
-
-      // Viewport content
-      const vx = bx + 56,
-        vy = ty + th + 62
-      ctx.textAlign = 'left'
-      ctx.textBaseline = 'top'
-      ctx.fillStyle = '#244fff'
-      ctx.font = '400 24px Menlo,monospace'
-      ctx.fillText('┌~', vx, vy)
-      ctx.textAlign = 'right'
-      ctx.fillText('~┐', bx + bw - 56, vy)
-      ctx.textAlign = 'center'
-      ctx.fillStyle = '#5a606d'
-      ctx.font = '500 21px "Archivo Expanded",sans-serif'
-      ctx.fillText(daysLabel, bx + bw / 2, vy + 2)
-
-      const contentMaxW = bw - 112
-      ctx.textAlign = 'left'
-      ctx.fillStyle = '#181a20'
-      let t1Sz = 58
-      ctx.font = `600 ${t1Sz}px "Glow Sans SC Extended",sans-serif`
-      while (t1Sz > 40 && ctx.measureText(story.titleLines[0]).width > contentMaxW) {
-        t1Sz -= 2
-        ctx.font = `600 ${t1Sz}px "Glow Sans SC Extended",sans-serif`
-      }
-      const t1Lines = wrapCanvasLine(ctx, story.titleLines[0], contentMaxW, 0)
-      let cyText = vy + 108
-      for (const ln of t1Lines) {
-        ctx.fillText(ln, vx, cyText)
-        cyText += round(t1Sz * 1.28)
-      }
-
-      ctx.fillStyle = '#244fff'
-      let t2Sz = 88
-      ctx.font = `600 ${t2Sz}px "Glow Sans SC Extended",sans-serif`
-      while (t2Sz > 54 && ctx.measureText(story.titleLines[1]).width > contentMaxW) {
-        t2Sz -= 2
-        ctx.font = `600 ${t2Sz}px "Glow Sans SC Extended",sans-serif`
-      }
-      const t2Lines = wrapCanvasLine(ctx, story.titleLines[1], contentMaxW, 0)
-      cyText += 8
-      for (const ln of t2Lines) {
-        ctx.fillText(ln, vx, cyText)
-        cyText += round(t2Sz * 1.22)
-      }
-
-      ctx.fillStyle = '#5a606d'
-      let subSz = 35
-      ctx.font = `400 ${subSz}px "Glow Sans SC Extended",sans-serif`
-      let subLines = wrapCanvasLine(ctx, story.subtitle, contentMaxW, 0)
-      while (subLines.length > 2 && subSz > 27) {
-        subSz -= 2
-        ctx.font = `400 ${subSz}px "Glow Sans SC Extended",sans-serif`
-        subLines = wrapCanvasLine(ctx, story.subtitle, contentMaxW, 0)
-      }
-      cyText += 22
-      for (const ln of subLines) {
-        ctx.fillText(ln, vx, cyText)
-        cyText += round(subSz * 1.48)
-      }
-
-      // Anchor tags
-      let ux = vx,
-        uy = max(vy + 446, cyText + 28)
-      items.forEach((it) => {
-        const txt = `#${it.code} ${it.label}`
-        ctx.font = '400 28px "Glow Sans SC Extended",sans-serif'
-        const tw = ctx.measureText(txt).width + 18
-        if (ux + tw > bx + bw - 56) {
-          ux = vx
-          uy += 64
-        }
-        ctx.fillStyle = '#181a20'
-        ctx.fillText(txt, ux, uy)
-        ctx.strokeStyle = 'rgba(24,26,32,.4)'
-        ctx.setLineDash([6, 5])
-        ctx.lineWidth = 3
-        ctx.beginPath()
-        ctx.moveTo(ux, uy + 42)
-        ctx.lineTo(ux + tw - 14, uy + 42)
-        ctx.stroke()
-        ctx.setLineDash([])
-        ux += tw + 28
-      })
-
-      // Corner bottom ticks (clean zero-privacy share card — no divider or OBSERVED note)
-      ctx.fillStyle = '#244fff'
-      ctx.font = '400 24px Menlo,monospace'
-      ctx.fillText('└~', vx, by + bh - 118)
-      ctx.textAlign = 'right'
-      ctx.fillText('~┘', bx + bw - 56, by + bh - 118)
-
-      // Status bar (no dot fingerprint)
-      const sy = by + bh - 64
-      ctx.fillStyle = '#f3f3ed'
-      ctx.fillRect(bx, sy, bw, 64)
-      ctx.strokeStyle = '#181a20'
-      ctx.lineWidth = 3.5
-      ctx.strokeRect(bx, sy, bw, 64)
-      ctx.fillStyle = '#244fff'
-      ctx.fillRect(bx + 26, sy + 24, 16, 16)
-      ctx.textAlign = 'left'
-      ctx.textBaseline = 'middle'
-      ctx.fillStyle = '#181a20'
-      ctx.font = '400 24px Menlo,monospace'
-      ctx.fillText(`Done · ${story.span}`, bx + 56, sy + 32)
-      ctx.textAlign = 'right'
-      ctx.fillStyle = '#5a606d'
-      ctx.font = '500 19px "Archivo Expanded",sans-serif'
-      ctx.fillText('AGENT CAPSULE', bx + bw - 48, sy + 32)
-
-      // Download PNG
-      scene.savePng(ctx.canvas.toDataURL('image/png'), `agent-capsule-${story.year}-${story.slug}.png`)
-    }
-
     function play() {
       cancelAnimationFrame(raf)
       lastHeroKey = ''
@@ -660,7 +457,6 @@ export const portraitScene: SceneDefinition<'08'> = {
       }
     })
     scene.on(replayBtn, 'click', play)
-    scene.on(exportBtn, 'click', exportSharePng)
 
     scene.on(window, 'hashchange', () => {
       if (!ready) return
