@@ -1,6 +1,6 @@
 {
   "name": "capsule-annual",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "build:studio": "tsc --noEmit && VITE_STUDIO=1 vite build && node --import tsx tools/cli.ts schema",
     "demo": "node --import tsx tools/cli.ts demo",
     "encode": "node --import tsx tools/cli.ts encode",
-    "test": "node --import tsx --test tests/unit.ts tests/recap.mjs tests/v2-adapter.ts",
+    "test": "node --import tsx --test tests/unit.ts tests/recap.mjs",
     "test:browser": "node --import tsx tests/browser.ts"
   },
   "dependencies": {

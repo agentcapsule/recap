@@ -1,4 +1,4 @@
-import type { Capsule, Chapter } from '../model'
+import type { Capsule } from '../model'
 
 export interface RecapSources {
   tools: string[]
@@ -20,14 +20,12 @@ export interface RecapOpening {
 export interface RecapRhythm {
   activeDays: number
   sessions: number
-  streak: number
+  turns?: number
+  streak: number | null
+  gap: number | null
   monthDays: number[] // length 12, sums to activeDays
-  /** Optional mask of unobserved months from Capsule v2 (monthDays[i] === null) */
-  unobservedMonths?: boolean[]
+  unobservedMonths: boolean[] // length 12
   noteLines: string[]
-  /** Optional wave highlight line index (default 0). */
-  waveAfterLine?: string
-  totalChars?: number
 }
 
 export interface RecapClockBand {
@@ -51,7 +49,7 @@ export interface RecapClock {
     date: string
     turns: number
     header: string
-    lines: string[]
+    lines?: string[]
   } | null
   bands: {
     peak: RecapClockBand
@@ -81,14 +79,12 @@ export interface RecapPhrases {
   phrases: RecapPhraseItem[]
   note: string[]
   emphasis?: string
-  styleAxes?: Array<{ left: string; right: string; position: number }>
 }
 
-export interface RecapDeepDiveStage {
+export interface RecapProjectStage {
   code: string
   label: string
-  months: string
-  count: number
+  period: string
   cta: string
   before: string
   em: string
@@ -96,21 +92,15 @@ export interface RecapDeepDiveStage {
   summaryNote?: string
 }
 
-export interface RecapDeepDive {
+export interface RecapProject {
   title: string
   project: string
-  days: number
-  spanLabel: string
-  total: number
-  unit: string
-  intro: {
-    before: string
-    em: string
-    after: string
-    cta: string
-  }
-  draftItems: Array<{ code: string; text: string; cut: boolean }>
-  stages: RecapDeepDiveStage[]
+  span: string
+  year: string
+  stamp: string
+  hasCuts: boolean
+  items: Array<{ code: string; text: string; cut: boolean }>
+  stages: RecapProjectStage[]
 }
 
 export interface RecapShift {
@@ -141,22 +131,13 @@ export interface RecapPortrait {
 export interface RecapLetter {
   heading: string
   salut: string
-  formal1: string
-  formal2: string
-  pivot: string
-  memory: string
-  bodyPre: string
-  bodyMark: string
-  bodyPost: string
-  close: string
+  paragraphs: string[]
+  emphasis?: string[]
+  ps?: string
   sign: string
-  psLabel?: string
-  psBody?: string
   date: string
   to: string
-  /** Preserved raw paragraphs from Capsule v2 when full verbatim rendering is desired */
-  rawParagraphs?: string[]
-  rawEmphasis?: string[]
+  year: string
 }
 
 export interface RecapSeal {
@@ -171,11 +152,6 @@ export interface RecapSeal {
   posterQuote: string
 }
 
-export type ExtraNarrativeChapter = Extract<
-  Chapter,
-  { type: 'pushback' | 'moments' | 'trait' | 'wish' | 'unfinished' }
->
-
 export interface RecapReportV3 {
   version: 3
   id: string
@@ -185,21 +161,15 @@ export interface RecapReportV3 {
   observed: { first: string; last: string; rangeLabel: string }
   sources?: RecapSources
   opening: RecapOpening
-  rhythm: RecapRhythm
-  clock: RecapClock
-  tracks: RecapTracks
-  /** Optional — omitted automatically if null/empty */
-  phrases?: RecapPhrases | null
-  /** Optional — omitted automatically if null/empty */
-  deepDive?: RecapDeepDive | null
-  /** Optional — omitted automatically if null/empty */
-  shift?: RecapShift | null
-  portrait: RecapPortrait
+  rhythm: RecapRhythm | null
+  clock: RecapClock | null
+  tracks: RecapTracks | null
+  phrases: RecapPhrases | null
+  project: RecapProject | null
+  shift: RecapShift | null
+  portrait: RecapPortrait | null
   letter: RecapLetter
   seal: RecapSeal
-  posters?: string[]
-  /** Extra v2 chapters (pushback, moments, trait, wish, unfinished) preserved losslessly */
-  extraChapters?: ExtraNarrativeChapter[]
-  /** Original Capsule v2 document when loaded from v2 JSON / #v2: link, enabling lossless re-encode & export */
-  rawV2?: Capsule
+  /** Canonical Capsule v3 payload for lossless backup JSON and #v3: share links */
+  raw: Capsule
 }

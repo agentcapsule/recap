@@ -1,10 +1,12 @@
 import type { SceneId } from '../data/adapter';
 import type { RecapReportV3 } from '../data/schema';
 
-/** Map unified backend RecapReportV3 data into each original finalized screen's exact story schema. */
+/** Map hydrated RecapReportV3 data into each screen's exact story payload. */
 export function mapReportToSceneStory(sid: SceneId, r: RecapReportV3): unknown {
   const toolCount = r.sources?.tools?.length ?? 0;
-  const metaRight = toolCount >= 2 ? `${toolCount} 个窗口` : `${r.rhythm.activeDays} 天`;
+  const activeDays = r.rhythm?.activeDays ?? 0;
+  const metaRight =
+    toolCount >= 2 ? `${toolCount} 个窗口` : activeDays > 0 ? `${activeDays} 天` : `${r.year} 年`;
 
   switch (sid) {
     case '01':
@@ -13,7 +15,7 @@ export function mapReportToSceneStory(sid: SceneId, r: RecapReportV3): unknown {
         year: r.year,
         range: r.observed.rangeLabel,
         metaRight,
-        activeDays: r.rhythm.activeDays,
+        activeDays,
         tools: r.sources?.tools ?? [],
         sealedTitle: r.opening.sealedTitle,
         openedTitle: r.opening.openedTitle,
@@ -26,17 +28,20 @@ export function mapReportToSceneStory(sid: SceneId, r: RecapReportV3): unknown {
         echoLines: r.opening.echoLines,
       };
     case '02':
-      return {
-        type: 'rhythm',
-        activeDays: r.rhythm.activeDays,
-        sessions: r.rhythm.sessions,
-        turns: r.rhythm.totalChars ?? 1420,
-        streak: { days: r.rhythm.streak },
-        gap: { days: 12 },
-        monthDays: r.rhythm.monthDays,
-        note: r.rhythm.noteLines.join(''),
-        noteLines: r.rhythm.noteLines,
-      };
+      return r.rhythm
+        ? {
+            type: 'rhythm',
+            activeDays: r.rhythm.activeDays,
+            sessions: r.rhythm.sessions,
+            turns: r.rhythm.turns ?? 0,
+            streak: r.rhythm.streak !== null ? { days: r.rhythm.streak } : null,
+            gap: r.rhythm.gap !== null ? { days: r.rhythm.gap } : null,
+            monthDays: r.rhythm.monthDays,
+            unobservedMonths: r.rhythm.unobservedMonths,
+            note: r.rhythm.noteLines.join(''),
+            noteLines: r.rhythm.noteLines,
+          }
+        : null;
     case '03':
       return r.clock;
     case '04':
@@ -44,20 +49,23 @@ export function mapReportToSceneStory(sid: SceneId, r: RecapReportV3): unknown {
     case '05':
       return r.phrases;
     case '06':
-      return r.deepDive;
+      return r.project;
     case '07':
       return r.shift;
     case '08':
-      return {
-        name: r.recipient,
-        slug: r.slug,
-        days: r.rhythm.activeDays,
-        span: r.observed.rangeLabel,
-        titleLines: r.portrait.titleLines,
-        subtitle: r.portrait.subtitle,
-        tags: r.portrait.tags,
-        mbti: r.portrait.mbti ?? undefined,
-      };
+      return r.portrait
+        ? {
+            name: r.recipient,
+            slug: r.slug,
+            year: r.year,
+            days: activeDays,
+            span: r.observed.rangeLabel,
+            titleLines: r.portrait.titleLines,
+            subtitle: r.portrait.subtitle,
+            tags: r.portrait.tags,
+            mbti: r.portrait.mbti ?? undefined,
+          }
+        : null;
     case '09':
       return r.letter;
     case '10':
@@ -66,8 +74,8 @@ export function mapReportToSceneStory(sid: SceneId, r: RecapReportV3): unknown {
         name: r.recipient,
         year: r.year,
         range: r.observed.rangeLabel,
-        metaRight: `${r.rhythm.activeDays} 天`,
-        activeDays: r.rhythm.activeDays,
+        metaRight: activeDays > 0 ? `${activeDays} 天` : `${r.year} 年`,
+        activeDays,
         writeTitle: r.seal.writeTitle,
         sealedTitle: r.seal.sealedTitle,
         promptLabel: r.seal.promptLabel,
@@ -76,7 +84,7 @@ export function mapReportToSceneStory(sid: SceneId, r: RecapReportV3): unknown {
         closingPlain: r.seal.closingPlain,
         closingWithNote: r.seal.closingWithNote,
         fallbackTokens: r.seal.fallbackTokens,
-        archetype: r.portrait.titleLines.join(''),
+        archetype: r.portrait ? r.portrait.titleLines.join('') : `${r.year} 年度胶囊`,
         posterQuote: r.seal.posterQuote,
       };
   }

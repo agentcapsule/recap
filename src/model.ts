@@ -10,15 +10,23 @@ import {
 const short = (max: number) => z.string().trim().min(1).max(max)
 const isoDate = z.iso.date()
 const nightTime = z.string().regex(/^0[0-4]:[0-5]\d$/, '深夜时刻须在 00:00 至 04:59 之间')
-const monthNum = z.number().int().min(1).max(12)
 const nonNegInt = z.number().int().min(0)
 const posInt = z.number().int().min(1)
 
-const narrativeParagraphs = z.array(short(260)).min(1).max(4)
-const emphasis = z.array(short(36)).min(1).max(2).optional()
+const sourcesSchema = z.strictObject({
+  tools: z.array(short(32)).max(12),
+  deviceCount: posInt.max(99).optional(),
+})
 
-const rhythmChapter = z.strictObject({
-  type: z.literal('rhythm'),
+const openingSchema = z.strictObject({
+  firstDate: isoDate.optional(),
+  quote: short(56),
+  highlight: short(18).optional(),
+  echo: short(56),
+  fragments: z.array(short(8)).min(3).max(10).optional(),
+})
+
+const rhythmSchema = z.strictObject({
   activeDays: posInt.max(366),
   sessions: posInt,
   turns: posInt.optional(),
@@ -37,25 +45,10 @@ const rhythmChapter = z.strictObject({
     })
     .nullable(),
   monthDays: z.array(nonNegInt.max(31).nullable()).length(12),
-  note: short(140).optional(),
+  note: short(96).optional(),
 })
 
-const topicsChapter = z.strictObject({
-  type: z.literal('topics'),
-  items: z
-    .array(
-      z.strictObject({
-        name: short(24),
-        summary: short(90),
-      }),
-    )
-    .min(1)
-    .max(5),
-  note: short(140).optional(),
-})
-
-const clockChapter = z.strictObject({
-  type: z.literal('clock'),
+const clockSchema = z.strictObject({
   hours: z.array(nonNegInt).length(24),
   night: z.strictObject({
     days: nonNegInt.max(366),
@@ -63,6 +56,7 @@ const clockChapter = z.strictObject({
       .strictObject({
         date: isoDate,
         time: nightTime,
+        story: short(48).optional(),
       })
       .nullable(),
   }),
@@ -70,112 +64,128 @@ const clockChapter = z.strictObject({
     .strictObject({
       date: isoDate,
       turns: posInt,
-      story: short(160),
     })
     .nullable(),
+  bands: z
+    .strictObject({
+      peak: short(72).optional(),
+      morning: short(72).optional(),
+      afternoon: short(72).optional(),
+      evening: short(72).optional(),
+    })
+    .optional(),
 })
 
-const seasonsChapter = z.strictObject({
-  type: z.literal('seasons'),
-  series: z
+const tracksSchema = z.strictObject({
+  early: short(40),
+  middle: short(40),
+  later: short(36),
+  accent: short(14).optional(),
+  note: short(48),
+  revisit: z
+    .strictObject({
+      label: short(12),
+      date: short(18),
+      detail: short(52),
+    })
+    .optional(),
+})
+
+const phrasesSchema = z.strictObject({
+  items: z
     .array(
       z.strictObject({
-        name: short(24),
-        months: z.array(monthNum).min(1).max(12),
+        text: short(32),
+        highlight: short(12).optional(),
       }),
     )
     .min(1)
+    .max(3),
+  note: short(90),
+  emphasis: short(28).optional(),
+})
+
+const projectSchema = z.strictObject({
+  title: short(16).optional(),
+  name: short(28),
+  span: short(20),
+  stamp: short(4).optional(),
+  items: z
+    .array(
+      z.strictObject({
+        text: short(18),
+        cut: z.boolean().optional(),
+      }),
+    )
+    .min(3)
+    .max(5),
+  stages: z
+    .array(
+      z.strictObject({
+        label: short(6),
+        period: short(18),
+        text: short(72),
+        highlight: short(22).optional(),
+      }),
+    )
+    .min(2)
     .max(4),
-  milestones: z
+  summary: short(68).optional(),
+})
+
+const shiftSchema = z.strictObject({
+  before: z.strictObject({
+    period: short(10),
+    code: short(12),
+    quote: short(64),
+    echo: short(18),
+  }),
+  after: z.strictObject({
+    period: short(10),
+    code: short(12),
+    quote: short(64),
+    highlight: short(20).optional(),
+    echo: short(18),
+  }),
+  headline: short(40),
+  reflection: short(56),
+})
+
+const portraitSchema = z.strictObject({
+  titleLines: z.array(short(12)).length(2),
+  subtitle: short(40),
+  tags: z
     .array(
       z.strictObject({
-        label: short(20),
-        text: short(100),
+        label: short(8),
+        evidence: short(160),
       }),
     )
-    .min(1)
-    .max(6),
-  note: short(140).optional(),
+    .min(2)
+    .max(4),
+  mbti: z
+    .strictObject({
+      code: z.string().regex(/^[EI][NS][TF][JP]$/),
+      evidence: short(160),
+    })
+    .optional(),
 })
 
-const phrasesChapter = z.strictObject({
-  type: z.literal('phrases'),
-  phrases: z.array(short(60)).min(1).max(4),
-  note: short(220),
-  emphasis: z.array(short(36)).length(1).optional(),
+const letterSchema = z.strictObject({
+  date: isoDate,
+  salutation: short(36).optional(),
+  paragraphs: z.array(short(3000)).min(1).max(200),
+  emphasis: z.array(short(36)).min(1).max(2).optional(),
+  ps: short(180).optional(),
 })
 
-const deepestChapter = z.strictObject({
-  type: z.literal('deepest'),
-  topic: short(36),
-  date: short(20).optional(),
-  rounds: z.number().int().min(2),
-  paragraphs: z.array(short(240)).min(1).max(4),
-  emphasis,
+const sealSchema = z.strictObject({
+  sampleNote: short(48).optional(),
+  posterQuote: short(40).optional(),
 })
-
-const changeChapter = z.strictObject({
-  type: z.literal('change'),
-  paragraphs: narrativeParagraphs,
-  emphasis,
-})
-
-const portraitChapter = z.strictObject({
-  type: z.literal('portrait'),
-  summary: short(90).optional(),
-  tags: z.array(z.strictObject({ label: short(8), evidence: short(160) })).min(2).max(4),
-  mbti: z.strictObject({
-    guess: z.string().regex(/^[EI][NS][TF][JP]$/),
-    evidence: short(160),
-  }).optional(),
-  title: short(18),
-})
-
-const momentsChapter = z.strictObject({
-  type: z.literal('moments'),
-  items: z.array(z.strictObject({ phrase: short(16), text: short(72) })).min(2).max(4),
-})
-
-// Older v2 reports can still open their trait and wish chapters.
-const traitChapter = z.strictObject({
-  type: z.literal('trait'),
-  paragraphs: narrativeParagraphs,
-})
-
-const pushbackChapter = z.strictObject({
-  type: z.literal('pushback'),
-  paragraphs: narrativeParagraphs,
-  emphasis,
-})
-
-const wishChapter = z.strictObject({
-  type: z.literal('wish'),
-  paragraphs: narrativeParagraphs,
-})
-
-const unfinishedChapter = z.strictObject({
-  type: z.literal('unfinished'),
-  paragraphs: narrativeParagraphs,
-})
-
-export const chapterSchema = z.discriminatedUnion('type', [
-  rhythmChapter,
-  topicsChapter,
-  clockChapter,
-  seasonsChapter,
-  phrasesChapter,
-  deepestChapter,
-  changeChapter,
-  portraitChapter,
-  momentsChapter,
-  traitChapter,
-  pushbackChapter,
-  wishChapter,
-  unfinishedChapter,
-])
 
 const documentSchema = z.strictObject({
-  version: z.literal(2),
+  version: z.literal(3),
   year: z.number().int().min(1900).max(2200),
   recipient: short(36).optional(),
   observed: z
@@ -184,19 +194,20 @@ const documentSchema = z.strictObject({
       last: isoDate,
     })
     .optional(),
-  chapters: z.array(chapterSchema).min(1).max(11),
-  letter: z.strictObject({
-    date: isoDate,
-    salutation: short(64).optional(),
-    paragraphs: z.array(short(3000)).min(1).max(200),
-    emphasis,
-  }),
-  posters: z.array(short(88)).max(6).optional(),
+  sources: sourcesSchema.optional(),
+  opening: openingSchema.optional(),
+  rhythm: rhythmSchema.optional(),
+  clock: clockSchema.optional(),
+  tracks: tracksSchema.optional(),
+  phrases: phrasesSchema.optional(),
+  project: projectSchema.optional(),
+  shift: shiftSchema.optional(),
+  portrait: portraitSchema.optional(),
+  letter: letterSchema,
+  seal: sealSchema.optional(),
 })
 
 export type Capsule = z.infer<typeof documentSchema>
-export type Chapter = Capsule['chapters'][number]
-export type ChapterType = Chapter['type']
 
 export const model = documentSchema.superRefine((doc, ctx) => {
   for (const issue of reportIssues(doc)) ctx.addIssue({ code: 'custom', ...issue })
@@ -218,8 +229,7 @@ export function getPeakHours(hours: readonly number[]): number[] {
 }
 
 export function getActiveDays(capsule: Capsule): number | null {
-  const rhythm = capsule.chapters.find((c) => c.type === 'rhythm')
-  return rhythm ? rhythm.activeDays : null
+  return capsule.rhythm ? capsule.rhythm.activeDays : null
 }
 
 export function getRecipientName(capsule: Capsule): string {
@@ -255,7 +265,7 @@ function crc32(buf: Uint8Array): number {
 }
 
 export function decode(hash: string): Capsule {
-  if (hash.length > MAX_FRAGMENT || !/^#v2:[\w-]+$/.test(hash)) throw Error('无法识别链接版本')
+  if (hash.length > MAX_FRAGMENT || !/^#v3:[\w-]+$/.test(hash)) throw Error('无法识别链接版本（需要 #v3: 链接）')
   const data = Uint8Array.from(
     atob(hash.slice(FRAGMENT_PREFIX.length).replaceAll('-', '+').replaceAll('_', '/')),
     (c) => c.charCodeAt(0),
@@ -264,7 +274,6 @@ export function decode(hash: string): Capsule {
   const tail = new DataView(data.buffer)
   const length = tail.getUint32(data.length - 4, true)
   if (length > MAX_BYTES) throw Error('内容过长')
-  // Bound the inflate buffer even when a corrupted trailer understates the size.
   const unpacked = gunzipSync(data, { out: new Uint8Array(length + 1) })
   if (unpacked.length !== length || crc32(unpacked) !== tail.getUint32(data.length - 8, true))
     throw Error('数据损坏')

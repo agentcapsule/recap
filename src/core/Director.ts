@@ -6,7 +6,7 @@ import type { SurfaceMode } from './SceneTypes';
 import { computeMetrics, type StageMetrics } from './Viewport';
 import { exportPngDataUrl } from './ShareExporter';
 import type { RecapReportV3 } from '../data/schema';
-import { encodeV2ShareUrl, getSceneLabel, parseImportedJson, type SceneId } from '../data/adapter';
+import { encodeV3ShareUrl, getSceneLabel, parseImportedJson, type SceneId } from '../data/adapter';
 
 export interface DirectorOptions {
   report: RecapReportV3;
@@ -80,6 +80,7 @@ export class Director {
   private transitionCount = 0;
 
   private chapterBtns: HTMLButtonElement[] = [];
+  private hostAbort = new AbortController();
   private raf = 0;
   private lastNow = 0;
   private running = false;
@@ -129,8 +130,9 @@ export class Director {
     ]);
     await Promise.all([atlasPromise, fontsPromise]);
 
+    document.title = `${this.report.year} 年度胶囊`;
     const rawHash = window.location.hash || '';
-    const isPayloadHash = rawHash.startsWith('#v2:') || rawHash.startsWith('#v3:');
+    const isPayloadHash = rawHash.startsWith('#v3:');
     const initHash = isPayloadHash ? '' : rawHash.replace('#', '');
     const startIdx = Math.max(0, this.sceneIds.findIndex(id => id === initHash));
     this.mountSceneAt(startIdx);
@@ -139,14 +141,15 @@ export class Director {
   }
 
   private bindHostEvents(): void {
+    const { signal } = this.hostAbort;
     this.swipeCueBtn.addEventListener('click', () => {
       this.stopAutoplay();
       this.goToIdx(this.currentIdx + 1);
-    });
-    document.getElementById('drawer-backdrop')?.addEventListener('click', () => this.closeDrawer());
-    document.getElementById('drawer-close')?.addEventListener('click', () => this.closeDrawer());
-    document.getElementById('share-backdrop')?.addEventListener('click', () => this.closeShareModal());
-    document.getElementById('share-close')?.addEventListener('click', () => this.closeShareModal());
+    }, { signal });
+    document.getElementById('drawer-backdrop')?.addEventListener('click', () => this.closeDrawer(), { signal });
+    document.getElementById('drawer-close')?.addEventListener('click', () => this.closeDrawer(), { signal });
+    document.getElementById('share-backdrop')?.addEventListener('click', () => this.closeShareModal(), { signal });
+    document.getElementById('share-close')?.addEventListener('click', () => this.closeShareModal(), { signal });
 
     const personaBtn = document.getElementById('btn-toggle-persona');
     if (personaBtn) {
@@ -154,12 +157,12 @@ export class Director {
       personaBtn.addEventListener('click', () => {
         this.closeDrawer();
         this.onSwitchPersona();
-      });
+      }, { signal });
     }
 
     const importBtn = document.getElementById('btn-import-json');
     const fileInput = document.getElementById('json-file-input') as HTMLInputElement | null;
-    importBtn?.addEventListener('click', () => fileInput?.click());
+    importBtn?.addEventListener('click', () => fileInput?.click(), { signal });
     fileInput?.addEventListener('change', async () => {
       const f = fileInput.files?.[0];
       if (!f) return;
@@ -174,10 +177,10 @@ export class Director {
       } finally {
         fileInput.value = '';
       }
-    });
+    }, { signal });
 
     document.getElementById('btn-export-json')?.addEventListener('click', () => {
-      const payload = this.report.rawV2 ?? this.report;
+      const payload = this.report.raw;
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -188,29 +191,29 @@ export class Director {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       this.toast('已导出报告 JSON 备份');
-    });
+    }, { signal });
 
     document.getElementById('btn-copy-link')?.addEventListener('click', async () => {
       const base = `${window.location.origin}${window.location.pathname}`;
-      const shareUrl = encodeV2ShareUrl(this.report, base) ?? window.location.href;
+      const shareUrl = encodeV3ShareUrl(this.report, base);
       try {
         await navigator.clipboard.writeText(shareUrl);
         this.toast('已复制个人胶囊链接');
       } catch {
         this.toast('请直接从地址栏复制链接');
       }
-    });
+    }, { signal });
 
-    // Vertical touch swipe navigation (only block true drag/input controls so users can swipe up freely)
-    const SWIPE_BLOCK_SEL = '#capsule-hit, #chart, #composer, input, textarea, select';
+    // Vertical touch swipe navigation (block drag/input/scrollable containers so long letter scrolls cleanly)
+    const SWIPE_BLOCK_SEL = '[data-scrollable], #capsule-hit, #chart, #composer, input, textarea, select';
     this.stackEl.addEventListener('pointerdown', e => {
       if (!e.isPrimary) return;
       const target = e.target as HTMLElement | null;
       const blocked = !!target?.closest(SWIPE_BLOCK_SEL);
       this.swipeStart = { x: e.clientX, y: e.clientY, blocked };
       if (this.autoplayOn) this.stopAutoplay();
-    }, { capture: true, passive: true });
-    this.stackEl.addEventListener('pointercancel', () => { this.swipeStart = null; }, { passive: true });
+    }, { capture: true, passive: true, signal });
+    this.stackEl.addEventListener('pointercancel', () => { this.swipeStart = null; }, { passive: true, signal });
     this.stackEl.addEventListener('pointerup', e => {
       if (!this.swipeStart || this.swipeStart.blocked || this.drawerOpen || !this.shareModalEl.hidden) {
         this.swipeStart = null;
@@ -223,25 +226,27 @@ export class Director {
         this.suppressClickUntil = performance.now() + 260;
         this.goToIdx(this.currentIdx + (dy < 0 ? 1 : -1));
       }
-    }, { passive: true });
+    }, { passive: true, signal });
     this.stackEl.addEventListener('click', e => {
       if (performance.now() < this.suppressClickUntil) {
         e.stopPropagation();
         e.preventDefault();
       }
-    }, { capture: true });
+    }, { capture: true, signal });
 
-    // Wheel navigation
+    // Wheel navigation (yield to internal scrollable containers such as the long letter)
     this.stageEl.addEventListener('wheel', e => {
       if (this.drawerOpen || !this.shareModalEl.hidden || this.activeTransition) return;
+      const scrollable = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-scrollable]');
+      if (scrollable && scrollable.scrollHeight > scrollable.clientHeight + 1) return;
       const now = performance.now();
       if (now < this.wheelCooldown || Math.abs(e.deltaY) < 44) return;
       this.wheelCooldown = now + 760;
       this.stopAutoplay();
       this.goToIdx(this.currentIdx + (e.deltaY > 0 ? 1 : -1));
-    }, { passive: true });
+    }, { passive: true, signal });
 
-    // Host keyboard shortcuts (PageUp/PageDown/[ / ] / G / ArrowUp / ArrowDown except on 07 where ArrowUp/Down swaps bubble)
+    // Host keyboard shortcuts (PageUp/PageDown/[ / ] / G / ArrowUp / ArrowDown except on 07 & 09)
     window.addEventListener('keydown', e => {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -270,7 +275,7 @@ export class Director {
         return;
       }
       const curId = this.sceneIds[this.currentIdx];
-      if (curId !== '07') {
+      if (curId !== '07' && curId !== '09') {
         if (e.key === 'ArrowDown') {
           this.stopAutoplay();
           this.goToIdx(this.currentIdx + 1);
@@ -281,24 +286,24 @@ export class Director {
           e.preventDefault();
         }
       }
-    });
+    }, { signal });
 
-    window.addEventListener('resize', () => this.handleResize());
-    window.addEventListener('orientationchange', () => setTimeout(() => this.handleResize(), 120));
+    window.addEventListener('resize', () => this.handleResize(), { signal });
+    window.addEventListener('orientationchange', () => setTimeout(() => this.handleResize(), 120), { signal });
     document.addEventListener('focusout', () => {
       setTimeout(() => {
         try { window.scrollTo(0, 0); } catch { /* ignore */ }
         this.handleResize();
       }, 80);
-    });
+    }, { signal });
     if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', () => this.handleResize());
+      window.visualViewport.addEventListener('resize', () => this.handleResize(), { signal });
       window.visualViewport.addEventListener('scroll', () => {
         try { window.scrollTo(0, 0); } catch { /* ignore */ }
-      });
+      }, { signal });
     }
     const mm = matchMedia('(prefers-reduced-motion: reduce)');
-    mm.addEventListener?.('change', e => { this.reducedMotion = e.matches; });
+    mm.addEventListener?.('change', e => { this.reducedMotion = e.matches; }, { signal });
   }
 
   private rebuildNav(): void {
@@ -420,7 +425,7 @@ export class Director {
     try { window.scrollTo(0, 0); } catch { /* ignore */ }
     try {
       const h = window.location.hash || '';
-      if (!h.startsWith('#v2:') && !h.startsWith('#v3:')) {
+      if (!h.startsWith('#v3:')) {
         history.replaceState(null, '', `#${id}`);
       }
     } catch { /* ignore */ }
@@ -483,14 +488,14 @@ export class Director {
     // Clear FX layer (no matrix grid)
     this.fxCtx.clearRect(0, 0, 390, m.logicalH);
 
-    // Update dock indicators & hash immediately for snappy feedback (preserve #v2:/#v3: payload hashes)
+    // Update dock indicators & hash immediately for snappy feedback (preserve #v3: payload hashes)
     this.currentIdx = idx;
     this.currentScenePhase = this.scenes[toId]?.initialPhase || '';
     this.visited.add(idx);
     this.syncDock();
     try {
       const h = window.location.hash || '';
-      if (!h.startsWith('#v2:') && !h.startsWith('#v3:')) {
+      if (!h.startsWith('#v3:')) {
         history.replaceState(null, '', `#${toId}`);
       }
     } catch { /* ignore */ }
@@ -716,16 +721,19 @@ export class Director {
     } else if (id === '02') {
       this.schedule(12800, advance);
     } else if (id === '06') {
-      this.schedule(3600, () => {
-        this.activeRunner?.triggerAutoplayStep();
-        this.schedule(2200, () => {
+      const stageCount = this.report.project?.stages.length ?? 3;
+      const steps = Math.max(1, stageCount);
+      const runStep = (left: number) => {
+        if (left <= 0) {
+          this.schedule(2400, advance);
+          return;
+        }
+        this.schedule(2600, () => {
           this.activeRunner?.triggerAutoplayStep();
-          this.schedule(2200, () => {
-            this.activeRunner?.triggerAutoplayStep();
-            this.schedule(2400, advance);
-          });
+          runStep(left - 1);
         });
-      });
+      };
+      runStep(steps);
     } else if (id === '07') {
       this.schedule(4800, () => {
         this.activeRunner?.triggerAutoplayStep();
@@ -779,6 +787,7 @@ export class Director {
 
   destroy(): void {
     this.running = false;
+    this.hostAbort.abort();
     cancelAnimationFrame(this.raf);
     this.clearAutoplayTimers();
     this.activeRunner?.unmount();

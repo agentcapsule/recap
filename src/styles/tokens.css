@@ -88,7 +88,7 @@ html, body {
   transition: background-color 420ms cubic-bezier(0.22, 1, 0.36, 1), color 420ms ease;
 }
 
-textarea, input, #chapter-list, .share-img-wrap {
+textarea, input, #chapter-list, .share-img-wrap, [data-scrollable] {
   touch-action: pan-y;
 }
 

@@ -33,3 +33,9 @@ void (async () => {
   const { report, skipped } = await loadReport();
   mountApp(report, skipped);
 })();
+
+window.addEventListener('hashchange', () => {
+  if (window.location.hash.startsWith('#v3:')) {
+    void loadReport().then(({ report, skipped }) => mountApp(report, skipped));
+  }
+});
