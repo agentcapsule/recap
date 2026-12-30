@@ -1,125 +1,87 @@
-# 一个模块的工作台（Capsule v2）
+# 写作与交付约定（Capsule v3）
 
-脚本可以从任意工作目录运行，只需 Node.js 22.13+，不调用模型。文案由执行 Prompt 的 Agent 写。先按本次任务设置以下三个绝对路径。
+脚本只需 Node.js 22.13+（使用内置 `node:sqlite`，无第三方依赖），可在任意工作目录离线运行，不调用模型。先确定三个绝对路径：
 
-- `$S` 指向本次加载的 [SKILL.md](../SKILL.md) 所在目录，即本文件所在的 `references` 目录的上一级。
-- `$SRC` 指向[来源与采集](collection.md)确定的快照目录。只读源文件。
-- `$RUN` 指向为本次生成新建的私有工作目录，放在导出目录和 Skill 目录之外。不要把原始证据和审校片段写入公开目录或构建产物。
+- `$S`：当前 [SKILL.md](../SKILL.md) 所在目录（本文件 `references/` 的上一级）。
+- `$SRC`：[准备与委派说明](setup.md) 确定的历史目录（默认 `~/.capsule/history`，或用户提供的离线快照目录，只读）。
+- `$RUN`：本次任务新建的私有工作目录（位于历史目录和 Skill 目录之外）。
 
-## 准备一次
+## 1. 生成本地时区精确统计与会话导览
 
-在新建的 `$RUN` 中准备全年统计和文件定位信息，替换为实际年份、时区。整篇和各个模块共用这一份。不要在同一批次中换快照。
+待全部选定来源（含网页端与导出 ZIP）收集完成后，再运行一次：
 
 ```sh
 node "$S/scripts/history.mjs" "$SRC" --prepare "$RUN" --year 2026 --zone Asia/Shanghai
 ```
 
-命令返回摘要，`root` 是解析后的快照根目录。两份新建的私有文件不含聊天正文。
+- 当 `$SRC` 中存在 `index.sqlite`（`cap@next` 标准历史库）时，脚本以只读模式查询索引，自动涵盖本机编码/办公客户端、已保留的远端 SSH 记录，以及全部已导入的网页端（ChatGPT / Gemini / DeepSeek）与办公转写记录，并沿用 `cap` 的网页预览/导出配对去重与 `day-only` / `undated` 口径；若仅含 `manifest.json` 则自动兼容离线快照模式。
+- 若用户明确限定只回顾部分来源或客户端，可附带 `--source <source>` 或 `--harness <client>`（如 `--source local`、`--harness chatgpt`）；默认不传以纳入全部已收集来源。
 
-- `facts.json` 保存年度统计。没有可用发言就停止，说明缺口。
-- `sessions.jsonl` 每行对应一个有有效发言的会话，含 `session`、相对 `root` 的 `path`、可用时的 `source` 和 `harness`。`days` 按本地日期列出过滤、去重后的原文件行号。例如 `{"session":"s4","path":"4.jsonl","days":{"2026-08-14":[13,22]}}` 中的 `s4:13` 指原清单第 4 个会话的第 13 行，均从 1 开始。清单排序及 Capsule 索引 ID 不决定代号。
+会在 `$RUN` 中生成两份不含聊天正文的私有文件：
 
-## Agent 自主检索
+- `facts.json`：全年精确统计，包括 `first`/`last`、`firstTurn`、`activeDays`、`sessions`、`turns`、`timedTurns`（含精确时刻的发言数）、`tools`（归一化后的客户端列表）、`deviceCount`、`streak`、`gap`、`months`、`hours`（仅统计带精确时刻的消息，不含 `day-only`）、`peakHours`、`bandTurns`、`nightDays`、`latestNight`、`busiestDay`、`bySession` 及 `coverage`（含 `dayOnly`、`undated` 缺口计数）。没有可用发言时停止并说明缺口。
+- `sessions.jsonl`：每行一个有效会话，含 `session`（在 `index.sqlite` 模式下即为可直接传给 `cap history --session <id>` 的 16 位 ID）、`path`、`source`、`harness`、可选 `title`、`turns`、`firstDate`、`lastDate`、`days`（按本地日期列出有效原文件行号）。
 
-先按 `days` 跨月选取长短不同的会话，再自己选择关键词、同义词和反例。命中只提供线索，逐条回到 JSONL 核对。优先小范围读取，避免把整份历史送进上下文。
+## 2. 跨月、跨来源读原文
 
-**本次通过 Capsule 采集**时，可以直接查 Capsule 本地索引。以下示例仅查本机。其他已授权来源逐个替换为回执中的 `source`（例如 `ssh:work`），不要省略来源。
+- **通过 Capsule 收集的历史**：直接遵循已安装 `cap` Skill 的 `recall/README.md`（*Look up existing history* / *Browse chats by month* / *Add selected web chats and resume*），使用 `cap history` 系列命令跨月份、跨客户端读原文（包括用 `cap history --status --year 2026 --json` 复核各端覆盖与 `undated` 情况，用 `cap history --session <id> --json` 结合 `facts.firstTurn` / `facts.latestNight` / `facts.busiestDay` 和 `sessions.jsonl` 中的 16 位 `session` ID 核实原话与上下文）。
+- **离线 `manifest.json` 快照**：直接读取 `$SRC` 下 `sessions.jsonl` 指向的 JSONL 文件，按 JSON 解析原话。
+- 只把过滤后的用户发言当本人原话，分清用户写的、粘贴的材料与助手的回复。
 
-```sh
-cap history "请先" --source local --role user -n 20 --json
-cap history --source local --session "<命中的 id>" -n 20 --json
-```
+## 3. 按屏写模块 JSON（无 `refs` 包装）
 
-按需用 `nextOffset` 翻页（`--offset`）。核对 `directory` 的真实路径等于 `root`，且 `indexedAt` 与本次 `coverage.started` 一致。排除 `retained`、内部会话、`sidechain` 和非本次来源。用 `items[].path` 精确匹配会话清单中的 `path`，用 `line` 核对 `days`，由此得到引用。索引摘要可能截断，日期筛选是 UTC，不能直接用它们引用原文或计算本地年度统计。若索引不可用、范围不符或用户只授权指定目录，改用下面的文件方式。
+按 [order.json](../order.json) 在 `$RUN` 下写入 `<id>.json`（UTF-8 纯 JSON，不加代码围栏）。**直接输出语义字段，不要包 `{ refs, data, body }` 外壳**。素材不足的可选模块只写 `{"skip":"具体原因"}`；`letter.json` 必需。若 `facts.timedTurns === 0`（例如仅有按日日期的网页记录、缺少具体时刻），`clock.json` 应写 `{"skip":"缺少具体时刻记录"}`。
 
-**已有离线快照**直接用 Agent 的文件读取和搜索工具，在 `root` 下按清单选择 JSONL 文件。可按行读取，或用 `rg -n -F -- "关键词" "$FILE"` 在选定文件中找原始行号。只读清单内且真实路径位于 `root` 内的文件，不能递归搜整个历史目录或查询默认 Capsule 索引。JSONL 须按 JSON 解码，不能把转义后的文本直接当原话。
+所有字数上限均按 390px 像素纸面容量设定（JS 字符串长度）；完整约束见 [capsule-v3.schema.json](capsule-v3.schema.json)。
 
-只有 `days` 中列出的用户发言可以作证据。剥离客户端附带的文件和上下文前缀，必要时回看相邻的可见回复，不能把回复计作用户证据。换快照、年份或时区时重新准备和取证。
+| 文件 | 对应屏幕 | 脚本自动注入（模型不用手抄） | 模型只需输出的语义字段 |
+| --- | --- | --- | --- |
+| `opening.json` | 01 · 今年的第一声 | `firstDate`（来自 `facts.firstTurn.date`） | `quote`（≤56）、可选 `highlight`（≤18，须在 `quote` 内）、`echo`（≤56）、可选 `fragments`（3–10 个 ≤8 字短词） |
+| `rhythm.json` | 02 · 相处的日子 | `activeDays`、`sessions`、`turns`、`streak`、`gap`、`monthDays` | 可选 `note`（≤96 字，适配 3–4 短行）；无可写内容时直接输出 `{}` |
+| `clock.json` | 03 · 生物钟表盘 | `hours`、`night.days`、`night.latest.{date,time}`、`busiestDay.{date,turns}` | 可选 `nightStory`（≤48，深夜最晚那条在聊什么）、可选 `bands: { peak?, morning?, afternoon?, evening? }`（每条 ≤72） |
+| `tracks.json` | 04 · 念头的变化 | — | `early`（≤40）、`middle`（≤40）、`later`（≤36）、可选 `accent`（≤14，须在 `later` 内）、`note`（≤48）、可选 `revisit: { label, date, detail }` |
+| `phrases.json` | 05 · 听见你的口头禅 | — | `items`（1–3 项 `{ text ≤32, highlight? ≤12 }`）、`note`（≤90）、可选 `emphasis`（≤28，须在 `note` 内） |
+| `project.json` | 06 · 最在意的项目 | — | 可选 `title`（≤16）、`name`（≤28）、`span`（≤20）、可选 `stamp`（2 字印章词如「定稿/上线/成形/在途」）、`items`（3–5 项 `{ text ≤18, cut? }`）、`stages`（2–4 项 `{ label ≤6, period ≤18, text ≤72, highlight? ≤22 }`）、可选 `summary`（≤68） |
+| `shift.json` | 07 · 年初与现在 | — | `before: { period, code, quote ≤64, echo ≤18 }`、`after: { period, code, quote ≤64, highlight? ≤20, echo ≤18 }`、`headline`（≤40）、`reflection`（≤56） |
+| `portrait.json` | 08 · 我眼里的你 | — | `titleLines`（2 项数组，显式两行称呼，如 `["给日常留声的", "收藏家"]`）、`subtitle`（≤40）、`tags`（2–4 项不重复 `{ label ≤8, evidence ≤160 }`）、可选 `mbti: { code, evidence ≤160 }` |
+| `letter.json` | 09 · 写给你的一封长信 | `date`（省略时默认取 `facts.last`） | 可选 `date`（`YYYY-MM-DD`）、可选 `salutation`（≤36）、`paragraphs`（1–200 段，每段 ≤3000，支持 `> ` 引用、`***` 分隔、`**加粗**`）、可选 `emphasis`（1–2 处普通正文单行原文，各 ≤36 字且在正文恰好出现一次、每段至多一处）、可选 `ps`（≤180） |
 
-## 统计口径
-
-- 只统计本地年内、有效时间、非空的用户发言。过滤已标记的内部会话、自动心跳等，剥离已知的附件前缀。分叉中同时间戳且同文本的消息只记一次，优先归到用户发言较多的路径；`sessions` 是仍有独立发言的路径数，非原始文件数。长会话与分叉都须复核语义。工具无法识别所有粘贴文本和代发消息。
-- `coverage` 表示导出质量，`first/last` 是可见用户发言边界，不保证中间完整。`months` 是 1 至 12 月的活跃日数和发言数；`hours` 是 0 至 23 时的发言数。`bySession` 的每项为 `[会话代号, 发言数]`，降序排列。无夜间发言、无整天空档等情况下对应事件是 `null`。不要用 UTC 日期直接分组。
-- 旧版 `--find`、`--ref`、`--sample` 等仍可单次使用，每次都会重读快照。整篇写作期间无需重复运行。最后组装时会独立读取快照，再核对统计和引用。
-
-## 片段（v2）
-
-按 `<id>.json` 各写一份 UTF-8 JSON，不加代码围栏。下面只是结构示例，不能借用其内容或 ref：
-
-```json
-{
-  "refs": ["s4:13", "s8:7"],
-  "data": {"earlierRefs": ["s4:13"], "laterRefs": ["s8:7"]},
-  "body": {
-    "type": "change",
-    "paragraphs": [
-      "这里放写给读者的正文。"
-    ]
-  }
-}
-```
-
-- `refs` 用实际的消息代号，或 `facts.` 加顶层字段名（如 `facts.streak`）。`data` 可选，只放本页需要复核的结构化审校信息，组装时自动剥离，不进入最终报告。无法支持的普通章节仅输出 `{"skip":"具体原因"}`。缺文件不是跳过。信件必需，证据不足就暂停整篇组装。
-- `body` 只放网页可用的 **Capsule v2** 语义章节或信件，禁止额外字段、HTML、空串，也不写前端预设的开场文案、页面引导标题、署名、主题或思考链。字数按 JS 字符串长度算。
-- 各模块 `body` 结构速览（完整字段约束见 [capsule-v2.schema.json](capsule-v2.schema.json)）：
-  - `rhythm`：`activeDays`、`sessions`、可选 `turns`、`streak`（或 `null`）、`gap`（或 `null`）、`monthDays`（12 项，`null` 或非负整数）、可选 `note`（≤140 字）。峰值月由前端自动计算。
-  - `topics`（默认停用）：`items`（1–5 项，每项 `name` ≤24 字、`summary` ≤90 字）、可选 `note`（≤140 字）。
-  - `clock`：`hours`（24 项非负整数）、`night: { days, latest: { date, time } | null }`、`busiestDay: { date, turns, story } | null`（`story` ≤160 字）。峰值时段由前端自动计算。
-  - `seasons`：`series`（1–4 项，`name` ≤24 字、`months` 升序无重 `1..12`）、`milestones`（1–6 项，`label` ≤20 字、`text` ≤100 字）、可选 `note`（≤140 字）。
-  - `phrases`：`phrases`（1–4 句，建议 2–3 句，每句 ≤60 字）、`note`（≤220 字）。
-  - `deepest`：`topic`（≤36 字）、可选 `date`（≤20 字）、`rounds`（≥2）、`paragraphs`（1–4 段，每段 ≤240 字）。私有 data 必填 initialRef 和 followupRefs，均列入 refs；同一会话按时间排序，首次请求不计入跟进。
-  - `portrait`：新稿在 `summary` 写一句整体印象（≤90 字，旧报告可缺省）。`tags` 为 2–4 项 `{label,evidence}`，形容词 ≤8 字、不重复，依据 ≤160 字。可选 `mbti: {guess,evidence}`，guess 只写四个大写字母，界面单独标明「猜测」。`title` ≤18 字，为落在具体名词上的完整称呼。私有 `data.tagRefs` 是与 tags 同序的消息代号二维数组，若有 MBTI，在末尾追加一组。每组至少两个独立会话，所有代号也要列入 refs。不可把编号带进 evidence。
-  - `change` / `pushback`：`type` 与 `paragraphs`（1–4 段，每段 ≤260 字）。两页各自从不同话题、至少两场独立会话取证，消息代号列入私有 `refs`。`change` 另须在 `data.earlierRefs` 和 `data.laterRefs` 列出前、后两组代号，前组全部早于后组，两组合计覆盖至少两个会话。脚本核对会话和时间，跨话题、反例及判断是否成立由作者复核。
-  - `letter`：`date`（`YYYY-MM-DD`）、可选 `salutation`（≤64 字）、`paragraphs`（1–200 段，每段 ≤3000 字）。不加 `type` 或 `signature`（署名固定由网页呈现 `Capsule`）。
-
-### 读到这里停一下
-
-`body.emphasis` 是可选的原文数组，和 `paragraphs` 或 `note` 同级。只适用于 `deepest`、`change`、`pushback`、`letter` 的普通正文段（每页 1–2 处，每段至多一处），以及 `phrases.note`（至多一处）。没有合适的就省略。
-
-- 每项从定稿逐字摘出，在本页正文恰好出现一次，不跨行，最多 36 字。重复时带上必要的上下文，改稿后重新核对。不要选称呼、署名、引用块或分隔符。
-- 段内摘几个字会有划线高光。数量保留完整数值和单位，如「12 次」，不截取年份中的几位。若要把一句话放大，连标点选中整个独立短段，每页最多一个。网页负责样式，正文保持纯文本。
-
-例如 `"paragraphs": ["你只改了一个字，把应该换成了想。", "我喜欢这个改动。"], "emphasis": ["把应该换成了想", "我喜欢这个改动。"]`。只是字段示例，不要套用句子。
-
-## 整篇交付
-
-写 `$RUN/meta.json`。只需年份、时区、可选收件人称呼和可选摘录海报句子（原创、无敏感信息、每句 ≤88 字，最多 6 句）。示例：
+### 元信息与第 10 屏封存（`meta.json`）
 
 ```json
 {
   "year": 2026,
   "zone": "Asia/Shanghai",
   "recipient": "你",
-  "posters": [
-    "有些问题，值得多问一次。"
-  ]
+  "seal": {
+    "sampleNote": "留给明年自己的一句参考（≤48 字）",
+    "posterQuote": "封存卡金句（≤40 字）"
+  }
 }
 ```
+
+> 若第 1 步 `--prepare` 使用了 `--source` 或 `--harness` 过滤范围，可在 `meta.json` 中写入相同的 `source` / `harness`（字符串数组或字符串）以便组装复核。
+
+## 4. 组装与校验
 
 ```sh
 node "$S/scripts/assemble.mjs" "$RUN" "$SRC"
 ```
 
-第三个可选参数是自定义顺序文件。输出为新建的 `$RUN/report.json`，重组前将旧成品另存。脚本自动根据 `facts.first/last` 写入 `observed`，复核引用存在性、`body.type === id`，并对 `rhythm` 与 `clock` 的统计数值与 `history.mjs` 原值交叉校验，最后剥离 `refs`、`data`、`zone` 与跳过原因。
+- 自动校验历史批次/索引状态、年份和时区是否一致；自动将 `observed`、`sources`、`opening.firstDate`、`rhythm` 和 `clock` 的硬统计注入成品。
+- 自动调用 [validate-report.mjs](../scripts/validate-report.mjs) 和 [report-rules.mjs](../scripts/report-rules.mjs) 检查 Schema、字数上限、标签唯一性和全部高亮子串逐字匹配。
+- 校验失败时修正对应模块文件再重试（最多两轮），不得交付未通过校验的报告。生成前若已有旧 `report.json`，先另存再重跑。
 
-### 校验与修正
-
-组装和生成链接都会检查 [Capsule v2 Schema](capsule-v2.schema.json) 和网页的跨字段规则。校验失败不交付旧文件或链接。
-
-- 本次生成的报告：按报错路径修正对应的私有片段或元信息，再重新组装、生成链接。`chapters[i]` 从 0 开始，只计未跳过的章节。不要只改成品，也不要重采集。
-- 例如 `portrait` 形容词重复时，保留有依据的不同标签；删除重复项或根据原文重写，保持 `evidence`、`data.tagRefs` 和 `refs` 对应。凑不够两个不同标签就按该页约定跳过，不编造。
-- 自动修正最多两轮。仍失败、缺少必要依据，或用户只要求将已有 JSON 转链接而未授权改写时，停止并说明字段和原因。不得覆盖用户原件。
-
-### 个人链接
-
-整篇定稿后执行：
+## 5. 个人链接
 
 ```sh
 node "$S/scripts/link.mjs" "$RUN/report.json" --reply
 ```
 
-`--reply` 在报告旁新建 `link.txt`，并输出可直接用于对话的三条 Markdown 链接：报告标题、TXT 文件、JSON 文件。第一项使用引用式链接，只显示「点击打开我的 2026 年度胶囊」（年份随报告变化）。原样保留列表后的空行和引用定义，网址与 TXT 逐字一致，不要在标题后附上网址。重复交付同一份报告会复用完全相同的 TXT；同名文件内容不同则停止，另存旧成品后再试。
+`--reply` 在报告旁生成 `link.txt`（包含 `https://recap.agent-capsule.ai/#v3:...`），并输出三条可直接发给用户的 Markdown 链接：
 
-仅需原始网址时省略参数；`--save` 也输出原始网址，并新建 TXT。整个过程在本地执行，不把网址或文件交给第三方工具。
+1. **点击打开我的 2026 年度胶囊**：年份跟随报告，保留列表后空行和引用式链接定义，不在标题后附加网址。
+2. **查看完整网址（TXT）**：指向 `link.txt`，方便复制到手机浏览器。
+3. **获取可导入的报告（JSON）**：指向原始 `report.json`，可在页面目录中点击「导入 JSON」打开。
 
-脚本失败时不使用旧链接。先按报错检查成稿；报告超过 256 KiB 时需要精简，不能截掉网址。聊天客户端限制长链接时可从 `link.txt` 复制整行到手机浏览器，或在官网首页导入 `report.json`。
+报告体积上限为 256 KiB；仅需原始链接时省略 `--reply`，需同时写入 TXT 用 `--save`。

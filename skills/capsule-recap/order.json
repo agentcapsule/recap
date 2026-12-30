@@ -1,17 +1,13 @@
 {
-  "sections": [
-    {
-      "name": "时间与相处坐标",
-      "modules": ["rhythm", "clock"]
-    },
-    {
-      "name": "协作默契与思维版图",
-      "modules": ["seasons", "phrases", "deepest"]
-    },
-    {
-      "name": "人的变化与锋芒",
-      "modules": ["change", "portrait", "pushback"]
-    }
-  ],
-  "letter": "letter"
+  "modules": [
+    "opening",
+    "rhythm",
+    "clock",
+    "tracks",
+    "phrases",
+    "project",
+    "shift",
+    "portrait",
+    "letter"
+  ]
 }
