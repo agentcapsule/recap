@@ -5,7 +5,7 @@ import type { CompiledSceneDef } from '../../core/SceneRunner';
 export const scene10Def: CompiledSceneDef = {
   id: "10",
   initialPhase: "write",
-  css: ".scene-host[data-sid=\"10\"]{\n --paper:#fafaf6;\n --ink:#181a20;\n --muted:#5a606d;\n --blue:#244fff;\n --sealed:#14161b;\n --mono:ui-monospace,\"SF Mono\",Menlo,Monaco,Consolas,monospace;\n}\n.scene-host[data-sid=\"10\"] *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.scene-host[data-sid=\"10\"],.scene-host[data-sid=\"10\"]{height:100%}\n.scene-host[data-sid=\"10\"]{\n margin:0;\n overflow:hidden;\n background:#e3e5e6;\n color:var(--ink);\n font:400 18px/1.85 \"Capsule Dot SC\",\"Capsule Dot SC Full\",sans-serif;\n font-synthesis:none;\n -webkit-font-smoothing:antialiased;\n}\n@media(max-aspect-ratio:2/3){.scene-host[data-sid=\"10\"]{background:var(--paper)}\n.scene-host[data-sid=\"10\"][data-phase=\"sealed\"]{background:var(--sealed)}\n}\n.scene-host[data-sid=\"10\"] main{position:relative;margin:auto;background:var(--paper);overflow:hidden}\n.scene-host[data-sid=\"10\"][data-phase=\"sealed\"] main{background:var(--sealed)}\n.scene-host[data-sid=\"10\"] #sheet{position:absolute;transform-origin:0 0;width:390px}\n.scene-host[data-sid=\"10\"] canvas{display:block;position:absolute;width:390px;inset:0;pointer-events:none}\n.scene-host[data-sid=\"10\"] #bg{z-index:0}\n.scene-host[data-sid=\"10\"] #sky{z-index:10}\n.scene-host[data-sid=\"10\"] button{\n background:none;padding:0;border:0;cursor:pointer;color:inherit;\n font:inherit;touch-action:manipulation;\n}\n.scene-host[data-sid=\"10\"] [hidden]{display:none!important}\n.scene-host[data-sid=\"10\"] button:focus-visible,.scene-host[data-sid=\"10\"] textarea:focus-visible,.scene-host[data-sid=\"10\"] input:focus-visible{\n outline:2px dotted currentColor;outline-offset:3px;\n}\n.scene-host[data-sid=\"10\"] #replay{\n position:absolute;right:16px;width:46px;height:46px;\n display:flex;align-items:center;justify-content:center;\n color:var(--ink);z-index:30;transition:color .14s ease;\n}\n.scene-host[data-sid=\"10\"][data-phase=\"sealed\"] #replay{color:#fafaf6}\n.scene-host[data-sid=\"10\"] #replay:hover,.scene-host[data-sid=\"10\"] #replay:active{color:var(--blue)}\n.scene-host[data-sid=\"10\"][data-phase=\"sealed\"] #replay:hover,.scene-host[data-sid=\"10\"][data-phase=\"sealed\"] #replay:active{color:#7c9bff}\n.scene-host[data-sid=\"10\"] #replay svg{width:24px;height:24px;shape-rendering:crispEdges;pointer-events:none}\n.scene-host[data-sid=\"10\"] #capsule-hit{\n position:absolute;border-radius:999px;background:transparent;z-index:20;\n touch-action:none;cursor:pointer;\n}\n.scene-host[data-sid=\"10\"] #capsule-hit:focus-visible{outline:2px dotted rgba(250,250,246,.85);outline-offset:6px}\n.scene-host[data-sid=\"10\"] #composer{\n position:absolute;left:28px;width:334px;z-index:22;\n transition:opacity .26s ease,transform .26s ease;\n}\n.scene-host[data-sid=\"10\"] #composer.is-fading{opacity:0;transform:translateY(-10px);pointer-events:none}\n.scene-host[data-sid=\"10\"] .prompt-label{\n margin:0 0 8px;\n font:400 13.5px/1.45 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.04em;color:var(--muted);\n display:flex;align-items:center;gap:7px;\n}\n.scene-host[data-sid=\"10\"] .prompt-dot{\n width:5px;height:11px;background:var(--blue);\n display:inline-block;flex-shrink:0;\n}\n.scene-host[data-sid=\"10\"] #note-input{\n display:block;width:100%;margin:0;padding:4px 0 8px;border:0;\n border-bottom:1px solid rgba(24,26,32,.24);\n border-radius:0;\n background:transparent;color:var(--ink);\n font:400 17px/1.62 \"Capsule Dot SC\",\"Capsule Dot SC Full\",sans-serif;\n letter-spacing:.04em;\n resize:none;overflow:hidden;min-height:60px;\n transition:border-color .16s ease;\n}\n.scene-host[data-sid=\"10\"] #note-input::placeholder{color:rgba(90,96,109,.52)}\n.scene-host[data-sid=\"10\"] #note-input:focus{outline:none;border-bottom-color:var(--blue)}\n.scene-host[data-sid=\"10\"] .helper-row{\n display:flex;align-items:center;justify-content:space-between;gap:8px;\n margin-top:9px;\n}\n.scene-host[data-sid=\"10\"] #sample-btn{\n font:400 12.5px/1 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.035em;color:var(--muted);\n padding:4px 0;position:relative;\n}\n.scene-host[data-sid=\"10\"] #sample-btn::after{content:\"\";position:absolute;inset:-8px -10px}\n.scene-host[data-sid=\"10\"] #sample-btn:hover,.scene-host[data-sid=\"10\"] #sample-btn:active{color:var(--blue)}\n.scene-host[data-sid=\"10\"] #char-count{\n font:400 10.5px/1 Silkscreen,var(--mono);\n color:var(--muted);letter-spacing:.04em;\n}\n.scene-host[data-sid=\"10\"] #write-actions{\n position:absolute;left:28px;right:28px;height:auto;z-index:25;\n display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;\n}\n.scene-host[data-sid=\"10\"] #seal-btn{\n height:48px;padding:0 16px;gap:6px;\n border:1px solid var(--blue);background:rgba(36,79,255,.055);\n color:var(--blue);font:400 15.5px/1 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.04em;white-space:nowrap;\n display:inline-flex;align-items:center;\n transition:background .18s ease,color .18s ease;\n}\n.scene-host[data-sid=\"10\"] #seal-btn:hover,.scene-host[data-sid=\"10\"] #seal-btn:active{background:var(--blue);color:var(--paper)}\n.scene-host[data-sid=\"10\"] #seal-btn .arr{font:400 18px/1 var(--mono);transform:translateY(-.5px)}\n.scene-host[data-sid=\"10\"] #skip-write-btn{\n height:32px;padding:0 10px;position:relative;\n color:var(--muted);font:400 13px/1 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.035em;white-space:nowrap;\n transition:color .18s ease;\n}\n.scene-host[data-sid=\"10\"] #skip-write-btn:hover,.scene-host[data-sid=\"10\"] #skip-write-btn:active{color:var(--blue)}\n.scene-host[data-sid=\"10\"] #skip-btn{\n position:absolute;left:50%;transform:translateX(-50%);height:44px;padding:0 10px;z-index:25;\n color:rgba(250,250,246,.68);font:400 14px/1 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.04em;transition:color .18s ease;\n}\n.scene-host[data-sid=\"10\"] #skip-btn:hover,.scene-host[data-sid=\"10\"] #skip-btn:active{color:#fafaf6}\n.scene-host[data-sid=\"10\"] #note-summary{\n position:absolute;left:28px;width:334px;z-index:24;\n display:flex;flex-direction:column;align-items:flex-start;gap:8px;\n transition:opacity .3s ease;\n}\n.scene-host[data-sid=\"10\"] #peek-btn{\n font:400 13px/1 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.035em;color:rgba(250,250,246,.82);\n padding:4px 0 5px;\n border-bottom:1px dashed rgba(124,155,255,.55);\n display:inline-flex;align-items:center;gap:5px;\n position:relative;\n}\n.scene-host[data-sid=\"10\"] #peek-btn::after{content:\"\";position:absolute;inset:-8px -8px}\n.scene-host[data-sid=\"10\"] #peek-btn:hover,.scene-host[data-sid=\"10\"] #peek-btn:active{color:#fafaf6;border-bottom-style:solid}\n.scene-host[data-sid=\"10\"] #note-peek{\n width:100%;\n padding:9px 12px 9px 13px;\n border:1px solid rgba(116,150,255,.32);\n border-left:2px solid #5c82ff;\n background:rgba(36,79,255,.12);\n display:flex;flex-direction:column;gap:7px;\n}\n.scene-host[data-sid=\"10\"] #peek-quote{\n margin:0;\n font:400 13.8px/1.58 \"Capsule Dot SC\",\"Capsule Dot SC Full\",sans-serif;\n letter-spacing:.035em;color:#fafaf6;\n word-break:break-word;\n}\n.scene-host[data-sid=\"10\"] .print-toggle{\n display:inline-flex;align-items:center;gap:7px;\n font:400 12px/1.2 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.03em;color:rgba(250,250,246,.78);\n cursor:pointer;user-select:none;\n}\n.scene-host[data-sid=\"10\"] .print-toggle input{\n appearance:none;-webkit-appearance:none;\n width:13px;height:13px;margin:0;\n border:1px solid rgba(250,250,246,.55);\n background:transparent;flex-shrink:0;position:relative;cursor:pointer;\n}\n.scene-host[data-sid=\"10\"] .print-toggle input:checked{background:#244fff;border-color:#5c82ff}\n.scene-host[data-sid=\"10\"] .print-toggle input:checked::after{\n content:\"\";position:absolute;left:3px;top:1px;width:4px;height:7px;\n border:solid #fafaf6;border-width:0 1.8px 1.8px 0;transform:rotate(40deg);\n}\n.scene-host[data-sid=\"10\"] #sealed-actions{\n position:absolute;left:28px;right:28px;height:auto;z-index:25;\n display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;\n transition:opacity .32s ease;\n}\n.scene-host[data-sid=\"10\"] #export-btn{\n height:48px;padding:0 16px;gap:7px;\n border:1px solid rgba(250,250,246,.78);\n background:rgba(36,79,255,.22);\n color:#fafaf6;font:400 15.5px/1 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.045em;white-space:nowrap;\n display:inline-flex;align-items:center;\n transition:background .18s ease,color .18s ease;\n}\n.scene-host[data-sid=\"10\"] #export-btn:hover,.scene-host[data-sid=\"10\"] #export-btn:active{background:rgba(36,79,255,.36)}\n.scene-host[data-sid=\"10\"] #export-btn .arr{font:400 17px/1 var(--mono);transform:translateY(-.5px)}\n.scene-host[data-sid=\"10\"] .sec-actions{display:flex;align-items:center;justify-content:center;gap:18px;flex-shrink:0}\n.scene-host[data-sid=\"10\"] .sec-btn{\n height:32px;padding:0 6px;\n color:rgba(250,250,246,.66);\n font:400 13px/1 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.035em;white-space:nowrap;\n transition:color .18s ease;\n}\n.scene-host[data-sid=\"10\"] .sec-btn:hover,.scene-host[data-sid=\"10\"] #backup-btn:active,.scene-host[data-sid=\"10\"] #unseal-btn:active{color:#fafaf6}\n.scene-host[data-sid=\"10\"] #toast{\n position:absolute;left:28px;right:28px;z-index:32;text-align:center;\n font:400 12px/1.2 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.04em;color:var(--blue);\n opacity:0;pointer-events:none;transition:opacity .2s ease;\n}\n.scene-host[data-sid=\"10\"][data-phase=\"sealed\"] #toast{color:rgba(250,250,246,.92)}\n.scene-host[data-sid=\"10\"] #toast.is-show{opacity:1}\n.scene-host[data-sid=\"10\"] #sheet.is-compact .prompt-label{font-size:12.5px;margin-bottom:5px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #note-input{font-size:15px;line-height:1.5;min-height:48px;padding-bottom:6px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact .helper-row{margin-top:6px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #sample-btn{font-size:11.5px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #seal-btn,.scene-host[data-sid=\"10\"] #sheet.is-compact #export-btn{height:42px;padding:0 13px;font-size:14px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #skip-write-btn{font-size:12px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact .sec-actions{gap:10px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact .sec-btn{font-size:12px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #note-summary{gap:6px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #peek-btn{font-size:12px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #note-peek{padding:7px 10px 7px 11px;gap:5px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #peek-quote{font-size:12.5px;line-height:1.45}\n.scene-host[data-sid=\"10\"] #sheet.is-compact .print-toggle{font-size:11px}\n.scene-host[data-sid=\"10\"] #reading,.scene-host[data-sid=\"10\"] #live{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}\n@media(prefers-reduced-motion:reduce){.scene-host[data-sid=\"10\"] #replay,.scene-host[data-sid=\"10\"] #skip-btn{display:none!important}\n.scene-host[data-sid=\"10\"] #composer{transition:none!important}\n}\n",
+  css: ".scene-host[data-sid=\"10\"]{\n --paper:#fafaf6;\n --ink:#181a20;\n --muted:#5a606d;\n --blue:#244fff;\n --sealed:#14161b;\n --mono:ui-monospace,\"SF Mono\",Menlo,Monaco,Consolas,monospace;\n}\n.scene-host[data-sid=\"10\"] *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.scene-host[data-sid=\"10\"],.scene-host[data-sid=\"10\"]{height:100%}\n.scene-host[data-sid=\"10\"]{\n margin:0;\n overflow:hidden;\n background:#e3e5e6;\n color:var(--ink);\n font:400 18px/1.85 \"Capsule Dot SC\",\"Capsule Dot SC Full\",sans-serif;\n font-synthesis:none;\n -webkit-font-smoothing:antialiased;\n}\n@media(max-aspect-ratio:2/3){.scene-host[data-sid=\"10\"]{background:var(--paper)}\n.scene-host[data-sid=\"10\"][data-phase=\"sealed\"]{background:var(--paper)}\n}\n.scene-host[data-sid=\"10\"] main{position:relative;margin:auto;background:var(--paper);overflow:hidden}\n.scene-host[data-sid=\"10\"][data-phase=\"sealed\"] main{background:var(--paper)}\n.scene-host[data-sid=\"10\"] #sheet{position:absolute;transform-origin:0 0;width:390px}\n.scene-host[data-sid=\"10\"] canvas{display:block;position:absolute;width:390px;inset:0;pointer-events:none}\n.scene-host[data-sid=\"10\"] #bg{z-index:0}\n.scene-host[data-sid=\"10\"] #sky{z-index:10}\n.scene-host[data-sid=\"10\"] button{\n background:none;padding:0;border:0;cursor:pointer;color:inherit;\n font:inherit;touch-action:manipulation;\n}\n.scene-host[data-sid=\"10\"] [hidden]{display:none!important}\n.scene-host[data-sid=\"10\"] button:focus-visible,.scene-host[data-sid=\"10\"] textarea:focus-visible,.scene-host[data-sid=\"10\"] input:focus-visible{\n outline:2px dotted currentColor;outline-offset:3px;\n}\n.scene-host[data-sid=\"10\"] #replay{\n position:absolute;right:16px;width:46px;height:46px;\n display:flex;align-items:center;justify-content:center;\n color:var(--ink);z-index:30;transition:color .14s ease;\n}\n.scene-host[data-sid=\"10\"][data-phase=\"sealed\"] #replay{color:var(--ink)}\n.scene-host[data-sid=\"10\"] #replay:hover,.scene-host[data-sid=\"10\"] #replay:active{color:var(--blue)}\n.scene-host[data-sid=\"10\"][data-phase=\"sealed\"] #replay:hover,.scene-host[data-sid=\"10\"][data-phase=\"sealed\"] #replay:active{color:var(--blue)}\n.scene-host[data-sid=\"10\"] #replay svg{width:24px;height:24px;shape-rendering:crispEdges;pointer-events:none}\n.scene-host[data-sid=\"10\"] #capsule-hit{\n position:absolute;border-radius:999px;background:transparent;z-index:20;\n touch-action:none;cursor:pointer;\n}\n.scene-host[data-sid=\"10\"] #capsule-hit:focus-visible{outline:2px dotted var(--blue);outline-offset:6px}\n.scene-host[data-sid=\"10\"] #composer{\n position:absolute;left:28px;width:334px;z-index:22;\n transition:opacity .26s ease,transform .26s ease;\n}\n.scene-host[data-sid=\"10\"] #composer.is-fading{opacity:0;transform:translateY(-10px);pointer-events:none}\n.scene-host[data-sid=\"10\"] .prompt-label{\n margin:0 0 8px;\n font:400 13.5px/1.45 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.04em;color:var(--muted);\n display:flex;align-items:center;gap:7px;\n}\n.scene-host[data-sid=\"10\"] .prompt-dot{\n width:5px;height:11px;background:var(--blue);\n display:inline-block;flex-shrink:0;\n}\n.scene-host[data-sid=\"10\"] #note-input{\n display:block;width:100%;margin:0;padding:4px 0 8px;border:0;\n border-bottom:1px solid rgba(24,26,32,.24);\n border-radius:0;\n background:transparent;color:var(--ink);\n font:400 17px/1.62 \"Capsule Dot SC\",\"Capsule Dot SC Full\",sans-serif;\n letter-spacing:.04em;\n resize:none;overflow:hidden;min-height:60px;\n transition:border-color .16s ease;\n}\n.scene-host[data-sid=\"10\"] #note-input::placeholder{color:rgba(90,96,109,.52)}\n.scene-host[data-sid=\"10\"] #note-input:focus{outline:none;border-bottom-color:var(--blue)}\n.scene-host[data-sid=\"10\"] .helper-row{\n display:flex;align-items:center;justify-content:space-between;gap:8px;\n margin-top:9px;\n}\n.scene-host[data-sid=\"10\"] #sample-btn{\n font:400 12.5px/1 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.035em;color:var(--muted);\n padding:4px 0;position:relative;\n}\n.scene-host[data-sid=\"10\"] #sample-btn::after{content:\"\";position:absolute;inset:-8px -10px}\n.scene-host[data-sid=\"10\"] #sample-btn:hover,.scene-host[data-sid=\"10\"] #sample-btn:active{color:var(--blue)}\n.scene-host[data-sid=\"10\"] #char-count{\n font:400 10.5px/1 Silkscreen,var(--mono);\n color:var(--muted);letter-spacing:.04em;\n}\n.scene-host[data-sid=\"10\"] #write-actions{\n position:absolute;left:28px;right:28px;height:auto;z-index:25;\n display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;\n}\n.scene-host[data-sid=\"10\"] #seal-btn{\n height:48px;padding:0 16px;gap:6px;\n border:1px solid var(--blue);background:rgba(36,79,255,.055);\n color:var(--blue);font:400 15.5px/1 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.04em;white-space:nowrap;\n display:inline-flex;align-items:center;\n transition:background .18s ease,color .18s ease;\n}\n.scene-host[data-sid=\"10\"] #seal-btn:hover,.scene-host[data-sid=\"10\"] #seal-btn:active{background:var(--blue);color:var(--paper)}\n.scene-host[data-sid=\"10\"] #seal-btn .arr{font:400 18px/1 var(--mono);transform:translateY(-.5px)}\n.scene-host[data-sid=\"10\"] #skip-write-btn{\n height:32px;padding:0 10px;position:relative;\n color:var(--muted);font:400 13px/1 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.035em;white-space:nowrap;\n transition:color .18s ease;\n}\n.scene-host[data-sid=\"10\"] #skip-write-btn:hover,.scene-host[data-sid=\"10\"] #skip-write-btn:active{color:var(--blue)}\n.scene-host[data-sid=\"10\"] #skip-btn{\n position:absolute;left:50%;transform:translateX(-50%);height:44px;padding:0 10px;z-index:25;\n color:var(--muted);font:400 14px/1 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.04em;transition:color .18s ease;\n}\n.scene-host[data-sid=\"10\"] #skip-btn:hover,.scene-host[data-sid=\"10\"] #skip-btn:active{color:#fafaf6}\n.scene-host[data-sid=\"10\"] #note-summary{\n position:absolute;left:28px;width:334px;z-index:24;\n display:flex;flex-direction:column;align-items:flex-start;gap:8px;\n transition:opacity .3s ease;\n}\n.scene-host[data-sid=\"10\"] #peek-btn{\n font:400 13px/1 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.035em;color:var(--ink);\n padding:4px 0 5px;\n border-bottom:1px dashed rgba(36,79,255,.55);\n display:inline-flex;align-items:center;gap:5px;\n position:relative;\n}\n.scene-host[data-sid=\"10\"] #peek-btn::after{content:\"\";position:absolute;inset:-8px -8px}\n.scene-host[data-sid=\"10\"] #peek-btn:hover,.scene-host[data-sid=\"10\"] #peek-btn:active{color:var(--blue);border-bottom-style:solid}\n.scene-host[data-sid=\"10\"] #note-peek{\n width:100%;\n padding:9px 12px 9px 13px;\n border:1px solid rgba(36,79,255,.28);\n border-left:2px solid var(--blue);\n background:rgba(36,79,255,.055);\n display:flex;flex-direction:column;gap:7px;\n}\n.scene-host[data-sid=\"10\"] #peek-quote{\n margin:0;\n font:400 13.8px/1.58 \"Capsule Dot SC\",\"Capsule Dot SC Full\",sans-serif;\n letter-spacing:.035em;color:var(--ink);\n word-break:break-word;\n}\n.scene-host[data-sid=\"10\"] .print-toggle{\n display:inline-flex;align-items:center;gap:7px;\n font:400 12px/1.2 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.03em;color:var(--muted);\n cursor:pointer;user-select:none;\n}\n.scene-host[data-sid=\"10\"] .print-toggle input{\n appearance:none;-webkit-appearance:none;\n width:13px;height:13px;margin:0;\n border:1px solid rgba(24,26,32,.42);\n background:transparent;flex-shrink:0;position:relative;cursor:pointer;\n}\n.scene-host[data-sid=\"10\"] .print-toggle input:checked{background:var(--blue);border-color:var(--blue)}\n.scene-host[data-sid=\"10\"] .print-toggle input:checked::after{\n content:\"\";position:absolute;left:3px;top:1px;width:4px;height:7px;\n border:solid #fafaf6;border-width:0 1.8px 1.8px 0;transform:rotate(40deg);\n}\n.scene-host[data-sid=\"10\"] #sealed-actions{\n position:absolute;left:28px;right:28px;height:auto;z-index:25;\n display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;\n transition:opacity .32s ease;\n}\n.scene-host[data-sid=\"10\"] #export-btn{\n height:48px;padding:0 16px;gap:7px;\n border:1px solid var(--blue);\n background:rgba(36,79,255,.07);\n color:var(--blue);font:400 15.5px/1 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.045em;white-space:nowrap;\n display:inline-flex;align-items:center;\n transition:background .18s ease,color .18s ease;\n}\n.scene-host[data-sid=\"10\"] #export-btn:hover,.scene-host[data-sid=\"10\"] #export-btn:active{background:var(--blue);color:var(--paper)}\n.scene-host[data-sid=\"10\"] #export-btn .arr{font:400 17px/1 var(--mono);transform:translateY(-.5px)}\n.scene-host[data-sid=\"10\"] .sec-actions{display:flex;align-items:center;justify-content:center;gap:18px;flex-shrink:0}\n.scene-host[data-sid=\"10\"] .sec-btn{\n height:32px;padding:0 6px;\n color:var(--muted);\n font:400 13px/1 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.035em;white-space:nowrap;\n transition:color .18s ease;\n}\n.scene-host[data-sid=\"10\"] .sec-btn:hover,.scene-host[data-sid=\"10\"] #backup-btn:active,.scene-host[data-sid=\"10\"] #unseal-btn:active{color:var(--blue)}\n.scene-host[data-sid=\"10\"] #toast{\n position:absolute;left:28px;right:28px;z-index:32;text-align:center;\n font:400 12px/1.2 \"Capsule Dot SC\",sans-serif;\n letter-spacing:.04em;color:var(--blue);\n opacity:0;pointer-events:none;transition:opacity .2s ease;\n}\n.scene-host[data-sid=\"10\"][data-phase=\"sealed\"] #toast{color:var(--blue)}\n.scene-host[data-sid=\"10\"] #toast.is-show{opacity:1}\n.scene-host[data-sid=\"10\"] #sheet.is-compact .prompt-label{font-size:12.5px;margin-bottom:5px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #note-input{font-size:15px;line-height:1.5;min-height:48px;padding-bottom:6px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact .helper-row{margin-top:6px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #sample-btn{font-size:11.5px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #seal-btn,.scene-host[data-sid=\"10\"] #sheet.is-compact #export-btn{height:42px;padding:0 13px;font-size:14px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #skip-write-btn{font-size:12px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact .sec-actions{gap:10px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact .sec-btn{font-size:12px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #note-summary{gap:6px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #peek-btn{font-size:12px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #note-peek{padding:7px 10px 7px 11px;gap:5px}\n.scene-host[data-sid=\"10\"] #sheet.is-compact #peek-quote{font-size:12.5px;line-height:1.45}\n.scene-host[data-sid=\"10\"] #sheet.is-compact .print-toggle{font-size:11px}\n.scene-host[data-sid=\"10\"] #reading,.scene-host[data-sid=\"10\"] #live{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}\n@media(prefers-reduced-motion:reduce){.scene-host[data-sid=\"10\"] #replay,.scene-host[data-sid=\"10\"] #skip-btn{display:none!important}\n.scene-host[data-sid=\"10\"] #composer{transition:none!important}\n}\n",
   html: "<main aria-label=\"10 · 封存 2026\"><div id=\"sheet\">\n <canvas id=\"bg\" aria-hidden=\"true\"></canvas>\n <canvas id=\"sky\" aria-hidden=\"true\"></canvas>\n\n <button id=\"replay\" type=\"button\" aria-label=\"重播第十幕\">\n  <svg data-icon=\"refresh\" aria-hidden=\"true\" focusable=\"false\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n   <path d=\"M13 20H9V18H13V20ZM19 16H21V18H19V20H17V18H15V16H17V8H19V16ZM9 18H7V16H9V18ZM7 6H9V8H7V16H5V8H3V6H5V4H7V6ZM15 16H13V14H15V16ZM23 16H21V14H23V16ZM3 10H1V8H3V10ZM11 10H9V8H11V10ZM17 8H15V6H17V8ZM15 6H11V4H15V6Z\" fill=\"currentColor\"/>\n  </svg>\n </button>\n\n <button id=\"capsule-hit\" type=\"button\" aria-label=\"轻点胶囊，查看或解封\" hidden></button>\n\n <!-- Act 1: Seamless paper writing zone -->\n <div id=\"composer\">\n  <label class=\"prompt-label\" for=\"note-input\">\n   <span id=\"prompt-dot\" class=\"prompt-dot\" aria-hidden=\"true\"></span>\n   <span id=\"prompt-text\"></span>\n  </label>\n  <textarea id=\"note-input\" rows=\"2\" maxlength=\"48\" autocomplete=\"off\" spellcheck=\"false\"></textarea>\n  <div class=\"helper-row\">\n   <button id=\"sample-btn\" type=\"button\"></button>\n   <span id=\"char-count\">0 / 48</span>\n  </div>\n </div>\n\n <div id=\"write-actions\">\n  <button id=\"seal-btn\" type=\"button\"><span id=\"seal-label\">封存进 2026</span><span class=\"arr\" aria-hidden=\"true\">›</span></button>\n  <button id=\"skip-write-btn\" type=\"button\">不写，直接封存</button>\n </div>\n\n <!-- Transition skip button -->\n <button id=\"skip-btn\" type=\"button\" hidden>跳过收纳 ›</button>\n\n <!-- Act 2: Minimal white note summary (shown only if user wrote a note) -->\n <div id=\"note-summary\" hidden>\n  <button id=\"peek-btn\" type=\"button\" aria-expanded=\"false\" aria-controls=\"note-peek\"></button>\n  <div id=\"note-peek\" hidden>\n   <p id=\"peek-quote\"></p>\n   <label class=\"print-toggle\">\n    <input id=\"include-note-cb\" type=\"checkbox\">\n    <span>附在封存卡上</span>\n   </label>\n  </div>\n </div>\n\n <div id=\"toast\" role=\"status\" aria-live=\"polite\"></div>\n\n <div id=\"sealed-actions\" hidden>\n  <button id=\"export-btn\" type=\"button\"><span>保存封存卡</span><span class=\"arr\" aria-hidden=\"true\">↓</span></button>\n  <div class=\"sec-actions\">\n   <button id=\"backup-btn\" class=\"sec-btn\" type=\"button\">备份 JSON</button>\n   <button id=\"unseal-btn\" class=\"sec-btn\" type=\"button\">重新写一句</button>\n  </div>\n </div>\n\n <section id=\"reading\" aria-live=\"polite\"></section>\n <div id=\"live\" aria-live=\"polite\"></div>\n</div></main>",
   run(__win: any, document: any, __ctrl: any, requestAnimationFrame: any, cancelAnimationFrame: any, setTimeout: any, clearTimeout: any, setInterval: any, clearInterval: any) {
 // P10 · 封存 2026（完全呼应 01-开场胶囊：纸白留字 + 大飞鸟 → 圆形极性反转为哑光墨黑暗匣 → 3D Bayer 立体像素胶囊张开吸入 → 合拢满载封存）
@@ -486,11 +486,11 @@ function renderCapsuleBuffers(pose,fillLevel,energy,live,usePaper,alphaMul,lockF
     const cavityLit=clamp(.12+.48*ndl*depthShade+(bIsTop?.06:fillLevel*.26*(1-depthShade*.4)));
     const dithered=clamp(cavityLit+bayer*.20);
     if(usePaper){
-     // Blue/indigo cavity inside paper wave
-     const r=round(lerp(18,78,dithered));
-     const g=round(lerp(36,118,dithered));
-     const b=round(lerp(148,255,dithered));
-     bd[k]=r;bd[k+1]=g;bd[k+2]=b;bd[k+3]=round((bIsTop?210:195)*aScale);
+     // Deep cobalt-blue cavity so white bird & glyphs inside pop with crisp contrast
+     const r=round(lerp(16,66,dithered));
+     const g=round(lerp(34,108,dithered));
+     const b=round(lerp(146,248,dithered));
+     bd[k]=r;bd[k+1]=g;bd[k+2]=b;bd[k+3]=round((bIsTop?226:214)*aScale);
     }else{
      const r=round(lerp(8,30,dithered));
      const g=round(lerp(14,58,dithered));
@@ -522,8 +522,8 @@ function renderCapsuleBuffers(pose,fillLevel,energy,live,usePaper,alphaMul,lockF
       fd[k]=round(lerp(36,195,shade));
       fd[k+1]=round(lerp(79,212,shade));
       fd[k+2]=255;
-      const baseA=fIsTop?(125+95*shade):(45+135*fresnel+110*spec);
-      fd[k+3]=round(clamp(baseA,30,228)*aScale);
+      const baseA=fIsTop?(74+78*shade):(32+114*fresnel+96*spec);
+      fd[k+3]=round(clamp(baseA,24,192)*aScale);
      }
     }else{
      if(isRim){
@@ -769,28 +769,15 @@ function buildDotPatterns(){
 }
 
 // Paper <-> Matte Dark-Capsule circular polarity wave (exact reverse mirror of 01-开场胶囊!)
-function drawBackground(blueWaveR){
+function drawBackground(_blueWaveR){
  bg.save();
- if(blueWaveR>=maxWaveR){
-  bg.fillStyle=sealedColor;
-  bg.fillRect(0,0,390,height);
-  if(blueDotPattern){bg.fillStyle=blueDotPattern;bg.fillRect(0,0,390,height)}
- }else{
-  bg.fillStyle=paperColor;
-  bg.fillRect(0,0,390,height);
-  if(paperDotPattern){bg.fillStyle=paperDotPattern;bg.fillRect(0,0,390,height)}
-  // Soft paper mist behind writing zone (matches 01-08)
+ bg.fillStyle=paperColor;
+ bg.fillRect(0,0,390,height);
+ if(paperDotPattern){bg.fillStyle=paperDotPattern;bg.fillRect(0,0,390,height)}
+ if(phase==='write'){
   bg.globalAlpha=.68;bg.fillStyle=paperColor;
   bg.fillRect(18,composerY-18,354,132);
   bg.globalAlpha=1;
-
-  if(blueWaveR>1){
-   bg.save();
-   bg.beginPath();bg.arc(capX,capY,blueWaveR,0,tau);bg.clip();
-   bg.fillStyle=sealedColor;bg.fillRect(0,0,390,height);
-   if(blueDotPattern){bg.fillStyle=blueDotPattern;bg.fillRect(0,0,390,height)}
-   bg.restore();
-  }
  }
  bg.restore();
 }
@@ -803,7 +790,7 @@ function drawSealWaveRing(waveR,alpha){
   const x=capX+cos(th)*waveR,y=capY+sin(th)*waveR;
   if(x<-18||x>408||y<-18||y>height+18)continue;
   const gIdx=scrambleGlyphs[floor(hash(i*53+round(waveR*.4))*scrambleGlyphs.length)]||6;
-  markWhite(gIdx,i%2?2:1,x,y,9.5,11.5,alpha*(.46+.44*hash(i*19)));
+  mark(gIdx,i%2?2:0,x,y,9.5,11.5,alpha*(.46+.44*hash(i*19)));
  }
  sky.globalAlpha=1;
 }
@@ -850,13 +837,14 @@ function drawInhaleLayer(tSeal,live,mouthX,mouthY,behindFront){
   const sc=lerp(1,.50,eu);
   if(w.isChip){
    sky.save();sky.translate(px,py);sky.rotate(w.rot*(1-eu));
-   sky.globalAlpha=a;sky.strokeStyle='rgba(116,150,255,.72)';sky.lineWidth=1;
-   sky.fillStyle='rgba(36,79,255,.16)';
+   sky.globalAlpha=a;sky.strokeStyle=behindFront?'rgba(250,250,246,.78)':'rgba(36,79,255,.62)';sky.lineWidth=1;
+   sky.fillStyle=behindFront?'rgba(250,250,246,.22)':'rgba(36,79,255,.10)';
    const rw=w.w*sc,rh=7*sc;
    sky.beginPath();sky.roundRect(-rw/2,-rh/2,rw,rh,3.5*sc);sky.fill();sky.stroke();
    sky.restore();
   }else{
-   markWhite(w.gIdx,u>.45?2:1,px,py,(7+w.sz*4)*sc,(9+w.sz*4.5)*sc,a);
+   if(behindFront)markWhite(w.gIdx,u>.45?2:1,px,py,(7+w.sz*4)*sc,(9+w.sz*4.5)*sc,a);
+   else mark(w.gIdx,u>.45?2:0,px,py,(7+w.sz*4)*sc,(9+w.sz*4.5)*sc,a);
   }
  }
 
@@ -880,7 +868,7 @@ function drawInhaleLayer(tSeal,live,mouthX,mouthY,behindFront){
   const sc=lerp(1,.42,eu);
   sky.save();sky.translate(px,py);sky.scale(sc,sc);
   sky.globalAlpha=a;
-  sky.fillStyle=(f.isUser||u>.4)?'#fafaf6':'#c6d4f5';
+  sky.fillStyle=behindFront?'#fafaf6':(f.isUser?blueColor:inkColor);
   sky.fillText(f.text,0,0);
   sky.restore();
  }
@@ -899,7 +887,7 @@ function drawOrbitMotes(alpha,live){
   const r=(96+hash(i*53+9)*42)*capScale;
   const px=capX+cos(ang)*r,py=capY+sin(ang)*r*.95+sin(live*1.5+i)*4;
   const a=alpha*(.26+.34*sin(live*2.4+i*1.7));
-  markWhite(i%3===0?idxOf('+'):idxOf('.'),i%2?1:0,px,py,6.5*capScale,8*capScale,a);
+  mark(i%3===0?idxOf('+'):idxOf('.'),i%2?2:0,px,py,6.5*capScale,8*capScale,a);
  }
 }
 
@@ -918,12 +906,12 @@ function drawCapsuleAssembly(tSeal,live){
  const wobbleY=(pose.sep>0?0:sin(live*1.8)*2.8*capScale)+thump*.4;
  const cxB=capX+thump*sin(live*14)*.8;
  const cyB=capY+wobbleY;
- const drawSz=round(268*capScale*lerp(.70,1.0,easeOutCubic(appearU)));
+ const drawSz=round(282*capScale*lerp(.70,1.0,easeOutCubic(appearU)));
  const halfSz=drawSz*.5;
 
  // Ambient halo removed for crisp 1-bit print aesthetic
 
- const viewSpan=renderCapsuleBuffers(pose,fillLevel,procEnergy,live,false,appearU,lockFlash);
+ const viewSpan=renderCapsuleBuffers(pose,fillLevel,procEnergy,live,true,appearU,lockFlash);
  const mP=projectPoint(0,pose.sep*.52+.12,0,pose.M_bot);
  const mouthX=cxB+(mP[0]/viewSpan)*halfSz;
  const mouthY=cyB+(mP[1]/viewSpan)*halfSz;
@@ -940,7 +928,7 @@ function drawCapsuleAssembly(tSeal,live){
   traceCapsuleInterior(sky,cxB,cyB,drawSz,viewSpan,pose,!isClosed);
   sky.clip();
 
-  const denseCount=round(lerp(18,74,fillLevel)*(isClosed?1.08:.85));
+  const denseCount=round(lerp(12,42,fillLevel)*(isClosed?1.0:.80));
   const fillTop=lerp(cyB+92*capScale,cyB-86*capScale,fillLevel);
   const tickB=isStatic?0:floor(live*(6.5+procEnergy*5.0));
   for(let i=0;i<denseCount;i++){
@@ -949,17 +937,17 @@ function drawCapsuleAssembly(tSeal,live){
    const p=hash(i*71+tickB*11);
    const gIdx=scrambleGlyphs[floor(p*scrambleGlyphs.length)]||6;
    const band=p>.62?2:p>.28?1:0;
-   const a=clamp((.38+.54*p)*fillLevel*(1-pose.sep*.85))*appearU;
-   markWhite(gIdx,band,gx,gy,(8.5+p*4)*capScale,(10.5+p*4.5)*capScale,a);
+   const a=clamp((.24+.38*p)*fillLevel*(1-pose.sep*.85))*appearU;
+   markWhite(gIdx,band,gx,gy,(8.0+p*3.5)*capScale,(9.8+p*4.0)*capScale,a);
   }
 
-  // Living white winged creature flapping inside the sealed capsule
+  // Living white winged creature flapping inside the sealed capsule (enlarged 1.5x!)
   if(procEnergy>.08&&pose.sep<.35){
    const bStir=procEnergy*(1-pose.sep*2.5)*appearU;
-   const bx=cxB+(isStatic?0:sin(live*1.65)*13*capScale);
-   const by=cyB+(isStatic?-4*capScale:cos(live*1.25)*10*capScale-4*capScale);
-   const bRot=-0.52+(isStatic?0:sin(live*2.1)*.28);
-   const bScale=0.44*capScale*(1+(isStatic?0:.08*sin(live*3.2)));
+   const bx=cxB+(isStatic?0:sin(live*1.65)*8*capScale);
+   const by=cyB+(isStatic?-2*capScale:cos(live*1.25)*7*capScale-2*capScale);
+   const bRot=-0.46+(isStatic?0:sin(live*2.1)*.22);
+   const bScale=0.66*capScale*(1+(isStatic?0:.06*sin(live*3.2)));
    bird(bx,by,bScale,bRot,isStatic?1.2:live*1.35,min(1,bStir),true,sky);
   }
   sky.restore();
@@ -997,7 +985,7 @@ function drawCapsuleAssembly(tSeal,live){
   const ringR=(72+(1-lockFlash)*48)*capScale;
   for(let i=0;i<32;i++){
    const th=(i/32)*tau+lockFlash*.35;
-   markWhite(idxOf(i%3===0?'+':'.'),2,cxB+cos(th)*ringR,cyB+sin(th)*ringR,7.5*capScale,9.5*capScale,lockFlash*.78);
+   mark(idxOf(i%3===0?'+':'.'),2,cxB+cos(th)*ringR,cyB+sin(th)*ringR,7.5*capScale,9.5*capScale,lockFlash*.72);
   }
  }
 
@@ -1119,7 +1107,7 @@ function updatePeekUi(){
 function syncDom(){
  const isSealedSurface=phase==='sealed'||(phase==='sealing'&&sealT>=.24);
  document.body.dataset.phase=isSealedSurface?'sealed':'write';
- metaTheme.setAttribute('content',isSealedSurface?sealedColor:paperColor);
+ metaTheme.setAttribute('content',paperColor);
 
  composer.hidden=phase==='sealed'||(phase==='sealing'&&sealT>=.38);
  composer.classList.toggle('is-fading',phase==='sealing');
@@ -1194,14 +1182,14 @@ function compose(){
   }
   if(waveR>1){
    sky.save();sky.beginPath();sky.arc(capX,capY,waveR,0,tau);sky.clip();
-   print(sky,sealedHeadObj,1,paperColor,paperColor);
+   print(sky,sealedHeadObj,1,inkColor,inkColor);
    const spin=['|','/','-','\\'][floor(liveT*8)%4];
    let st=story.metaRight+'已封存';
    if(sealT<INHALE_START+.25)st='空胶囊已展开';
    else if(sealT<CLOSE_START)st='正在收进胶囊';
    else if(sealT<CLOSE_END)st='缓缓合拢中';
    else if(sealT<SEAL_DUR)st='凝聚显影中 '+spin;
-   drawSubline(st,true,1);
+   drawSubline(st,false,1);
    sky.restore();
   }
 
@@ -1220,7 +1208,7 @@ function compose(){
    const bsc=lerp(birdScale,.18*capScale,pow(bu,.85));
    const bAng=lerp(-.16,1.05,bu);
    const bAlpha=1-ease(.82,1,bu);
-   const useWhite=sealT>=.38;
+   const useWhite=false;
    bird(bx,by,bsc,bAng,liveT*1.25+1.2,bAlpha,useWhite,sky);
   }
 
@@ -1229,18 +1217,18 @@ function compose(){
   printScrambleReveal(sky,closingObj,sealT,liveT,{
    bedStart:CLOSE_END-.02,bedEnd:CLOSE_END+.22,
    start:CLOSE_END+.14,span:.44,charDur:.32,
-   white:true,baseColor:paperColor,litColor:paperColor
+   white:false,baseColor:inkColor,litColor:blueColor
   });
   syncDom();
   return;
  }
 
- // --- ACT 2 · Full Electric-Blue Sealed 3D Capsule ---
+ // --- ACT 2 · Unified Paper-White Sealed 3D Capsule ---
  drawBackground(maxWaveR);
- print(sky,sealedHeadObj,1,paperColor,paperColor);
- drawSubline(story.metaRight+'已封存',true,1);
+ print(sky,sealedHeadObj,1,inkColor,inkColor);
+ drawSubline(story.metaRight+'已封存',false,1);
  drawCapsuleAssembly(SEAL_DUR,isStatic?1.2:liveT);
- print(sky,closingObj,1,paperColor,paperColor);
+ print(sky,closingObj,1,inkColor,blueColor);
  syncDom();
 }
 
@@ -1307,9 +1295,9 @@ function buildExportCanvas(){
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;
  const ctx=cv.getContext('2d');
 
- // Full matte dark-capsule background + subtle paper-white micro-dots (no blurry halo)
- ctx.fillStyle=sealedColor;ctx.fillRect(0,0,W,H);
- ctx.fillStyle='rgba(250,250,246,.085)';
+ // Unified paper-white background + subtle ink micro-dots (Scheme A)
+ ctx.fillStyle=paperColor;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='rgba(65,72,84,.06)';
  ctx.beginPath();
  for(let y=22;y<H;y+=30){
   for(let x=22;x<W;x+=30){ctx.moveTo(x+1.9,y);ctx.arc(x,y,1.9,0,tau)}
@@ -1317,42 +1305,42 @@ function buildExportCanvas(){
  ctx.fill();
 
  // Subtle hairline frame
- ctx.strokeStyle='rgba(250,250,246,.16)';ctx.lineWidth=2;
+ ctx.strokeStyle='rgba(24,26,32,.16)';ctx.lineWidth=2;
  ctx.strokeRect(48,48,W-96,H-96);
 
  // Top bar
  ctx.textBaseline='middle';
- ctx.font='400 22px Silkscreen,monospace';ctx.fillStyle='rgba(250,250,246,.66)';ctx.textAlign='left';
+ ctx.font='400 22px Silkscreen,monospace';ctx.fillStyle='#5a606d';ctx.textAlign='left';
  ctx.fillText('AGENT CAPSULE · 2026',92,108);
- ctx.textAlign='right';ctx.fillStyle='#fafaf6';
+ ctx.textAlign='right';ctx.fillStyle='#181a20';
  ctx.fillText('SEALED',W-92,108);
  ctx.fillStyle=blueColor;
  ctx.fillRect(W-212,102,12,12);
 
- // Render authentic 3D Bayer-dithered pixel capsule at high visual scale
+ // Render authentic 3D Bayer-dithered blue glass capsule on paper white
  const exPose={sep:0,rx:.46,ry:-.22,rz:.56,M_top:makeRotMatrix(.46,-.22,.56),M_bot:makeRotMatrix(.46,-.22,.56),M_mid:makeRotMatrix(.46,-.22,.56),topShiftX:0,botShiftX:0};
- const exViewSpan=renderCapsuleBuffers(exPose,1,1,1.2,false,1,0);
- const cx=W/2,cy=490,drawSz=620,halfSz=drawSz/2;
+ const exViewSpan=renderCapsuleBuffers(exPose,1,1,1.2,true,1,0);
+ const cx=W/2,cy=490,drawSz=640,halfSz=drawSz/2;
  ctx.save();ctx.imageSmoothingEnabled=true;
  ctx.drawImage(capBackCv,cx-halfSz,cy-halfSz,drawSz,drawSz);
  ctx.restore();
 
- // Clipped interior boiling white ASCII + white bird
+ // Clipped interior softer white ASCII + enlarged white bird
  ctx.save();
  traceCapsuleInterior(ctx,cx,cy,drawSz,exViewSpan,exPose,false);
  ctx.clip();
- for(let i=0;i<82;i++){
+ for(let i=0;i<50;i++){
   const gx=cx+(hash(i*37+11)-.5)*220;
   const gy=lerp(cy-188,cy+188,hash(i*53+19));
   const p=hash(i*71+23);
   const gIdx=scrambleGlyphs[floor(p*scrambleGlyphs.length)]||6;
-  markOn(ctx,whiteAtlas||atlas,gIdx,p>.62?2:1,gx,gy,22+p*9,27+p*10,(.42+.52*p));
+  markOn(ctx,whiteAtlas||atlas,gIdx,p>.62?2:1,gx,gy,20+p*8,24+p*9,(.26+.34*p));
  }
- // Render interior bird on a 390-wide scratch canvas so bird()'s 390px cull bounds never drop pixels at cx=540
+ // Render enlarged interior bird on a 390-wide scratch canvas so bird()'s 390px cull bounds never drop pixels at cx=540
  const bCv=document.createElement('canvas');bCv.width=390;bCv.height=390;
  const bCtx=bCv.getContext('2d');
- bird(195,186,0.44,-.50,1.2,.98,true,bCtx);
- const bScale=drawSz/268;
+ bird(195,190,0.66,-.46,1.2,1.0,true,bCtx);
+ const bScale=drawSz/282;
  ctx.drawImage(bCv,cx-195*bScale,cy-195*bScale,390*bScale,390*bScale);
  ctx.restore();
 
@@ -1360,45 +1348,45 @@ function buildExportCanvas(){
  ctx.drawImage(capFrontCv,cx-halfSz,cy-halfSz,drawSz,drawSz);
  ctx.restore();
 
- // Subtle orbiting motes
+ // Subtle blue orbiting motes
  for(let i=0;i<18;i++){
   const ang=hash(i*37+5)*tau+.5;
-  const r=235+hash(i*53+9)*95;
+  const r=245+hash(i*53+9)*95;
   const px=cx+cos(ang)*r,py=cy+sin(ang)*r*.92;
-  markOn(ctx,whiteAtlas||atlas,i%3===0?idxOf('+'):idxOf('.'),i%2?2:1,px,py,16,20,.46+.36*hash(i*19));
+  markOn(ctx,atlas,i%3===0?idxOf('+'):idxOf('.'),i%2?2:0,px,py,16,20,.46+.36*hash(i*19));
  }
  ctx.globalAlpha=1;
 
  // SEALED badge + range/days
  const bw=260,bh=48,bx=(W-bw)/2,by=818;
- ctx.fillStyle='rgba(36,79,255,.22)';ctx.fillRect(bx,by,bw,bh);
- ctx.strokeStyle='rgba(250,250,246,.76)';ctx.lineWidth=2;ctx.strokeRect(bx,by,bw,bh);
- ctx.font='400 22px Silkscreen,monospace';ctx.fillStyle='#fafaf6';ctx.textAlign='center';
+ ctx.fillStyle='rgba(36,79,255,.08)';ctx.fillRect(bx,by,bw,bh);
+ ctx.strokeStyle='#244fff';ctx.lineWidth=2;ctx.strokeRect(bx,by,bw,bh);
+ ctx.font='400 22px Silkscreen,monospace';ctx.fillStyle='#244fff';ctx.textAlign='center';
  ctx.fillText('SEALED · 2026',W/2,by+bh/2+1);
 
- ctx.font='400 23px Silkscreen,monospace';ctx.fillStyle='#7c9bff';
+ ctx.font='400 23px Silkscreen,monospace';ctx.fillStyle='#244fff';
  ctx.fillText(story.range+'  ·  '+story.activeDays+' DAYS',W/2,908);
 
  // Archetype title + public quote
- ctx.font='700 54px "Capsule Dot SC",sans-serif';ctx.fillStyle='#fafaf6';
+ ctx.font='700 54px "Capsule Dot SC",sans-serif';ctx.fillStyle='#181a20';
  ctx.fillText(story.archetype,W/2,1022);
- ctx.font='400 32px "Capsule Dot SC",sans-serif';ctx.fillStyle='rgba(250,250,246,.76)';
+ ctx.font='400 32px "Capsule Dot SC",sans-serif';ctx.fillStyle='#5a606d';
  ctx.fillText(story.posterQuote,W/2,1098);
 
  // Opt-in 2027 note strip (default OFF for privacy-safe sharing)
  if(includeNoteCb.checked&&sealedNote.length>0){
   const nw=820,nh=92,nx=(W-nw)/2,ny=1168;
-  ctx.fillStyle='rgba(36,79,255,.12)';ctx.fillRect(nx,ny,nw,nh);
-  ctx.strokeStyle='rgba(116,150,255,.34)';ctx.lineWidth=2;ctx.strokeRect(nx,ny,nw,nh);
-  ctx.fillStyle='#5c82ff';ctx.fillRect(nx,ny,6,nh);
+  ctx.fillStyle='rgba(36,79,255,.06)';ctx.fillRect(nx,ny,nw,nh);
+  ctx.strokeStyle='rgba(36,79,255,.28)';ctx.lineWidth=2;ctx.strokeRect(nx,ny,nw,nh);
+  ctx.fillStyle='#244fff';ctx.fillRect(nx,ny,6,nh);
   ctx.font='400 24px "Capsule Dot SC","Capsule Dot SC Full",sans-serif';
-  ctx.fillStyle='#fafaf6';ctx.textAlign='left';
+  ctx.fillStyle='#181a20';ctx.textAlign='left';
   const disp=sealedNote.length>26?sealedNote.slice(0,25)+'…':sealedNote;
   ctx.fillText('给 2027：「'+disp+'」',nx+28,ny+nh/2+2);
  }
 
  // Footer
- ctx.font='400 22px "Capsule Dot SC",sans-serif';ctx.fillStyle='rgba(250,250,246,.62)';ctx.textAlign='left';
+ ctx.font='400 22px "Capsule Dot SC",sans-serif';ctx.fillStyle='#5a606d';ctx.textAlign='left';
  ctx.fillText('FOR '+story.name,92,1346);
  ctx.font='400 22px Silkscreen,monospace';ctx.textAlign='right';
  ctx.fillText('PAGE 10 / 10',W-92,1346);
