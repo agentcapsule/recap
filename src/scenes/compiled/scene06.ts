@@ -104,10 +104,9 @@ function buildActiveStory() {
   const params = new URLSearchParams(__win.location.search);
   const stParam = params.get('stages');
   if (stParam === '2') {
-    const s0 = base.stages[0], s1 = base.stages[2];
+    const s0 = base.stages[0], s1 = base.stages[base.stages.length - 1];
     return {
       ...base,
-      total: s0.count + s1.count,
       stages: [
         { ...s0, code: '01', cta: '直接落印定稿' },
         { ...s1, code: '02' }
@@ -117,13 +116,13 @@ function buildActiveStory() {
   if (stParam === '4') {
     const extra = isAz
       ? {
-          code: '02', label: '拆解', months: '05–06 月', count: 7,
+          code: '02', label: '拆解', period: '05–06 月',
           cta: '推倒多余的两项',
           before: '把重复逻辑拆成模块，\n先让核心流程',
           em: '单独跑通', after: '。'
         }
       : {
-          code: '02', label: '细调', months: '07–08 月', count: 5,
+          code: '02', label: '细调', period: '07–08 月',
           cta: '划掉多余的两项',
           before: '给每段雨声反复校准留白，\n顺手把',
           em: '字距收窄', after: '。'
@@ -131,7 +130,6 @@ function buildActiveStory() {
     const s0 = base.stages[0], s1 = base.stages[1], s2 = base.stages[2];
     return {
       ...base,
-      total: s0.count + extra.count + s1.count + s2.count,
       stages: [
         { ...s0, code: '01', cta: isAz ? '先拆解核心' : '先细调留白' },
         extra,
@@ -344,14 +342,13 @@ const archetypeOf = idx => {
 const tiltOf = idx => archetypeOf(idx) === 'draft' ? -0.020 : 0;
 const foldOf = idx => archetypeOf(idx) === 'draft' ? 18 : archetypeOf(idx) === 'revise' ? 11 : 0;
 const looseOf = idx => archetypeOf(idx) === 'draft' ? 1 : 0;
-const cumCount = idx => {
-  let sum = 0;
-  for (let i = 0; i <= min(idx, story.stages.length - 1); i++) sum += story.stages[i].count;
-  return sum;
-};
+const getItems = () => story.items || story.draftItems || [];
+const hasCuts = () => typeof story.hasCuts === 'boolean' ? story.hasCuts : getItems().some(it => it.cut);
+const stagePeriod = st => st.period || st.months || '';
+const projectSpan = () => story.span || story.spanLabel || '';
 const DRAFT_INDENTS = [-3, 4, -2, 5, -1];
 function cutStageOf(itemIdx) {
-  const items = story.draftItems || [];
+  const items = getItems();
   if (!items[itemIdx] || !items[itemIdx].cut) return Infinity;
   const n = story.stages.length;
   const revCount = max(1, n - 2);
@@ -361,7 +358,7 @@ function cutStageOf(itemIdx) {
   return 1 + min(revCount - 1, cutRank);
 }
 function keptCountAt(stageIdx) {
-  const items = story.draftItems || [];
+  const items = getItems();
   let kept = 0;
   for (let i = 0; i < items.length; i++) {
     if (cutStageOf(i) > stageIdx) kept++;
@@ -369,7 +366,7 @@ function keptCountAt(stageIdx) {
   return kept;
 }
 function totalCutCount() {
-  return (story.draftItems || []).filter(it => it.cut).length;
+  return getItems().filter(it => it.cut).length;
 }
 
 // 100% Skill-generic finished cover title splitter
@@ -419,18 +416,30 @@ function updateStepCta() {
 function renderCopy() {
   const n = story.stages.length;
   const isIntro = activeStage < 0;
-  const st = story.stages[isIntro ? 0 : activeStage];
-  const isFinal = !isIntro && activeStage >= n - 1;
-  titleEl.textContent = story.title;
+  const idx = isIntro ? 0 : max(0, min(n - 1, activeStage));
+  const st = story.stages[idx];
+  const isFinal = !isIntro && idx >= n - 1;
+  titleEl.textContent = story.title || '今年，最在意的项目';
   nameEl.textContent = story.project;
-  metaEl.innerHTML = '<span class="num">' + story.days + '</span>天 · <span class="num">' + story.spanLabel.replace(' 月', '') + '</span>月';
-  countDenomEl.textContent = '/' + pad(story.total);
-  countUnitEl.textContent = story.unit;
+  metaEl.textContent = projectSpan();
+  countNumEl.textContent = pad(idx + 1);
+  countDenomEl.textContent = '/' + pad(n);
+  countUnitEl.textContent = '步';
   countNumEl.classList.toggle('is-final', isFinal);
 
-  // Intro Gate copy
-  const intro = story.intro || { before: '点一下，陪它', em: '从草稿走到定稿', after: '。', cta: '开始重走一遍' };
-  introMetaEl.innerHTML = story.project + ' · <span class="num">' + story.days + '</span>天 · <span class="num">' + story.total + '</span>' + story.unit;
+  // Intro Gate copy (no fake days/session counts; auto-generated from project + span + stamp)
+  const stampWord = String(story.stamp || '成形');
+  const noun = (story.title || '').includes('作品') ? '作品' : '项目';
+  const defaultIntro = {
+    before: '这是今年你投入最深的' + noun + '。\n点一下，陪它',
+    em: hasCuts() ? '从草稿走到' + stampWord : '一步步走向' + stampWord,
+    after: '。',
+    cta: '开始重走一遍'
+  };
+  const intro = story.intro || defaultIntro;
+  introStageEl.hidden = false;
+  introStageEl.style.display = '';
+  introMetaEl.textContent = projectSpan() ? (story.project + ' · ' + projectSpan()) : story.project;
   introCopyEl.replaceChildren();
   appendCharSpans(introCopyEl, intro.before, false);
   if (intro.em) appendCharSpans(introCopyEl, intro.em, true);
@@ -452,7 +461,6 @@ function renderCopy() {
     summaryNoteEl.style.opacity = '0';
   }
 
-  // Accessibility & hit-target states
   introStageEl.setAttribute('aria-hidden', String(!isIntro));
   introStageEl.style.pointerEvents = isIntro ? 'auto' : 'none';
   introHitEl.style.pointerEvents = isIntro ? 'auto' : 'none';
@@ -469,10 +477,9 @@ function renderCopy() {
   }
 
   if (isIntro) {
-    $('#reading').textContent = story.title + '。' + story.project + '，' + story.days + ' 天，' + story.total + ' ' + story.unit + '。' + (intro.before + intro.em + intro.after).replace(/\n/g, '');
+    $('#reading').textContent = (story.title || '今年，最在意的项目') + '。' + story.project + (projectSpan() ? '，' + projectSpan() : '') + '。' + (intro.before + (intro.em || '') + (intro.after || '')).replace(/\n/g, '');
   } else {
-    const cum = cumCount(activeStage);
-    $('#reading').textContent = story.title + '。' + story.project + '，累计 ' + cum + '/' + story.total + ' 场对话。当前阶段：' + st.code + ' ' + st.label + '，' + st.months + '，' + st.count + ' 场。' + (st.before + (st.em || '') + (st.after || '')).replace(/\n/g, '') + (isFinal && st.summaryNote ? ' ' + st.summaryNote : '');
+    $('#reading').textContent = (story.title || '今年，最在意的项目') + '。' + story.project + '，' + projectSpan() + '。第 ' + (idx + 1) + '/' + n + ' 步：' + st.code + ' ' + st.label + '（' + stagePeriod(st) + '）。' + (st.before + (st.em || '') + (st.after || '')).replace(/\n/g, '') + (isFinal && st.summaryNote ? ' ' + st.summaryNote : '');
   }
   updateStepCta();
 }
@@ -571,7 +578,7 @@ function buildProgress() {
   story.stages.forEach((st, i) => {
     const seg = document.createElement('div');
     seg.className = 'seg';
-    seg.style.flex = String(st.count) + ' 1 0';
+    seg.style.flex = '1 1 0';
     const fill = document.createElement('div');
     fill.className = 'seg-fill';
     seg.append(fill);
@@ -582,8 +589,9 @@ function buildProgress() {
     b.type = 'button';
     b.className = 'step-btn';
     b.setAttribute('role', 'tab');
-    b.innerHTML = '<span class="step-top"><span class="step-code">' + st.code + '</span><span class="step-lbl">' + st.label + '</span></span><span class="step-cnt">+' + pad(st.count) + '</span>';
-    b.setAttribute('aria-label', st.code + ' ' + st.label + '，' + st.months + '，' + st.count + ' 场对话');
+    const periodTxt = stagePeriod(st);
+    b.innerHTML = '<span class="step-top"><span class="step-code">' + st.code + '</span><span class="step-lbl">' + st.label + '</span></span><span class="step-cnt">' + periodTxt + '</span>';
+    b.setAttribute('aria-label', st.code + ' ' + st.label + '，' + periodTxt);
     b.onclick = () => selectStage(i);
     progressStepsEl.append(b);
     stepBtns.push(b);
@@ -614,18 +622,18 @@ function syncProgress(seconds, isSettledNow, isSwitching) {
 }
 
 // =====================================================================
-// Pure 2D Physical Manuscript Page Renderer (真实草稿条目 -> 划改 -> 定稿盖章)
+// Pure 2D Physical Manuscript Page Renderer (稿纸演进 -> 删改/推进 -> 落印)
 // =====================================================================
 function itemRowGeom(x, y, w, h) {
   const topY = y + round(h * 0.34);
   const botY = y + round(h * 0.80);
-  const n = max(1, (story.draftItems || []).length);
+  const n = max(1, getItems().length);
   const gapY = n > 1 ? (botY - topY) / (n - 1) : 0;
   return { topY, gapY, alignX: x + 22 };
 }
 
 function computeItemFontSize(w) {
-  const items = story.draftItems || [];
+  const items = getItems();
   let sz = min(13.8, max(10.5, round(w * 0.056 * 10) / 10));
   const maxTW = w - 62;
   while (sz > 9.5) {
@@ -663,7 +671,7 @@ function buildIntroPeel() {
 
 function buildStrikeCrumbs(stageIdx) {
   strikeCrumbs = [];
-  const items = story.draftItems || [];
+  const items = getItems();
   const { x, y, w, h } = pageRect;
   const { topY, gapY, alignX } = itemRowGeom(x, y, w, h);
   const fsz = computeItemFontSize(w);
@@ -804,7 +812,8 @@ function drawUnderSheets(cx, cy, w, h, looseWeight, alphaMult) {
 // Draw the core manuscript interior based on archetype: draft | revise | final
 // Unified manuscript catalog interior: Draft -> Revise -> Converge to Final
 function drawCatalogInterior(x, y, w, h, clock, alphaMult, stageIdx, opts = {}) {
-  const items = story.draftItems || [];
+  const items = getItems();
+  const cutMode = hasCuts();
   const { topY, gapY, alignX } = itemRowGeom(x, y, w, h);
   const fsz = computeItemFontSize(w);
   const alignP = opts.alignProgress ?? (archetypeOf(stageIdx) === 'draft' ? 0 : 1);
@@ -844,7 +853,9 @@ function drawCatalogInterior(x, y, w, h, clock, alphaMult, stageIdx, opts = {}) 
     sky.textBaseline = 'middle';
     sky.fillStyle = 'rgba(36,79,255,' + (lerp(0.76, 0.92, alignP) * boxA).toFixed(4) + ')';
     sky.font = '400 10.5px "Glow Sans SC Extended", "PingFang SC", sans-serif';
-    sky.fillText(alignP < 0.5 ? '草稿目录' : '删改整理中', boxX + 8, boxY + boxH / 2);
+    const draftTitle = cutMode ? '草稿目录' : '起步清单';
+    const revTitle = cutMode ? '删改整理中' : '逐步推进中';
+    sky.fillText(alignP < 0.5 ? draftTitle : revTitle, boxX + 8, boxY + boxH / 2);
 
     // Subtle living ASCII shimmer on the right inside draft dashed box
     if (alignP < 0.65) {
@@ -1066,20 +1077,22 @@ function drawFinalInterior(x, y, w, h, clock, alphaMult, titleP, stampScale, sta
     sky.fillText(main, cx, cy - 10);
   }
 
-  // Summary meta + concise kept/cut outcome under finished title
+  // Summary meta + concise outcome under finished title
   sky.textAlign = 'center';
   sky.globalAlpha = 0.88 * alphaMult * ease(0.2, 0.75, titleP);
   sky.fillStyle = '#244fff';
   sky.font = '400 11.5px "Glow Sans SC Extended", "PingFang SC", sans-serif';
-  sky.fillText(story.days + ' 天 · ' + story.total + ' 场对话', cx, cy + 20);
+  sky.fillText(projectSpan(), cx, cy + 20);
 
-  const totalItems = (story.draftItems || []).length;
+  const totalItems = getItems().length;
   const cutCnt = totalCutCount();
   const keptCnt = max(0, totalItems - cutCnt);
   sky.globalAlpha = 0.58 * alphaMult * ease(0.3, 0.85, titleP);
   sky.fillStyle = '#181a20';
   let microSz = 10.5;
-  const microTxt = '保留 ' + keptCnt + ' 处核心 · 删去 ' + cutCnt + ' 处多余';
+  const microTxt = cutCnt > 0
+    ? '保留 ' + keptCnt + ' 处核心 · 删去 ' + cutCnt + ' 处多余'
+    : '沉淀 ' + totalItems + ' 处核心成果';
   sky.font = '400 ' + microSz + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif';
   while (microSz > 9 && sky.measureText(microTxt).width > w - 38) {
     microSz -= 0.5;
@@ -1093,6 +1106,8 @@ function drawFinalInterior(x, y, w, h, clock, alphaMult, titleP, stampScale, sta
     const scx = x + w - 46;
     const scy = y + h - 46;
     const sSize = 44;
+    const stampLabel = String(story.stamp || '成形').slice(0, 4);
+    const stampYear = String(story.year || '2026');
     sky.save();
     sky.translate(scx, scy);
     sky.rotate(-0.11);
@@ -1109,14 +1124,14 @@ function drawFinalInterior(x, y, w, h, clock, alphaMult, titleP, stampScale, sta
     sky.lineWidth = 0.8;
     sky.strokeRect(-sSize / 2 + 3.2, -sSize / 2 + 3.2, sSize - 6.4, sSize - 6.4);
 
-    // Stamp text: 定稿 / 2026
+    // Dynamic stamp text: <stamp> / <year>
     sky.textAlign = 'center';
     sky.textBaseline = 'middle';
     sky.fillStyle = '#244fff';
-    sky.font = '600 13.5px "Glow Sans SC Extended", "PingFang SC", sans-serif';
-    sky.fillText('定稿', 0, -6);
+    sky.font = '600 ' + (stampLabel.length > 2 ? '10.5px' : '13.5px') + ' "Glow Sans SC Extended", "PingFang SC", sans-serif';
+    sky.fillText(stampLabel, 0, -6);
     sky.font = '400 8.5px "Archivo Expanded", monospace';
-    sky.fillText('2026', 0, 10.5);
+    sky.fillText(stampYear, 0, 10.5);
     sky.restore();
 
     // Subtle living ASCII corner glints around finished stamp
@@ -1186,15 +1201,16 @@ function drawManuscriptPage(stageIdx, clock, alphaMult, isHovered, opts = {}) {
   sky.textAlign = 'left';
   sky.fillText(tagPrefix + ' ' + st.code, px + 14, py + 15);
   sky.textAlign = 'right';
-  sky.fillText(st.months.replace(/\s*月/g, ''), px + pw - 14 - fold * 0.72, py + 15);
+  sky.fillText(stagePeriod(st).replace(/\s*月/g, ''), px + pw - 14 - fold * 0.72, py + 15);
 
-  // Quiet bottom-left status (never duplicating stage tab label)
-  const totalItems = (story.draftItems || []).length;
+  // Quiet bottom-left status (adapts cleanly to both cut-type and additive projects)
+  const totalItems = getItems().length;
+  const stampWord = String(story.stamp || '成形');
   const footerTxt = arch === 'draft'
-    ? '待整理 ' + totalItems + ' 项'
+    ? (hasCuts() ? '待整理 ' : '已立项 ') + totalItems + ' 项'
     : arch === 'revise'
-      ? '保留 ' + keptCountAt(stageIdx) + ' / ' + totalItems + ' 项'
-      : '已定稿';
+      ? (hasCuts() ? '保留 ' + keptCountAt(stageIdx) + ' / ' + totalItems + ' 项' : '推进中 ' + totalItems + ' / ' + totalItems + ' 项')
+      : '已' + stampWord;
   sky.textBaseline = 'middle';
   sky.textAlign = 'left';
   sky.fillStyle = arch === 'revise'
@@ -1447,7 +1463,6 @@ function compose(seconds) {
       sky.globalAlpha = 1;
     }
 
-    // Wing ASCII peel particles settling into intro area
     if (!isSettledNow && !motion.matches) {
       for (const sp of introPeel) {
         if (seconds < sp.t0 || seconds >= sp.t1) continue;
@@ -1459,15 +1474,12 @@ function compose(seconds) {
       sky.globalAlpha = 1;
     }
 
-    // Keep progress track empty in intro state
     syncProgress(seconds, isSettledNow, false);
 
-    // Bottom-left CTA fades in calmly after prompt locks
     const ctaA = (isSettledNow || motion.matches) ? 1 : ease(INTRO_END - 0.55, INTRO_END, seconds);
     stepCtaEl.style.opacity = String(ctaA);
     stepCtaEl.style.pointerEvents = ctaA > 0.2 ? 'auto' : 'none';
 
-    // Swallow flies gracefully across upper sky corridor
     if (!motion.matches && seconds < BIRD_END) {
       const p = birdPose(seconds);
       const fadeIn = ease(0.0, 0.16, seconds);
@@ -1559,27 +1571,21 @@ function compose(seconds) {
     }
   }
 
-  // 3) 07-style electric-blue ASCII scramble reveal for #stage-body
+  // 3) Electric-blue ASCII scramble reveal for #stage-body
   if (charMetrics.length) {
     const tickBase = floor(clock * 11.5);
     for (let i = 0; i < charMetrics.length; i++) {
       const cm = charMetrics[i];
-      if (motion.matches) {
+      if (motion.matches || !isSwitching || switchProg >= cm.swLock) {
         if (cm.vis !== 1) { cm.el.style.opacity = '1'; cm.vis = 1; }
-      } else if (isSwitching) {
-        if (switchProg < cm.swStart) {
-          if (cm.vis !== 0) { cm.el.style.opacity = '0'; cm.vis = 0; }
-        } else if (switchProg < cm.swLock) {
-          if (cm.vis !== 0) { cm.el.style.opacity = '0'; cm.vis = 0; }
-          const gIdx = scrambleGlyphs[floor(hash(i * 89 + tickBase * 31) * scrambleGlyphs.length)] || 0;
-          const jx = (hash(i * 43 + tickBase * 17) - 0.5) * (cm.isPunct ? 1.4 : 2.8);
-          const jy = (hash(i * 71 + tickBase * 23) - 0.5) * (cm.isPunct ? 1.2 : 2.4);
-          mark(gIdx, cm.isEm ? 2 : 1, cm.cx + jx, cm.cy + jy, 11.2, 14.2, cm.isPunct ? 0.45 : 0.92);
-        } else {
-          if (cm.vis !== 1) { cm.el.style.opacity = '1'; cm.vis = 1; }
-        }
+      } else if (switchProg < cm.swStart) {
+        if (cm.vis !== 0) { cm.el.style.opacity = '0'; cm.vis = 0; }
       } else {
-        if (cm.vis !== 1) { cm.el.style.opacity = '1'; cm.vis = 1; }
+        if (cm.vis !== 0) { cm.el.style.opacity = '0'; cm.vis = 0; }
+        const gIdx = scrambleGlyphs[floor(hash(i * 89 + tickBase * 31) * scrambleGlyphs.length)] || 0;
+        const jx = (hash(i * 43 + tickBase * 17) - 0.5) * (cm.isPunct ? 1.4 : 2.8);
+        const jy = (hash(i * 71 + tickBase * 23) - 0.5) * (cm.isPunct ? 1.2 : 2.4);
+        mark(gIdx, cm.isEm ? 2 : 1, cm.cx + jx, cm.cy + jy, 11.2, 14.2, cm.isPunct ? 0.45 : 0.92);
       }
     }
   }
@@ -1608,23 +1614,13 @@ function compose(seconds) {
     }
   }
 
-  // 5) Weighted progress track & CTA stay ready inside journey
+  // 5) Equal-step progress track & CTA stay ready inside journey
   syncProgress(seconds, isSettledNow, isSwitching);
   stepCtaEl.style.opacity = '1';
   stepCtaEl.style.pointerEvents = 'auto';
 
-  // 6) Cumulative counter roll-up (never spoils total at t=0!)
-  let countVal;
-  if (motion.matches) {
-    countVal = cumCount(activeStage);
-  } else if (isFromIntro) {
-    countVal = round(lerp(0, cumCount(0), easeOut(clamp((switchProg - 0.15) / 0.75))));
-  } else if (isSwitching) {
-    countVal = round(lerp(cumCount(prevStage), cumCount(activeStage), easeOut(switchProg)));
-  } else {
-    countVal = cumCount(activeStage);
-  }
-  countNumEl.textContent = pad(countVal);
+  // 6) Step counter (01 / 03 步)
+  countNumEl.textContent = pad(activeStage + 1);
 }
 
 function tick() {
@@ -1673,13 +1669,8 @@ function selectStage(idx) {
     switchDurMs = SWITCH_MS_BASE;
     renderCopy();
     measureIntroChars();
-    if (motion.matches) {
-      switchProg = 1; switchT0 = -1;
-      compose(INTRO_END);
-    } else {
-      switchProg = 1; switchT0 = -1;
-      compose(INTRO_END);
-    }
+    switchProg = 1; switchT0 = -1;
+    compose(INTRO_END);
     return;
   }
   switchDurMs = prevStage < 0
@@ -1742,7 +1733,7 @@ __win._setSwitchProg = p => {
   compose(max(time, INTRO_END));
 };
 Object.defineProperty(__win, '__state', {
-  get: () => ({ activeStage, prevStage, total: story.total, cumCount: activeStage < 0 ? 0 : cumCount(activeStage), switchProg, settled })
+  get: () => ({ activeStage, prevStage, stageCount: story.stages.length, hasCuts: hasCuts(), switchProg, settled })
 });
 Object.defineProperty(__win, 'raf', { get: () => raf, set: v => { raf = v } });
 Object.defineProperty(__win, 'ready', { get: () => ready });
