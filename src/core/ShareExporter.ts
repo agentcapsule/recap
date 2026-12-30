@@ -53,7 +53,7 @@ export async function exportPngDataUrl(
     document.body.appendChild(a);
     a.click();
     a.remove();
-    ui.showToast('已开始保存图片');
+    ui.showToast('已保存图片');
   } catch {
     ui.openModal(dataUrl, filename, title || '保存纪念图片');
   }

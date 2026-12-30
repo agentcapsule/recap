@@ -660,7 +660,7 @@ export const letterScene: SceneDefinition<'09'> = {
     function exportLetterPng() {
       const c = buildExportCanvas()
       scene.savePng(c.toDataURL('image/png'), `agent-capsule-${COPY.year}-letter.png`)
-      $('#live').textContent = `已保存 ${c.width}×${c.height} 信件长图`
+      $('#live').textContent = '已保存信件长图'
     }
 
     scene.on(

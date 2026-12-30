@@ -284,23 +284,30 @@ body {
   color: var(--muted);
 }
 
-#toast {
+#stage > #toast {
   position: absolute;
   left: 50%;
-  bottom: calc(48px + env(safe-area-inset-bottom, 0px));
-  transform: translate(-50%, 10px);
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  transform: translate(-50%, -8px);
   z-index: 95;
   padding: 8px 14px;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 13px;
+  background: var(--paper);
+  color: var(--accent);
+  border: 1px solid rgba(36, 79, 255, 0.45);
+  box-shadow: 3px 3px 0 rgba(36, 79, 255, 0.14);
+  font: 400 12.5px/1 "Glow Sans SC Extended", sans-serif;
+  letter-spacing: 0.02em;
   opacity: 0;
   pointer-events: none;
   transition: opacity 180ms ease, transform 180ms ease;
   white-space: nowrap;
 }
 
-#toast.is-show {
+#stage.is-desktop > #toast {
+  top: 16px;
+}
+
+#stage > #toast.is-show {
   opacity: 1;
   transform: translate(-50%, 0);
 }

@@ -286,11 +286,12 @@ try {
   assert.ok(await page.locator('#swipe-cue').isHidden(), 'swipe cue hidden on last scene')
   assert.ok(await page.locator('.scene-host[data-sid="10"] #unseal-btn').isVisible())
   assert.ok(await page.locator('.scene-host[data-sid="10"] #export-btn').isVisible())
-  await page.screenshot({ path: 'test-results/scene10-sealed.png' })
   const [dl10] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('.scene-host[data-sid="10"] #export-btn').click(),
   ])
+  await page.waitForTimeout(100)
+  await page.screenshot({ path: 'test-results/scene10-sealed.png' })
   const png10 = await readDownloadedPngDimensions(dl10)
   assert.equal(png10.width, 1080)
   assert.equal(png10.height, 1440)

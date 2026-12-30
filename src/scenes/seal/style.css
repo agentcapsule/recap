@@ -402,7 +402,7 @@
 .scene-host[data-sid='10'] #unseal-btn:active {
   color: var(--blue);
 }
-.scene-host[data-sid='10'] #toast {
+.scene-host[data-sid='10'] #seal-toast {
   position: absolute;
   left: 28px;
   right: 28px;
@@ -413,14 +413,12 @@
     sans-serif;
   letter-spacing: 0.02em;
   color: var(--blue);
+  background: transparent;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease;
 }
-.scene-host[data-sid='10'][data-phase='sealed'] #toast {
-  color: var(--blue);
-}
-.scene-host[data-sid='10'] #toast.is-show {
+.scene-host[data-sid='10'] #seal-toast.is-show {
   opacity: 1;
 }
 .scene-host[data-sid='10'] #sheet.is-compact .prompt-label {

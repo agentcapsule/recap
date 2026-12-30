@@ -55,7 +55,7 @@ export const sealScene: SceneDefinition<'10'> = {
     const notePeek = $('#note-peek')
     const peekQuote = $('#peek-quote')
     const includeNoteCb = $<HTMLInputElement>('#include-note-cb')
-    const toastEl = $('#toast')
+    const toastEl = $('#seal-toast')
     const sealedActions = $('#sealed-actions')
     const exportBtn = $('#export-btn')
     const unsealBtn = $('#unseal-btn')
@@ -1107,7 +1107,7 @@ export const sealScene: SceneDefinition<'10'> = {
     function exportSealPng() {
       const c = buildExportCanvas()
       scene.savePng(c.toDataURL('image/png'), `agent-capsule-${yr}-sealed-${story.id}.png`)
-      showToast('已保存 1080×1440 封存卡')
+      $('#live').textContent = '已保存封存卡'
     }
 
     scene.on(noteInput, 'compositionstart', () => {
