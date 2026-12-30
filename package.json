@@ -11,7 +11,8 @@
     "demo": "node --import tsx tools/cli.ts demo",
     "encode": "node --import tsx tools/cli.ts encode",
     "test": "node --import tsx --test tests/unit.ts tests/recap.mjs",
-    "test:browser": "node --import tsx tests/browser.ts"
+    "test:browser": "node --import tsx tests/browser.ts",
+    "test:visual": "node --import tsx tests/visual.ts"
   },
   "dependencies": {
     "fflate": "^0.8.2",

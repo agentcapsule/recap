@@ -324,9 +324,36 @@ try {
     assert.equal(overflow, false, `horizontal overflow at ${width}×${height}`)
   }
 
+  // 4. Exercise real cross-dissolves and remount the letter after leaving it.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(base + '?persona=xiaoman#08')
+  await page.locator('.scene-host[data-sid="08"]').waitFor()
+  const transitionTo = async (id: string) => {
+    const started = await page.evaluate((target) => {
+      const qa = (window as any).__recapQA
+      qa.goTo(target)
+      return qa.getState().isTransitioning
+    }, id)
+    assert.ok(started, `expected animated transition to ${id}`)
+    await page.waitForFunction(() => !(window as any).__recapQA.getState().isTransitioning)
+    assert.equal(await page.locator('.scene-host').count(), 1)
+    assert.equal(await page.locator('.scene-host').getAttribute('data-sid'), id)
+  }
+  await transitionTo('09')
+  await transitionTo('10')
+  const styleCount = await page.locator('head style').count()
+  await transitionTo('09')
+  assert.equal(await page.locator('head style').count(), styleCount, 'no duplicate styles on remount')
+  const [revisitedLetter] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.scene-host[data-sid="09"] #export-btn').click(),
+  ])
+  assert.equal((await readDownloadedPngDimensions(revisitedLetter)).width, 1080)
+
   assert.deepEqual(errors, [])
   console.log(
-    `Browser OK · Capsule v3 H5 (merged origin/main) · 10-screen full + 5-screen additive/long-letter (${pngLong.width}×${pngLong.height} PNG) · zero errors`,
+    `Browser OK · Capsule v3 H5 · 10-screen full + 5-screen additive/long-letter (${pngLong.width}×${pngLong.height} PNG) · animated remount · zero errors`,
   )
 } finally {
   await browser.close()
