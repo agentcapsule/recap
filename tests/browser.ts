@@ -47,16 +47,30 @@ try {
   await page.locator('#home-guide').waitFor()
   assert.equal(page.url(), base)
   assert.ok(await page.locator('#swipe-cue').isHidden())
+  const logoFill = await page.locator('.report-brand svg').evaluate(el => getComputedStyle(el).fill)
+  assert.equal(logoFill, 'rgb(24, 26, 32)')
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('.scene-host #sky')
+    if (!canvas) return false
+    const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    let blue = 0
+    for (let i = 0; i < pixels.length; i += 32) {
+      if (pixels[i + 3] > 200 && pixels[i + 2] - pixels[i] > 80) blue++
+    }
+    return blue > 500
+  })
+  await page.screenshot({ path: 'test-results/home.png' })
   await page.keyboard.press('PageDown')
   await page.keyboard.press('Enter')
   assert.ok(await page.locator('#home-guide').isVisible())
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: async (value: string) => { (window as any).copiedCommand = value } },
+      value: { async writeText(value: string) { (window as any).copiedCommand = value } },
     })
   })
   await page.locator('#home-guide').click()
+  await page.locator('#guide[open]').waitFor()
   await page.locator('#copy-command').click()
   const command = await page.locator('#agent-command').innerText()
   assert.match(command, /npx skills add agentcapsule\/recap --skill capsule-recap -g/)
@@ -67,6 +81,7 @@ try {
   await page.locator('#guide').waitFor({ state: 'hidden' })
   await page.getByText('查看示例', { exact: true }).click()
   await page.locator('#stage[data-scene="01"] #capsule-hit').waitFor()
+  await page.locator('#stage[data-scene="01"] #open-btn').waitFor()
   assert.ok(await page.locator('#home-actions').isHidden())
   assert.ok(await page.locator('#report-header').isHidden())
   await page.evaluate(() => (window as any).__recapQA.goTo('10', { instant: true }))

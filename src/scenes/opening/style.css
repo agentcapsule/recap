@@ -265,9 +265,6 @@
   }
 }
 
-#stage[data-scene='home'] .report-brand svg {
-  color: var(--accent);
-}
 #stage[data-scene='home'] #replay {
   top: 46px;
   color: var(--muted);
