@@ -52,6 +52,8 @@ try {
   assert.equal(initState.sceneIds.length, 10)
   assert.equal(initState.surface, 'paper')
   assert.equal(await page.title(), `${capsule.year} 年度胶囊`)
+  assert.equal((await page.locator('.report-brand').textContent())?.trim(), '年度胶囊')
+  assert.equal(await page.locator('#report-edition').textContent(), `${capsule.year} CAPSULE`)
   // 1-3, 6: Swipe cue visible right on Page 01; #open-btn and #skip-btn removed; #open-hint sits below capsule
   assert.ok(await page.locator('#swipe-cue').isVisible(), 'swipe cue visible right on Scene 01 sealed')
   assert.equal(await page.locator('.scene-host[data-sid="01"] #open-btn').count(), 0)
@@ -365,6 +367,7 @@ try {
   const addState = await page.evaluate(() => (window as any).__recapQA.getState())
   assert.deepEqual(addState.sceneIds, ['01', '04', '06', '09', '10'])
   assert.equal(await page.title(), '2027 年度胶囊')
+  assert.equal(await page.locator('#report-edition').textContent(), '2027 CAPSULE')
   assert.match(await page.locator('.scene-host[data-sid="01"] main').getAttribute('aria-label') ?? '', /2027/)
 
   // Scene 04 steps straight to Scene 06 on step(+1)
@@ -408,14 +411,20 @@ try {
   await page.waitForTimeout(140)
   assert.equal(await page.locator('#count-denom').textContent(), '/04')
 
-  // 3. Responsive check across compact phone (320×568) & desktop (1320×900) on ?persona=azhou
-  for (const [width, height] of [[320, 568], [1320, 900]]) {
+  // 3. Responsive check across portrait, landscape and desktop on ?persona=azhou
+  for (const [width, height] of [[320, 568], [568, 320], [1320, 900]]) {
     await page.setViewportSize({ width, height })
     await page.goto(base + '?persona=azhou#06')
     await page.locator('.scene-host[data-sid="06"]').waitFor()
     await page.waitForTimeout(240)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
     assert.equal(overflow, false, `horizontal overflow at ${width}×${height}`)
+    const header = await page.locator('#report-header').boundingBox()
+    const brand = await page.locator('.report-brand').boundingBox()
+    const edition = await page.locator('#report-edition').boundingBox()
+    const scene = await page.locator('.scene-host[data-sid="06"]').boundingBox()
+    assert.ok(header && scene && header.y + header.height <= scene.y, `header clears scene at ${width}×${height}`)
+    assert.ok(brand && edition && brand.x + brand.width < edition.x, `header text fits at ${width}×${height}`)
   }
 
   // 4. Exercise real cross-dissolves and remount the letter after leaving it.

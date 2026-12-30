@@ -100,6 +100,7 @@ export class Director {
     };
 
     this.stageEl = get('#stage');
+    get('#report-edition').textContent = `${this.report.year} CAPSULE`;
     this.stackEl = get('#viewport-stack');
     this.sceneLayer = get('#scene-layer');
     this.fxCanvas = get('#transition-fx-layer');
@@ -372,10 +373,10 @@ export class Director {
     if (!m) return;
     this.metrics = m;
     this.bird.setLogicalH(m.logicalH);
-    // Balanced top/bottom buffers (especially bottom space for the floating swipe-up cue)
-    const topBuf = m.isPortrait ? Math.max(m.safeTopPx, 10) : 6;
+    // Reserve the upper edge for the shared header and the lower edge for the swipe cue.
+    const topBuf = m.stackH < 680 ? 10 : 18;
     const bottomBuf = m.isPortrait ? Math.max(m.safeBottomPx, 8) + 34 : 32;
-    this.sceneLayer.style.setProperty('--safe-top-pad', `${topBuf}px`);
+    this.stackEl.style.setProperty('--header-top', `${m.isPortrait ? Math.max(m.safeTopPx + 6, topBuf) : topBuf}px`);
     this.sceneLayer.style.setProperty('--safe-bottom-pad', `${bottomBuf}px`);
   }
 
