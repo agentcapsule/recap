@@ -1,102 +1,80 @@
-// @ts-nocheck
-import type { CompiledSceneDef } from '../../core/SceneRunner'
+import type { SceneDefinition } from '../../core/SceneTypes'
 import html from './template.html?raw'
 import css from './style.css?raw'
 
-export const tracksScene: CompiledSceneDef = {
+interface RevealConfig {
+  bedStart: number
+  bedEnd: number
+  start: number
+  span: number
+  charDur: number
+  baseColor?: string
+  litColor?: string
+}
+
+export const tracksScene: SceneDefinition<'04'> = {
   id: '04',
   initialPhase: '',
   css,
   html,
-  run(
-    __win: any,
-    document: any,
-    __ctrl: any,
-    requestAnimationFrame: any,
-    cancelAnimationFrame: any,
-    setTimeout: any,
-    clearTimeout: any,
-    setInterval: any,
-    clearInterval: any,
-  ) {
-    // Each sample is an independent recap. Open #azhou for the second example.
-    const stories = {
-      xiaoman: {
-        early: ['起初，你问我', '窗外叫的是什么鸟。'],
-        middle: ['到十月，你攒下了', '二十几段录音。'],
-        later: ['后来，你想把这些声音', '印成一本小书。'],
-        accent: '一本小书',
-        note: ['挑纸的时候，你还特意', '听了听翻书的声音。'],
-        revisit: '回到十月',
-        date: '10 月 18 日',
-        detail: ['凌晨两点十四分，你还在给', '渡口那场雨取名字。'],
-      },
-      azhou: {
-        early: ['起初，你只想', '少做几次重复操作。'],
-        middle: ['春天写的工具，', '搁了两个月。'],
-        later: ['到了秋天，你把', '这个小工具开源了。'],
-        accent: '开源',
-        note: ['你写给自己用的几行代码，', '如今，别人也能用上了。'],
-        revisit: '回到九月',
-        date: '9 月',
-        detail: ['上次聊它还是六月。到了九月，', '你又把它捡了起来。'],
-      },
-    }
+  mount(scene) {
+    const { story, requestAnimationFrame, cancelAnimationFrame } = scene
     const tau = Math.PI * 2,
       { sin, cos, abs, floor, round, min, max, sqrt, pow, PI } = Math
-    const clamp = (x) => max(0, min(1, x)),
-      lerp = (a, b, t) => a + (b - a) * t
-    function ease(a, b, t) {
+    const clamp = (x: number) => max(0, min(1, x)),
+      lerp = (a: number, b: number, t: number) => a + (b - a) * t
+    function ease(a: number, b: number, t: number) {
       let f = clamp((t - a) / (b - a))
       return f * f * (3 - 2 * f)
     }
-    function hash(i) {
+    function hash(i: number) {
       i = Math.imul(i ^ (i >>> 16), 0x7feb352d)
       i = Math.imul(i ^ (i >>> 15), 0x846ca68b)
       return ((i ^ (i >>> 16)) >>> 0) / 4294967296
     }
     const period = 16,
       beats = 11
-    function stroke(t) {
+    function stroke(t: number) {
       const q = (t * tau) / period
       return beats * q + 0.72 * sin(q * 3) + 0.35 * sin(5 * q)
     }
-    const $ = (s) => document.querySelector(s),
-      sky = $('#sky').getContext('2d')
+    const $ = scene.query,
+      sky = $<HTMLCanvasElement>('#sky').getContext('2d')!
     let height = 844
     // Rasterise an articulated bird at a character cell per sample, then print the
     // actual ASCII marks. The near and far wings project at different angles.
     const masks = Array.from({ length: 1 }, () =>
-      document.createElement('canvas').getContext('2d', { willReadFrequently: true }),
+      document.createElement('canvas').getContext('2d', { willReadFrequently: true })!,
     )
-    let pen
+    let pen: CanvasRenderingContext2D
     const letters = ".'`:~-_^!i/|=+?sxokfHLX0125689@&#%"
-    const atlas = __win.__SHARED_BIRD_ATLAS__,
+    const atlas = scene.atlas,
       AW = 22,
       AH = 30
-    function mark(index, band, x, y, w, h, a) {
+    function mark(index: number, band: number, x: number, y: number, w: number, h: number, a: number) {
       sky.globalAlpha = min(1, a)
       sky.drawImage(atlas, index * AW, band * AH, AW, AH, x - w * 0.5, y - h * 0.5, w, h)
     }
-    function silhouette(d, k) {
+    function silhouette(d: string, k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.fill(new Path2D(d))
     }
-    function curve(p, k) {
+    function curve(p: number[][], k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.beginPath()
-      pen.moveTo(...p[0])
+      pen.moveTo(p[0][0], p[0][1])
       for (let j = 1; j < p.length; j++) {
-        if (p[j].length === 6) pen.bezierCurveTo(...p[j])
-        else if (p[j].length === 4) pen.quadraticCurveTo(...p[j])
-        else pen.lineTo(...p[j])
+        const [x, y, a, b, c, d] = p[j]
+        if (p[j].length === 6) pen.bezierCurveTo(x, y, a, b, c, d)
+        else if (p[j].length === 4) pen.quadraticCurveTo(x, y, a, b)
+        else pen.lineTo(x, y)
       }
       pen.closePath()
       pen.fill()
     }
-    function wing(sign, flex, tipFlex, bank) {
+    function wing(sign: number, flex: number, tipFlex: number, bank: number) {
       // Project shoulder, elbow and wrist separately so the primaries trail a beat.
       const side = sign === 1 ? 1 : 0
       const z = bank + sign * flex,
@@ -106,7 +84,7 @@ export const tracksScene: CompiledSceneDef = {
       const elbow = span * cos(z),
         tip = span * cos(zz)
       const bend = sin(z) * 11
-      const m = (x, u) => {
+      const m = (x: number, u: number) => {
         let v = clamp((u - 30) / 75),
           g = clamp((u - 40) / 88)
         return [
@@ -114,7 +92,7 @@ export const tracksScene: CompiledSceneDef = {
           y + sign * (elbow * u + (tip - elbow) * v * v * (u - 26)) - 0.065 * x * v + sin(z * 2) * 5 * g,
         ]
       }
-      const path = (arr, k) =>
+      const path = (arr: number[][], k: number) =>
         curve(
           arr.map((row) => {
             let pts = []
@@ -252,7 +230,7 @@ export const tracksScene: CompiledSceneDef = {
         0.18,
       )
     }
-    function body(twirl, tail) {
+    function body(twirl: number, tail: number) {
       // forked streamers
       curve(
         [
@@ -295,13 +273,13 @@ export const tracksScene: CompiledSceneDef = {
     }
     // The print grid follows the torso, so the same character stays on each feather.
     // Bank flattens at the two head-on views, with the nearer wing drawn last.
-    function bird(cx, cy, scale, angle, t) {
-      const adjT = t + __ctrl.wingOffset
-      __ctrl.reportBird(cx, cy, scale, angle, adjT, 1, false)
-      if (__ctrl.suppressBird) return
+    function bird(cx: number, cy: number, scale: number, angle: number, t: number) {
+      const adjT = t + scene.wingOffset
+      scene.reportBird(cx, cy, scale, angle, adjT, 1, false)
+      if (scene.suppressBird) return
       return __rawBird(cx, cy, scale, angle, adjT)
     }
-    function __rawBird(cx, cy, scale, angle, t) {
+    function __rawBird(cx: number, cy: number, scale: number, angle: number, t: number) {
       pen = masks[0]
       const sample = pen.canvas
       const side = cos(angle),
@@ -349,16 +327,13 @@ export const tracksScene: CompiledSceneDef = {
     }
 
     const ink = '#181a20',
-      blue = '#244fff',
-      motion = matchMedia('(prefers-reduced-motion: reduce)')
-    const idxOf = (ch) => letters.indexOf(ch)
+      blue = '#244fff'
+    const idxOf = (ch: string) => letters.indexOf(ch)
     const scrambleGlyphs = ['~', ':', '/', '+', '=', 'x', 'o', '0', 'f', 'H', 'L', 'X', '#', '?', 's', 'k']
       .map(idxOf)
       .filter((i) => i >= 0)
     const softGlyphs = ['.', ':', '~', '-', "'", '`', '^', '/'].map(idxOf).filter((i) => i >= 0)
-    const selectedStory = () => (__win.location.hash === '#azhou' ? stories.azhou : stories.xiaoman)
-    let story = __ctrl.getStory('04') || selectedStory()
-    const paper = $('#paper').getContext('2d'),
+    const paper = $<HTMLCanvasElement>('#paper').getContext('2d')!,
       skip = $('#skip'),
       memory = $('#memory'),
       replay = $('#replay')
@@ -369,17 +344,26 @@ export const tracksScene: CompiledSceneDef = {
       base,
       mid,
       foot,
-      start,
+      start: number,
       time = 0,
       raf = 0,
       opened = false,
       ready = false,
       memSwapAt = -1
-    const textFont = (size, bold) =>
+    const textFont = (size: number, bold: boolean) =>
       (bold ? '600 ' : '400 ') +
       (size * 0.91).toFixed(1) +
       'px "Glow Sans SC Extended","PingFang SC",sans-serif'
-    function label(lines, y, size = 28, step = size * 1.24, bold = true, highlight = '', x = bold ? 28 : 29) {
+    type Label = ReturnType<typeof label>
+    function label(
+      lines: string[],
+      y: number,
+      size = 28,
+      step = size * 1.24,
+      bold = true,
+      highlight = '',
+      x = bold ? 28 : 29,
+    ) {
       const glyphs = []
       let width = 0
       for (const [row, line] of lines.entries()) {
@@ -401,7 +385,7 @@ export const tracksScene: CompiledSceneDef = {
       }
       return { glyphs, size, bold, x, y, width, step }
     }
-    function print(ctx, obj, opacity = 1, color = ink, offset = 0) {
+    function print(ctx: CanvasRenderingContext2D, obj: Label, opacity = 1, color = ink, offset = 0) {
       if (opacity <= 0.001) return
       ctx.globalAlpha = min(1, opacity)
       ctx.font = textFont(obj.size, obj.bold)
@@ -413,10 +397,16 @@ export const tracksScene: CompiledSceneDef = {
       }
       ctx.globalAlpha = 1
     }
-    function printScrambleReveal(ctx, obj, tEff, live, cfg) {
+    function printScrambleReveal(
+      ctx: CanvasRenderingContext2D,
+      obj: Label,
+      tEff: number,
+      live: number,
+      cfg: RevealConfig,
+    ) {
       const baseColor = cfg.baseColor || ink
       const litColor = cfg.litColor || blue
-      if (motion.matches || tEff >= cfg.start + cfg.span + cfg.charDur + 0.12) {
+      if (scene.reducedMotion || tEff >= cfg.start + cfg.span + cfg.charDur + 0.12) {
         print(ctx, obj, 1, baseColor)
         return
       }
@@ -456,10 +446,19 @@ export const tracksScene: CompiledSceneDef = {
       ctx.globalAlpha = 1
     }
     const headingLines = ['这一年，念头的变化']
-    let heading, early, bridge, last, note, detail, date, routeTop, routeScale, zoom
+    let heading: Label,
+      early: Label,
+      bridge: Label,
+      last: Label,
+      note: Label,
+      detail: Label,
+      date: Label,
+      routeTop: number,
+      routeScale: number,
+      zoom: number
     function layout() {
-      const w = __win.innerWidth,
-        h = __win.innerHeight
+      const w = scene.width,
+        h = scene.height
       ratio = min(w / 390, h / (w / h > 2 / 3 ? 844 : 670))
       height = min(925, h / ratio)
       c = clamp((844 - height) / 174)
@@ -479,7 +478,7 @@ export const tracksScene: CompiledSceneDef = {
         ctx.canvas.style.height = height + 'px'
         ctx.setTransform(ctx.canvas.width / 390, 0, 0, ctx.canvas.height / height, 0, 0)
       }
-      const fitSize = (lines, baseSize, bold, maxW) => {
+      const fitSize = (lines: string[], baseSize: number, bold: boolean, maxW: number) => {
         let sz = baseSize
         const track = bold ? 0.025 : 0.045
         while (sz > 13) {
@@ -540,10 +539,10 @@ export const tracksScene: CompiledSceneDef = {
       [5.4, 760, 362, 340, -50, 745, 524, 350, 6],
     ]
     const maxU = gates[gates.length - 1][0]
-    function mapY(y) {
+    function mapY(y: number) {
       return routeTop + (y - 140) * routeScale
     }
-    function path(u, lane = 0.5) {
+    function path(u: number, lane = 0.5) {
       let i = 1
       while (i < gates.length - 1 && u > gates[i][0]) i++
       const a = gates[i - 1],
@@ -551,16 +550,16 @@ export const tracksScene: CompiledSceneDef = {
         h = b[0] - a[0],
         t = clamp((u - a[0]) / h),
         v = 1 - t
-      const axis = (k) => {
-        const e = (j) => lerp(a[j], a[j + 4], lane),
-          f = (j) => lerp(b[j], b[j + 4], lane)
+      const axis = (k: number) => {
+        const e = (j: number) => lerp(a[j], a[j + 4], lane),
+          f = (j: number) => lerp(b[j], b[j + 4], lane)
         return (
           v * v * ((1 + 2 * t) * e(k) + h * t * e(k + 2)) + t * t * ((1 + 2 * v) * f(k) - h * v * f(k + 2))
         )
       }
       return [axis(1), mapY(axis(2))]
     }
-    function pose(u, live) {
+    function pose(u: number, live: number): [number, number, number, number, number] {
       const [x, y] = path(u)
       const a = path(u - 0.22),
         b = path(u + 0.2)
@@ -569,7 +568,18 @@ export const tracksScene: CompiledSceneDef = {
       const scale = (0.24 + 0.035 * u + 0.018 * u * u + 0.72 * ease(3.75, 4.7, u)) * zoom
       return [x, y + 2.7 * scale * sin(u * 3.2), scale, theta, live]
     }
-    let lettersOnRoad
+    let lettersOnRoad: Array<{
+      t: number
+      x: number
+      y: number
+      lane: number
+      edgeDist: number
+      size: number
+      alpha: number
+      id: number
+      rate: number
+      phase: number
+    }>
     function buildRoad() {
       lettersOnRoad = []
       const lanes = 11
@@ -615,7 +625,7 @@ export const tracksScene: CompiledSceneDef = {
         }
       }
     }
-    function road(birdU, live) {
+    function road(birdU: number, live: number) {
       const maxIdx = letters.length - 1
       for (const p of lettersOnRoad) {
         if (p.t > birdU) continue
@@ -645,14 +655,14 @@ export const tracksScene: CompiledSceneDef = {
       sky.globalAlpha = 1
     }
     // Start right as the bird enters the left edge, slowing slightly for the close pass.
-    function travel(s) {
+    function travel(s: number) {
       const q = clamp(s / 4.65)
       return lerp(0.22, maxU, q + 0.035 * sin(q * tau))
     }
-    function compose(seconds) {
+    function compose(seconds: number) {
       time = seconds
       const intro = min(seconds, duration)
-      const live = motion.matches ? duration : seconds
+      const live = scene.reducedMotion ? duration : seconds
       sky.globalAlpha = 1
       sky.clearRect(0, 0, 390, height)
       const u = travel(intro)
@@ -681,7 +691,7 @@ export const tracksScene: CompiledSceneDef = {
         charDur: 0.36,
       })
       if (opened) {
-        if (memSwapAt >= 0 && !motion.matches) {
+        if (memSwapAt >= 0 && !scene.reducedMotion) {
           printScrambleReveal(sky, date, live - memSwapAt, live, {
             bedStart: 0,
             bedEnd: 0.1,
@@ -702,7 +712,7 @@ export const tracksScene: CompiledSceneDef = {
           print(sky, detail)
         }
       } else {
-        if (memSwapAt >= 0 && !motion.matches) {
+        if (memSwapAt >= 0 && !scene.reducedMotion) {
           printScrambleReveal(sky, note, live - memSwapAt, live, {
             bedStart: 0,
             bedEnd: 0.14,
@@ -734,11 +744,11 @@ export const tracksScene: CompiledSceneDef = {
       ]
       $('#reading').textContent = lines.join('')
       $('#memory span').textContent = opened ? '返回' : story.revisit
-      $('#memory svg').style.transform = opened ? 'scaleX(-1)' : ''
+      $<SVGSVGElement>('#memory svg').style.transform = opened ? 'scaleX(-1)' : ''
     }
     function tickLoop() {
       cancelAnimationFrame(raf)
-      function frame(now) {
+      function frame(now: number) {
         const t = max(0, (now - start) / 1000)
         compose(t)
         raf = requestAnimationFrame(frame)
@@ -748,7 +758,7 @@ export const tracksScene: CompiledSceneDef = {
     function finish() {
       const focus = document.activeElement === skip
       memSwapAt = -1
-      if (motion.matches) {
+      if (scene.reducedMotion) {
         cancelAnimationFrame(raf)
         compose(duration)
       } else {
@@ -763,16 +773,16 @@ export const tracksScene: CompiledSceneDef = {
       opened = false
       memSwapAt = -1
       caption()
-      if (motion.matches) return finish()
+      if (scene.reducedMotion) return finish()
       start = performance.now()
       compose(0)
       tickLoop()
     }
-    function setOpened(next) {
+    function setOpened(next: boolean) {
       if (opened === next && time >= duration) return
       opened = next
       caption()
-      if (motion.matches) {
+      if (scene.reducedMotion) {
         memSwapAt = -1
         compose(duration)
       } else {
@@ -781,46 +791,47 @@ export const tracksScene: CompiledSceneDef = {
         compose(memSwapAt)
       }
     }
-    replay.onclick = play
-    skip.onclick = finish
-    __win.addEventListener('hashchange', () => {
-      if (!ready) return
-      story = selectedStory()
-      layout()
-      play()
-    })
-    memory.onclick = () => setOpened(!opened)
-    __win.addEventListener('keydown', (e) => {
+    scene.on(replay, 'click', play)
+    scene.on(skip, 'click', finish)
+    scene.on(memory, 'click', () => setOpened(!opened))
+    scene.on(window, 'keydown', (e) => {
       if (!ready) return
       if (e.key === 'Escape' || e.key === 'ArrowRight') setOpened(false)
       if (e.key === 'ArrowLeft') setOpened(true)
     })
-    __win.addEventListener('resize', () => {
+    scene.on(window, 'hashchange', () => {
+      if (!ready) return
+      layout()
+      play()
+    })
+    scene.on(window, 'resize', () => {
       if (ready) {
         layout()
         compose(time)
       }
     })
-    motion.addEventListener('change', () => {
+    function onMotionChange() {
       if (ready) {
-        replay.hidden = motion.matches
+        replay.hidden = scene.reducedMotion
         finish()
       }
-    })
+    }
     Promise.all([...[400, 600].map((w) => document.fonts.load(w + ' 26px "Glow Sans SC Extended"'))]).then(
       () => {
+        if (scene.disposed) return
         layout()
         ready = true
-        replay.hidden = motion.matches
+        replay.hidden = scene.reducedMotion
         play()
       },
     )
 
-    __ctrl.registerActions({
+    return {
+      onMotionChange,
       redraw: () => {
-        if (ready && typeof compose === 'function') compose(time)
+        if (ready) compose(time)
       },
       getState: () => ({ ready, time, opened }),
-    })
+    }
   },
 }

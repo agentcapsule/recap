@@ -1,111 +1,36 @@
-// @ts-nocheck
-import type { CompiledSceneDef } from '../../core/SceneRunner'
+import type { SceneDefinition } from '../../core/SceneTypes'
 import html from './template.html?raw'
 import css from './style.css?raw'
 
-export const portraitScene: CompiledSceneDef = {
+export const portraitScene: SceneDefinition<'08'> = {
   id: '08',
   initialPhase: '',
   css,
   html,
-  run(
-    __win: any,
-    document: any,
-    __ctrl: any,
-    requestAnimationFrame: any,
-    cancelAnimationFrame: any,
-    setTimeout: any,
-    clearTimeout: any,
-    setInterval: any,
-    clearInterval: any,
-  ) {
-    // Each sample is an independent recap. Open #azhou for the second example.
+  mount(scene) {
+    const { requestAnimationFrame, cancelAnimationFrame, query: $, story } = scene
     const CAP_PATH =
       'M-240 -229 A230 209 0 0 0 -240 189 H-48 C157 189 157 12 58 12 H-78 A32 32 0 0 1 -78 -52 H74 C240 -52 240 -229 42 -229Z'
-    const stories = {
-      xiaoman: {
-        name: '小满',
-        slug: 'xiaoman',
-        days: 126,
-        span: '2026.01.08 — 12.23',
-        titleLines: ['给日常留声的', '收藏家'],
-        subtitle: '把城里的雨和鸟声装订成册的人',
-        tags: [
-          {
-            id: 't1',
-            label: '敏锐',
-            evidence: '两段听起来差不多的雨声，你一眼就能分清哪一场落在渡口、哪一场落在清早的车站。',
-          },
-          {
-            id: 't2',
-            label: '有主见',
-            evidence: '书封那一行日期来回改了十四轮。我劝你留着，你说印上日期就像一本到年底会过期的台历。',
-          },
-          {
-            id: 't3',
-            label: '念旧',
-            evidence: '十月忙着收尾时，你又把春天随手问过的一只北红尾鸲翻出来，放进了小书的第一页。',
-          },
-        ],
-        mbti: {
-          code: 'ISFP',
-          evidence: '你总先相信亲耳听到的质地，不喜欢被抽象结论推着走；决定往往很轻，但落定后绝不敷衍。',
-        },
-      },
-      azhou: {
-        name: '阿周',
-        slug: 'azhou',
-        days: 241,
-        span: '2026.01.04 — 12.27',
-        titleLines: ['把复杂世界削薄的', '造物者'],
-        subtitle: '总能用删减找到出路的实用派',
-        tags: [
-          {
-            id: 't1',
-            label: '直给',
-            evidence:
-              '每次动手前你总会先拦住我：「先别写代码，先对齐思路。」三句话定清前提，省掉两小时返工。',
-          },
-          {
-            id: 't2',
-            label: '做减法',
-            evidence: '为了把首屏从 1.8 秒压到 300 毫秒，我提了缓存方案，你反手直接删了三个冗余依赖。',
-          },
-          {
-            id: 't3',
-            label: '夜航稳定',
-            evidence: '全年二十三个零点后的深夜，哪怕线上刚冒出超时报错，你问问题的方式也始终冷静不慌。',
-          },
-        ],
-        mbti: {
-          code: 'INTJ',
-          evidence:
-            '你习惯先拆结构再谈实现，对冗余方案有天然警觉，但只要看见真正能跑通的最小路径就会果断推进。',
-        },
-      },
-    }
-
     const tau = Math.PI * 2,
       { sin, cos, abs, floor, round, min, max, sqrt, pow, PI } = Math
-    const clamp = (x, a = 0, b = 1) => max(a, min(b, x)),
-      lerp = (a, b, t) => a + (b - a) * t
-    function ease(a, b, t) {
+    const clamp = (x: number, a = 0, b = 1) => max(a, min(b, x)),
+      lerp = (a: number, b: number, t: number) => a + (b - a) * t
+    function ease(a: number, b: number, t: number) {
       const f = clamp((t - a) / (b - a))
       return f * f * (3 - 2 * f)
     }
-    function easeIO(t) {
+    function easeIO(t: number) {
       t = clamp(t)
       return t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2
     }
-    function hash(i) {
+    function hash(i: number) {
       i = Math.imul(i ^ (i >>> 16), 0x7feb352d)
       i = Math.imul(i ^ (i >>> 15), 0x846ca68b)
       return ((i ^ (i >>> 16)) >>> 0) / 4294967296
     }
 
-    const $ = (s) => document.querySelector(s)
-    const paper = $('#paper').getContext('2d')
-    const sky = $('#sky').getContext('2d')
+    const paper = $<HTMLCanvasElement>('#paper').getContext('2d')!
+    const sky = $<HTMLCanvasElement>('#sky').getContext('2d')!
     const sheet = $('#sheet'),
       browserWrap = $('#browser-wrap'),
       browser = $('#browser')
@@ -140,39 +65,40 @@ export const portraitScene: CompiledSceneDef = {
       comp = 0
 
     // Shared 04/07 bird atlas & articulated ASCII rasteriser
-    const masks = [document.createElement('canvas').getContext('2d', { willReadFrequently: true })]
-    let pen
+    const masks = [document.createElement('canvas').getContext('2d', { willReadFrequently: true })!]
+    let pen: CanvasRenderingContext2D
     const letters = ".'`:~-_^!i/|=+?sxokfHLX0125689@&#%"
     const activeLineChars = '-~=:/|^+!i|='
     const peakLineChars = '#@&%HX=+0158'
     const scramblePool = '~:/+=xo0fHLX#?sk'
-    const atlas = __win.__SHARED_BIRD_ATLAS__,
+    const atlas = scene.atlas,
       AW = 22,
       AH = 30
 
-    function mark(index, band, x, y, w, h, a) {
+    function mark(index: number, band: number, x: number, y: number, w: number, h: number, a: number) {
       sky.globalAlpha = min(1, a)
       sky.drawImage(atlas, index * AW, band * AH, AW, AH, x - w * 0.5, y - h * 0.5, w, h)
     }
-    function silhouette(d, k) {
+    function silhouette(d: string, k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.fill(new Path2D(d))
     }
-    function curve(p, k) {
+    function curve(p: number[][], k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.beginPath()
-      pen.moveTo(...p[0])
+      pen.moveTo(p[0][0], p[0][1])
       for (let j = 1; j < p.length; j++) {
-        if (p[j].length === 6) pen.bezierCurveTo(...p[j])
-        else if (p[j].length === 4) pen.quadraticCurveTo(...p[j])
-        else pen.lineTo(...p[j])
+        const [x, y, x2, y2, x3, y3] = p[j]
+        if (p[j].length === 6) pen.bezierCurveTo(x, y, x2, y2, x3, y3)
+        else if (p[j].length === 4) pen.quadraticCurveTo(x, y, x2, y2)
+        else pen.lineTo(x, y)
       }
       pen.closePath()
       pen.fill()
     }
-    function wing(sign, flex, tipFlex, bank) {
+    function wing(sign: number, flex: number, tipFlex: number, bank: number) {
       const side = sign === 1 ? 1 : 0
       const z = bank + sign * flex,
         zz = bank + sign * tipFlex
@@ -181,7 +107,7 @@ export const portraitScene: CompiledSceneDef = {
       const elbow = span * cos(z),
         tip = span * cos(zz)
       const bend = sin(z) * 11
-      const m = (x, u) => {
+      const m = (x: number, u: number) => {
         let v = clamp((u - 30) / 75),
           g = clamp((u - 40) / 88)
         return [
@@ -189,7 +115,7 @@ export const portraitScene: CompiledSceneDef = {
           y + sign * (elbow * u + (tip - elbow) * v * v * (u - 26)) - 0.065 * x * v + sin(z * 2) * 5 * g,
         ]
       }
-      const path = (arr, k) =>
+      const path = (arr: number[][], k: number) =>
         curve(
           arr.map((row) => {
             let pts = []
@@ -325,7 +251,7 @@ export const portraitScene: CompiledSceneDef = {
         0.18,
       )
     }
-    function body(twirl, tail) {
+    function body(twirl: number, tail: number) {
       curve(
         [
           [-42, -10],
@@ -364,13 +290,29 @@ export const portraitScene: CompiledSceneDef = {
       silhouette('M59 -11 A5.4 5.4 0 1 1 70 -11 A5.4 5.4 0 1 1 59 -11', 0.06)
       silhouette('M62 -11 A3 3 0 1 1 68 -11 A3 3 0 1 1 62 -11', 1)
     }
-    function bird(cx, cy, scale, angle, t, alphaMul = 1, flipY = false) {
-      const adjT = t + __ctrl.wingOffset
-      if (!flipY && alphaMul > 0.02) __ctrl.reportBird(cx, cy, scale, angle, adjT, alphaMul, false)
-      if (__ctrl.suppressBird && !flipY) return
+    function bird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      t: number,
+      alphaMul = 1,
+      flipY = false,
+    ) {
+      const adjT = t + scene.wingOffset
+      if (!flipY && alphaMul > 0.02) scene.reportBird(cx, cy, scale, angle, adjT, alphaMul, false)
+      if (scene.suppressBird && !flipY) return
       return __rawBird(cx, cy, scale, angle, adjT, alphaMul, flipY)
     }
-    function __rawBird(cx, cy, scale, angle, t, alphaMul = 1, flipY = false) {
+    function __rawBird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      t: number,
+      alphaMul = 1,
+      flipY = false,
+    ) {
       pen = masks[0]
       const sample = pen.canvas
       const side = cos(angle),
@@ -425,13 +367,10 @@ export const portraitScene: CompiledSceneDef = {
       sky.globalAlpha = 1
     }
 
-    const motion = matchMedia('(prefers-reduced-motion: reduce)')
-    const params = new URLSearchParams(__win.location.search)
+    const params = new URLSearchParams(location.search)
     const forceStatic = params.get('static') === '1'
-    const selectedStory = () => (__win.location.hash === '#azhou' ? stories.azhou : stories.xiaoman)
-    let story = __ctrl.getStory('08') || selectedStory()
 
-    function buildItems(st) {
+    function buildItems(st: typeof story) {
       const arr = st.tags.map((t, i) => ({
         key: t.id,
         idx: i,
@@ -457,8 +396,8 @@ export const portraitScene: CompiledSceneDef = {
       return arr
     }
 
-    let items = buildItems(story)
-    let activeIdx = clamp(parseInt(params.get('tag'), 10) || 0, 0, items.length - 1)
+    const items = buildItems(story)
+    let activeIdx = clamp(parseInt(params.get('tag') ?? '', 10) || 0, 0, items.length - 1)
     let mode = params.get('state') === 'share' ? 'share' : 'browse' // 'browse' | 'share'
     let ready = false,
       raf = 0,
@@ -478,21 +417,21 @@ export const portraitScene: CompiledSceneDef = {
     let lastEvHtml = ''
     let lastHeroKey = ''
 
-    const idxOf = (ch) => letters.indexOf(ch)
-    function markChar(ch, band, x, y, w, h, a) {
+    const idxOf = (ch: string) => letters.indexOf(ch)
+    function markChar(ch: string, band: number, x: number, y: number, w: number, h: number, a: number) {
       const i = idxOf(ch)
       if (i < 0 || a <= 0.01) return
       mark(i, band, x, y, w, h, a)
     }
 
-    function escapeHtml(s) {
+    function escapeHtml(s: string) {
       return s.replace(
         /[&<>"']/g,
-        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c,
       )
     }
 
-    function renderScrambleString(target, progress, tickSeed, isPunctLit = false) {
+    function renderScrambleString(target: string, progress: number, tickSeed: number, isPunctLit = false) {
       const chars = [...target]
       const punct = /[，。！？、：「」『』·—\s]/
       const n = max(1, chars.length)
@@ -533,12 +472,12 @@ export const portraitScene: CompiledSceneDef = {
           s2.textContent = it.label
           btn.append(s1, s2)
         }
-        btn.addEventListener('click', () => selectItem(i, true))
+        scene.on(btn, 'click', () => selectItem(i, true))
         navTagsEl.appendChild(btn)
       })
     }
 
-    function getItemSpan(idx) {
+    function getItemSpan(idx: number) {
       const btns = navTagsEl.querySelectorAll('.web-link')
       const el = btns[idx] || btns[0]
       if (!el) return { x0: dividerRect.x, x1: dividerRect.x + 64 }
@@ -568,12 +507,12 @@ export const portraitScene: CompiledSceneDef = {
         b.setAttribute('aria-pressed', on ? 'true' : 'false')
       })
 
-      if (triggerScramble && !motion.matches && !forceStatic && mode === 'browse') {
+      if (triggerScramble && !scene.reducedMotion && !forceStatic && mode === 'browse') {
         evAnim = { active: true, t: 0, dur: 0.4, text: cur.evidence }
         lastEvHtml = ''
       } else if (mode === 'browse') {
         evAnim.active = false
-        if (introTime >= duration || motion.matches || forceStatic) {
+        if (introTime >= duration || scene.reducedMotion || forceStatic) {
           evidenceText.textContent = cur.evidence
           lastEvHtml = cur.evidence
         }
@@ -609,8 +548,8 @@ export const portraitScene: CompiledSceneDef = {
     }
 
     function layout() {
-      const w = __win.innerWidth,
-        h = __win.innerHeight
+      const w = scene.width,
+        h = scene.height
       ratio = min(w / 390, h / (w / h > 2 / 3 ? 844 : 670))
       height = min(925, h / ratio)
       comp = clamp((844 - height) / 174)
@@ -673,49 +612,9 @@ export const portraitScene: CompiledSceneDef = {
       paper.globalAlpha = 1
 
       measureCanvasSlots()
-
-      const hRect = headingEl.getBoundingClientRect()
-      const rRect = replayBtn.getBoundingClientRect()
-      const bRect = browser.getBoundingClientRect()
-      const aRect = exportBtn.getBoundingClientRect()
-      const sRect = sheet.getBoundingClientRect()
-      __win.__layoutMetrics = {
-        viewport: [w, h],
-        ratio,
-        height,
-        comp,
-        isCompact,
-        mode,
-        overflowX: document.documentElement.scrollWidth > __win.innerWidth,
-        heading: {
-          left: (hRect.left - sRect.left) / ratio,
-          top: (hRect.top - sRect.top) / ratio,
-          right: (hRect.right - sRect.left) / ratio,
-          bottom: (hRect.bottom - sRect.top) / ratio,
-        },
-        replay: {
-          left: (rRect.left - sRect.left) / ratio,
-          top: (rRect.top - sRect.top) / ratio,
-          right: (rRect.right - sRect.left) / ratio,
-          bottom: (rRect.bottom - sRect.top) / ratio,
-        },
-        browser: {
-          left: (bRect.left - sRect.left) / ratio,
-          top: (bRect.top - sRect.top) / ratio,
-          right: (bRect.right - sRect.left) / ratio,
-          bottom: (bRect.bottom - sRect.top) / ratio,
-        },
-        bottomBtn: {
-          left: (aRect.left - sRect.left) / ratio,
-          top: (aRect.top - sRect.top) / ratio,
-          right: (aRect.right - sRect.left) / ratio,
-          bottom: (aRect.bottom - sRect.top) / ratio,
-        },
-        sheet: { width: 390, height },
-      }
     }
 
-    function drawDivider(clock, alpha = 1) {
+    function drawDivider(clock: number, alpha = 1) {
       if (alpha <= 0.01 || mode === 'share') return
       const cols = 42
       const x0 = dividerRect.x,
@@ -747,7 +646,7 @@ export const portraitScene: CompiledSceneDef = {
       sky.globalAlpha = 1
     }
 
-    function drawThrobberBird(t, alpha = 1) {
+    function drawThrobberBird(t: number, alpha = 1) {
       if (alpha <= 0.01) return
       // Compact crisp ASCII swallow perched & gently flapping inside the 28×24 throbber frame
       const cx = throbberRect.x + throbberRect.w * 0.5
@@ -760,7 +659,7 @@ export const portraitScene: CompiledSceneDef = {
       sky.restore()
     }
 
-    function updateAmbientDom(t) {
+    function updateAmbientDom(t: number) {
       const tick = floor(t * 4.5)
       if (tick === lastStripeTick) return
       lastStripeTick = tick
@@ -775,8 +674,8 @@ export const portraitScene: CompiledSceneDef = {
       tickBR.textContent = c1 + '┘'
     }
 
-    function updateTextReveals(sec, clock) {
-      const isSettled = motion.matches || forceStatic || sec >= duration
+    function updateTextReveals(sec: number, clock: number) {
+      const isSettled = scene.reducedMotion || forceStatic || sec >= duration
       const cur = items[activeIdx] || items[0]
       const tickSeed = floor(clock * 14)
 
@@ -797,7 +696,7 @@ export const portraitScene: CompiledSceneDef = {
 
       // Evidence text reveal (opening OR user tag switch)
       if (mode === 'browse') {
-        if (evAnim.active && !motion.matches && !forceStatic) {
+        if (evAnim.active && !scene.reducedMotion && !forceStatic) {
           const p = clamp(evAnim.t / evAnim.dur)
           const h = p >= 1 ? escapeHtml(evAnim.text) : renderScrambleString(evAnim.text, p, tickSeed + 23)
           if (h !== lastEvHtml) {
@@ -819,7 +718,7 @@ export const portraitScene: CompiledSceneDef = {
       }
     }
 
-    function birdPosOnCurve(u) {
+    function birdPosOnCurve(u: number) {
       // Single C∞ continuous cubic Bezier curve sweeping cleanly into the throbber box
       const p0 = { x: -44, y: dividerRect.y - 110 }
       const p1 = { x: 95, y: dividerRect.y - 185 }
@@ -833,9 +732,9 @@ export const portraitScene: CompiledSceneDef = {
       return { x, y, ang: Math.atan2(dy, dx) * 0.42 }
     }
 
-    function compose(sec, dt = 0) {
+    function compose(sec: number, dt = 0) {
       introTime = sec
-      const isReduced = motion.matches || forceStatic
+      const isReduced = scene.reducedMotion || forceStatic
       if (!isReduced) live += dt
       if (evAnim.active) evAnim.t += dt
       if (spanProg < 1) {
@@ -871,7 +770,7 @@ export const portraitScene: CompiledSceneDef = {
     function tickLoop() {
       cancelAnimationFrame(raf)
       lastNow = performance.now()
-      function frame(now) {
+      function frame(now: number) {
         const dt = clamp((now - lastNow) / 1000, 0.001, 0.05)
         lastNow = now
         compose(max(0, (now - start) / 1000), dt)
@@ -880,7 +779,7 @@ export const portraitScene: CompiledSceneDef = {
       raf = requestAnimationFrame(frame)
     }
 
-    function selectItem(idx, userAction = false) {
+    function selectItem(idx: number, userAction = false) {
       const next = clamp(idx, 0, items.length - 1)
       const wasShare = mode === 'share'
       if (wasShare) mode = 'browse'
@@ -889,9 +788,9 @@ export const portraitScene: CompiledSceneDef = {
       layout()
       spanFrom = prevSpan
       spanTo = getItemSpan(activeIdx)
-      spanProg = motion.matches || forceStatic ? 1 : 0
+      spanProg = scene.reducedMotion || forceStatic ? 1 : 0
       syncDynamicText(userAction)
-      if (motion.matches || forceStatic) {
+      if (scene.reducedMotion || forceStatic) {
         compose(duration, 0)
       } else if (introTime < duration) {
         start = performance.now() - duration * 1000
@@ -899,7 +798,7 @@ export const portraitScene: CompiledSceneDef = {
       }
     }
 
-    function stepItem(delta) {
+    function stepItem(delta: number) {
       const next = (activeIdx + delta + items.length) % items.length
       selectItem(next, true)
     }
@@ -908,10 +807,17 @@ export const portraitScene: CompiledSceneDef = {
       mode = mode === 'browse' ? 'share' : 'browse'
       syncDynamicText(false)
       layout()
-      if (motion.matches || forceStatic) compose(duration, 0)
+      if (scene.reducedMotion || forceStatic) compose(duration, 0)
     }
 
-    function drawCapsulePath(ctx, cx, cy, scale, color, lw) {
+    function drawCapsulePath(
+      ctx: CanvasRenderingContext2D,
+      cx: number,
+      cy: number,
+      scale: number,
+      color: string,
+      lw: number,
+    ) {
       ctx.save()
       ctx.translate(cx, cy)
       ctx.scale(scale, scale)
@@ -933,7 +839,7 @@ export const portraitScene: CompiledSceneDef = {
       const cvs = document.createElement('canvas')
       cvs.width = W
       cvs.height = H
-      const ctx = cvs.getContext('2d')
+      const ctx = cvs.getContext('2d')!
       // Dotted warm paper background
       ctx.fillStyle = '#fafaf6'
       ctx.fillRect(0, 0, W, H)
@@ -1109,10 +1015,7 @@ export const portraitScene: CompiledSceneDef = {
       ctx.fillText('AGENT CAPSULE', bx + bw - 48, sy + 32)
 
       // Download PNG
-      const a = document.createElement('a')
-      a.download = `agent-capsule-${yr}-${story.slug}.png`
-      a.href = cvs.toDataURL('image/png')
-      a.click()
+      scene.savePng(cvs.toDataURL('image/png'), `agent-capsule-${yr}-${story.slug}.png`)
     }
 
     function play() {
@@ -1121,7 +1024,7 @@ export const portraitScene: CompiledSceneDef = {
       lastEvHtml = ''
       lastStripeTick = -1
       evAnim.active = false
-      if (motion.matches || forceStatic) {
+      if (scene.reducedMotion || forceStatic) {
         syncDynamicText(false)
         layout()
         compose(duration, 0)
@@ -1134,9 +1037,9 @@ export const portraitScene: CompiledSceneDef = {
       tickLoop()
     }
 
-    btnPrev.addEventListener('click', () => stepItem(-1))
-    btnNext.addEventListener('click', () => stepItem(1))
-    btnRefresh.addEventListener('click', (e) => {
+    scene.on(btnPrev, 'click', () => stepItem(-1))
+    scene.on(btnNext, 'click', () => stepItem(1))
+    scene.on(btnRefresh, 'click', (e) => {
       if (e.shiftKey) {
         play()
         return
@@ -1149,19 +1052,17 @@ export const portraitScene: CompiledSceneDef = {
         syncDynamicText(true)
       }
     })
-    replayBtn.addEventListener('click', play)
+    scene.on(replayBtn, 'click', play)
     /* shareBtn removed; exportBtn saves directly */
-    exportBtn.addEventListener('click', exportSharePng)
+    scene.on(exportBtn, 'click', exportSharePng)
 
-    __win.addEventListener('hashchange', () => {
+    scene.on(window, 'hashchange', () => {
       if (!ready) return
-      story = selectedStory()
-      items = buildItems(story)
       activeIdx = 0
       renderTagNav()
       play()
     })
-    __win.addEventListener('keydown', (e) => {
+    scene.on(window, 'keydown', (e) => {
       if (!ready) return
       if (e.key === 'ArrowLeft') {
         stepItem(-1)
@@ -1175,36 +1076,38 @@ export const portraitScene: CompiledSceneDef = {
         toggleShare()
       }
     })
-    __win.addEventListener('resize', () => {
+    scene.on(window, 'resize', () => {
       if (ready) {
         layout()
         compose(introTime, 0)
       }
     })
-    motion.addEventListener('change', () => {
+    function onMotionChange() {
       if (ready) {
-        replayBtn.hidden = motion.matches || forceStatic
+        replayBtn.hidden = scene.reducedMotion || forceStatic
         compose(duration, 0)
       }
-    })
+    }
 
     Promise.all([
       ...[400, 600].map((w) => document.fonts.load(w + ' 26px "Glow Sans SC Extended"')),
       ...[500, 600].map((w) => document.fonts.load(w + ' 12px "Archivo Expanded"')),
     ]).then(() => {
+      if (scene.disposed) return
       renderTagNav()
       syncDynamicText(false)
       layout()
       ready = true
-      replayBtn.hidden = motion.matches || forceStatic
+      replayBtn.hidden = scene.reducedMotion || forceStatic
       play()
     })
 
-    __ctrl.registerActions({
+    return {
+      onMotionChange,
       redraw: () => {
         if (ready && typeof compose === 'function') compose(introTime, 0)
       },
       getState: () => ({ ready, introTime, activeIdx, mode, throbberRect }),
-    })
+    }
   },
 }

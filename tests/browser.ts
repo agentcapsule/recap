@@ -329,6 +329,9 @@ try {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto(base + '?persona=xiaoman#08')
   await page.locator('.scene-host[data-sid="08"]').waitFor()
+  await page.waitForFunction(() => (window as any).__recapQA.getState().scene.ready)
+  const portraitReplay = await page.locator('.scene-host[data-sid="08"] #replay').elementHandle()
+  assert.equal(await portraitReplay.getAttribute('hidden'), null)
   const transitionTo = async (id: string) => {
     const started = await page.evaluate((target) => {
       const qa = (window as any).__recapQA
@@ -341,6 +344,13 @@ try {
     assert.equal(await page.locator('.scene-host').getAttribute('data-sid'), id)
   }
   await transitionTo('09')
+  // The detached portrait must no longer react to media query changes.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('.scene-host[data-sid="09"] #replay[hidden]').waitFor({ state: 'attached' })
+  assert.equal(await portraitReplay.getAttribute('hidden'), null, 'old scene stopped observing motion')
+  await portraitReplay.dispose()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.locator('.scene-host[data-sid="09"] #replay:not([hidden])').waitFor({ state: 'attached' })
   await transitionTo('10')
   const styleCount = await page.locator('head style').count()
   await transitionTo('09')

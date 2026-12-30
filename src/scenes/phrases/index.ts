@@ -1,128 +1,158 @@
-// @ts-nocheck
-import type { CompiledSceneDef } from '../../core/SceneRunner'
+import type { SceneDefinition } from '../../core/SceneTypes'
 import html from './template.html?raw'
 import css from './style.css?raw'
 
-export const phrasesScene: CompiledSceneDef = {
+interface Cell {
+  x: number
+  y: number
+  key: number
+  band: number
+}
+interface TrackGeom {
+  top: number
+  height: number
+  bottom: number
+}
+interface Span {
+  x0: number
+  x1: number
+}
+interface CharMetric {
+  el: HTMLElement
+  cx: number
+  cy: number
+  isHL: boolean
+  tLock: number
+  swStart: number
+  swLock: number
+  seed: number
+  vis: number
+}
+interface Feather {
+  n: number
+  dur: number
+  tStart: number
+  arrive: number
+  drift: number
+  lift: number
+  desiredX: number
+  desiredY: number
+  cell: Cell
+}
+interface CharFeather extends Feather {
+  cm: CharMetric
+  ci: number
+  isHL: boolean
+  dx: number
+  dy: number
+}
+interface DividerFeather extends Feather {
+  lineIdx: number
+  col: number
+  x: number
+  u: number
+  seed: number
+}
+interface Gust {
+  x0: number
+  y0: number
+  dx: number
+  dy: number
+  t0: number
+  t1: number
+  ch: string
+  band: number
+  size: number
+}
+interface NoteGlyph {
+  g: string
+  x: number
+  y: number
+  w: number
+  size: number
+  isLit: boolean
+  isPunct: boolean
+}
+
+export const phrasesScene: SceneDefinition<'05'> = {
   id: '05',
   initialPhase: '',
   css,
   html,
-  run(
-    __win: any,
-    document: any,
-    __ctrl: any,
-    requestAnimationFrame: any,
-    cancelAnimationFrame: any,
-    setTimeout: any,
-    clearTimeout: any,
-    setInterval: any,
-    clearInterval: any,
-  ) {
-    const stories = {
-      xiaoman: {
-        phrases: [
-          { lines: ['这里太满了，', '帮我再拿掉一点'], highlight: '拿掉' },
-          { lines: ['先别帮我总结，', '让我自己再听一遍'], highlight: '再听一遍' },
-          { lines: ['能不能说得更像', '平时讲话的样子'], highlight: '平时讲话' },
-        ],
-        note: ['有一回你让我再拿掉一点，', '我删了半行字。你说，这次指的是', '我给那场雨配的形容词。'],
-        emphasis: '我给那场雨配的形容词',
-        styleAxes: [
-          { left: '越满越好', right: '不断做减法', position: 0.84 },
-          { left: '先给总结', right: '自己再听', position: 0.78 },
-        ],
-      },
-      azhou: {
-        phrases: [
-          { lines: ['先别写代码，', '先对齐思路'], highlight: '先对齐' },
-          { lines: ['这个方案有点重，', '有没有更脏更快的'], highlight: '更脏更快' },
-          { lines: ['等一下，', '我刚才的前提错了'], highlight: '前提错了' },
-        ],
-        note: [
-          '每次你说「等一下，前提错了」，',
-          '我都松一口气——那通常意味着，',
-          '我们离真正的答案只差临门一脚。',
-        ],
-        emphasis: '只差临门一脚',
-        styleAxes: [
-          { left: '先对齐思路', right: '直接给稿', position: 0.16 },
-          { left: '一步到位', right: '先跑通再说', position: 0.82 },
-        ],
-      },
-    }
-
+  mount(scene) {
+    const { story, requestAnimationFrame, cancelAnimationFrame } = scene
     const tau = Math.PI * 2,
       { sin, cos, abs, floor, round, min, max, sqrt, pow, PI } = Math
-    const clamp = (x) => max(0, min(1, x)),
-      lerp = (a, b, t) => a + (b - a) * t
-    function ease(a, b, t) {
+    const clamp = (x: number) => max(0, min(1, x)),
+      lerp = (a: number, b: number, t: number) => a + (b - a) * t
+    function ease(a: number, b: number, t: number) {
       let f = clamp((t - a) / (b - a))
       return f * f * (3 - 2 * f)
     }
-    function easeIO(t) {
+    function easeIO(t: number) {
       t = clamp(t)
       return t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2
     }
-    function hash(i) {
+    function hash(i: number) {
       i = Math.imul(i ^ (i >>> 16), 0x7feb352d)
       i = Math.imul(i ^ (i >>> 15), 0x846ca68b)
       return ((i ^ (i >>> 16)) >>> 0) / 4294967296
     }
     const period = 16,
       beats = 11
-    function stroke(t) {
+    function stroke(t: number) {
       const q = (t * tau) / period
       return beats * q + 0.72 * sin(q * 3) + 0.35 * sin(5 * q)
     }
-    const $ = (s) => document.querySelector(s),
-      sky = $('#sky').getContext('2d'),
-      paper = $('#paper').getContext('2d')
+    const $ = scene.query,
+      sky = $<HTMLCanvasElement>('#sky').getContext('2d')!,
+      paper = $<HTMLCanvasElement>('#paper').getContext('2d')!
     let height = 844
 
     // Articulated electric-blue ASCII bird (shared atlas & feather math with 02–04)
-    const masks = [document.createElement('canvas').getContext('2d', { willReadFrequently: true })]
-    let pen
+    const masks = [document.createElement('canvas').getContext('2d', { willReadFrequently: true })!]
+    let pen: CanvasRenderingContext2D
     const letters = ".'`:~-_^!i/|=+?sxokfHLX0125689@&#%"
     const activeLineChars = '-~=:/|^+!i|='
     const peakLineChars = '#@&%HX=+0158'
     const quietLineChars = ".'`:~-_^i/"
     const peelChars = '011223456789+/:&#=?^~'
-    const idxOf = (ch) => letters.indexOf(ch)
+    const idxOf = (ch: string) => letters.indexOf(ch)
     const scrambleGlyphs = ['~', ':', '/', '+', '=', 'x', 'o', '0', 'f', 'H', 'L', 'X', '#', '?', 's', 'k']
       .map(idxOf)
       .filter((i) => i >= 0)
     const softGlyphs = ['.', ':', '~', '-', "'", '`', '^', '/'].map(idxOf).filter((i) => i >= 0)
-    const atlas = __win.__SHARED_BIRD_ATLAS__,
+    const atlas = scene.atlas,
       AW = 22,
       AH = 30
-    function mark(index, band, x, y, w, h, a) {
+    function mark(index: number, band: number, x: number, y: number, w: number, h: number, a: number) {
       sky.globalAlpha = min(1, a)
       sky.drawImage(atlas, index * AW, band * AH, AW, AH, x - w * 0.5, y - h * 0.5, w, h)
     }
-    function markChar(ch, band, x, y, w, h, a) {
+    function markChar(ch: string, band: number, x: number, y: number, w: number, h: number, a: number) {
       const idx = letters.indexOf(ch)
       mark(idx >= 0 ? idx : abs(ch.charCodeAt(0)) % letters.length, band, x, y, w, h, a)
     }
-    function silhouette(d, k) {
+    function silhouette(d: string, k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.fill(new Path2D(d))
     }
-    function curve(p, k) {
+    function curve(p: number[][], k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.beginPath()
-      pen.moveTo(...p[0])
+      pen.moveTo(p[0][0], p[0][1])
       for (let j = 1; j < p.length; j++) {
-        if (p[j].length === 6) pen.bezierCurveTo(...p[j])
-        else if (p[j].length === 4) pen.quadraticCurveTo(...p[j])
-        else pen.lineTo(...p[j])
+        const [x, y, a, b, c, d] = p[j]
+        if (p[j].length === 6) pen.bezierCurveTo(x, y, a, b, c, d)
+        else if (p[j].length === 4) pen.quadraticCurveTo(x, y, a, b)
+        else pen.lineTo(x, y)
       }
       pen.closePath()
       pen.fill()
     }
-    function wing(sign, flex, tipFlex, bank) {
+    function wing(sign: number, flex: number, tipFlex: number, bank: number) {
       const side = sign === 1 ? 1 : 0
       const z = bank + sign * flex,
         zz = bank + sign * tipFlex
@@ -131,7 +161,7 @@ export const phrasesScene: CompiledSceneDef = {
       const elbow = span * cos(z),
         tip = span * cos(zz)
       const bend = sin(z) * 11
-      const m = (x, u) => {
+      const m = (x: number, u: number) => {
         let v = clamp((u - 30) / 75),
           g = clamp((u - 40) / 88)
         return [
@@ -139,7 +169,7 @@ export const phrasesScene: CompiledSceneDef = {
           y + sign * (elbow * u + (tip - elbow) * v * v * (u - 26)) - 0.065 * x * v + sin(z * 2) * 5 * g,
         ]
       }
-      const path = (arr, k) =>
+      const path = (arr: number[][], k: number) =>
         curve(
           arr.map((row) => {
             let pts = []
@@ -277,7 +307,7 @@ export const phrasesScene: CompiledSceneDef = {
         0.18,
       )
     }
-    const BODY_PATHS = [
+    const BODY_PATHS: [Path2D, number][] = [
       [
         new Path2D(
           'M-87 0 Q-62 -12 -28 -16 C-7 -21 14 -22 41 -19 C55 -23 70 -27 82 -13 L107 -9 L82 -4 Q79 5 64 9 C43 26 12 25 -14 18 Q-51 11 -87 0',
@@ -292,7 +322,7 @@ export const phrasesScene: CompiledSceneDef = {
       [new Path2D('M59 -11 A5.4 5.4 0 1 1 70 -11 A5.4 5.4 0 1 1 59 -11'), 0.06],
       [new Path2D('M62 -11 A3 3 0 1 1 68 -11 A3 3 0 1 1 62 -11'), 1],
     ]
-    function body(twirl, tail) {
+    function body(twirl: number, tail: number) {
       curve(
         [
           [-42, -10],
@@ -326,14 +356,30 @@ export const phrasesScene: CompiledSceneDef = {
       }
     }
     // Torso-locked smooth ASCII bird (zero grid-snapping jitter during flight)
-    function bird(cx, cy, scale, angle, time, opacity = 1, samples = null) {
+    function bird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      time: number,
+      opacity = 1,
+      samples: Cell[] | null = null,
+    ) {
       if (samples) return __rawBird(cx, cy, scale, angle, time, opacity, samples)
-      const adjT = time + __ctrl.wingOffset
-      if (opacity > 0.02) __ctrl.reportBird(cx, cy, scale, angle, adjT, opacity, false)
-      if (__ctrl.suppressBird) return
+      const adjT = time + scene.wingOffset
+      if (opacity > 0.02) scene.reportBird(cx, cy, scale, angle, adjT, opacity, false)
+      if (scene.suppressBird) return
       return __rawBird(cx, cy, scale, angle, adjT, opacity, null)
     }
-    function __rawBird(cx, cy, scale, angle, time, opacity = 1, samples = null) {
+    function __rawBird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      time: number,
+      opacity = 1,
+      samples: Cell[] | null = null,
+    ) {
       pen = masks[0]
       const sample = pen.canvas
       const phase = (tau * time) / period
@@ -392,13 +438,9 @@ export const phrasesScene: CompiledSceneDef = {
     }
 
     const blue = '#244fff'
-    const motion = matchMedia('(prefers-reduced-motion: reduce)')
-    const selectedStory = () => (__win.location.hash === '#azhou' ? stories.azhou : stories.xiaoman)
-    let story = __ctrl.getStory('05') || selectedStory(),
-      activeIdx = 0,
+    let activeIdx = 0,
       prevIdx = 0,
-      ready = false,
-      axesOpen = false
+      ready = false
     const duration = 4.2
     let ratio = 1,
       c = 0,
@@ -409,7 +451,7 @@ export const phrasesScene: CompiledSceneDef = {
       deckH = 410,
       bottomTop = 602,
       btnTop = 740
-    let start = 0,
+    let start: number | null = 0,
       time = duration,
       raf = 0,
       switchRaf = 0,
@@ -417,38 +459,32 @@ export const phrasesScene: CompiledSceneDef = {
       switchProg = 1,
       idleRaf = 0,
       idleClock = 0
-    let switchGust = []
+    let switchGust: Gust[] = []
 
     // Four shared horizontal living ASCII dividers (no gap, no stacked double rails!)
     const DIV_N = 46,
       DIV_X0 = 12,
       DIV_X1 = 378
-    let prevGeoms = null,
-      targetGeoms = null,
-      currGeoms = null
+    let prevGeoms: TrackGeom[], targetGeoms: TrackGeom[], currGeoms: TrackGeom[]
     let prevSpan = { x0: 140, x1: 230 },
       targetSpan = { x0: 140, x1: 230 },
       currSpan = { x0: 140, x1: 230 }
-    let charMetrics = [],
-      charFeathers = [],
-      divFeathers = []
+    let charMetrics: CharMetric[] = [],
+      charFeathers: CharFeather[] = [],
+      divFeathers: DividerFeather[] = []
     let hlSpan = { x0: 145, x1: 230, cy: 120 }
-    let axisKnobs = []
-    let domCache = {}
-    let noteGlyphs = [],
-      noteSwapActive = false,
-      noteSwapElapsed = 0,
-      noteSwapRaf = 0
+    let domCache: { mark?: boolean | null; note?: number } = {}
+    let noteGlyphs: NoteGlyph[] = []
     const NOTE_INTRO_CFG = { bedStart: 2.5, bedEnd: 2.76, start: 2.66, span: 0.86, charDur: 0.34 }
-    const NOTE_SWAP_CFG = { bedStart: 0.0, bedEnd: 0.12, start: 0.04, span: 0.42, charDur: 0.28 }
 
     const replay = $('#replay')
     const deckEl = $('#deck'),
       noteEl = $('#note'),
       live = $('#live')
-    const pad2 = (n) => String(n).padStart(2, '0')
+    const trackButtons: HTMLButtonElement[] = []
+    const pad2 = (n: number) => String(n).padStart(2, '0')
 
-    function trackGeomsFor(idx) {
+    function trackGeomsFor(idx: number) {
       const out = []
       let y = deckTop
       for (let i = 0; i < story.phrases.length; i++) {
@@ -462,11 +498,10 @@ export const phrasesScene: CompiledSceneDef = {
     function buildDeckDOM() {
       const n = story.phrases.length
       const h1 = $('header h1')
-      if (h1) {
-        const lead = n === 1 ? '这句话，' : n === 2 ? '这两句话，' : '这三句话，'
-        h1.innerHTML = lead + '<br>一听就知道是你'
-      }
+      const lead = n === 1 ? '这句话，' : n === 2 ? '这两句话，' : '这三句话，'
+      h1.innerHTML = lead + '<br>一听就知道是你'
       deckEl.replaceChildren()
+      trackButtons.length = 0
       story.phrases.forEach((p, idx) => {
         const btn = document.createElement('button')
         btn.type = 'button'
@@ -494,7 +529,7 @@ export const phrasesScene: CompiledSceneDef = {
           const ln = document.createElement('span')
           ln.className = 'q-line' + (row === 1 ? ' stagger' : '')
           const pos = p.highlight ? line.indexOf(p.highlight) : -1
-          const pushChars = (parent, str, isHL) => {
+          const pushChars = (parent: HTMLElement, str: string, isHL: boolean) => {
             for (const ch of [...str]) {
               const s = document.createElement('span')
               s.className = 'ch'
@@ -517,10 +552,10 @@ export const phrasesScene: CompiledSceneDef = {
         })
 
         btn.append(idxEl, cue, qbox)
-        btn.onclick = () => {
+        scene.on(btn, 'click', () => {
           if (idx !== activeIdx) selectTrack(idx, true)
-        }
-        btn.onkeydown = (e) => {
+        })
+        scene.on(btn, 'keydown', (e) => {
           let next
           if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (idx + 1) % story.phrases.length
           else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft')
@@ -530,23 +565,24 @@ export const phrasesScene: CompiledSceneDef = {
           if (next !== undefined) {
             e.preventDefault()
             selectTrack(next, true)
-            deckEl.children[next].focus()
+            trackButtons[next].focus()
           }
-        }
+        })
+        trackButtons.push(btn)
         deckEl.append(btn)
       })
     }
 
-    function applyTrackGeoms(geoms) {
-      for (let i = 0; i < deckEl.children.length; i++) {
-        const btn = deckEl.children[i],
+    function applyTrackGeoms(geoms: TrackGeom[]) {
+      for (let i = 0; i < trackButtons.length; i++) {
+        const btn = trackButtons[i],
           g = geoms[i]
         btn.style.top = g.top.toFixed(1) + 'px'
         btn.style.height = g.height.toFixed(1) + 'px'
-        const qbox = btn.querySelector('.quote-box')
+        const qbox = btn.querySelector<HTMLElement>('.quote-box')
         if (qbox) {
           let qSize = round(31 - 4 * c)
-          const qLines = [...qbox.querySelectorAll('.q-line')]
+          const qLines = [...qbox.querySelectorAll<HTMLElement>('.q-line')]
           for (const ln of qLines) ln.style.fontSize = qSize + 'px'
           const maxW = 332
           while (qSize > 19 && qLines.some((ln) => ln.scrollWidth > maxW)) {
@@ -628,8 +664,8 @@ export const phrasesScene: CompiledSceneDef = {
       }
     }
 
-    function drawNoteScramble(tEff, live, cfg) {
-      if (motion.matches || !noteGlyphs.length) return false
+    function drawNoteScramble(tEff: number, live: number, cfg: typeof NOTE_INTRO_CFG) {
+      if (scene.reducedMotion || !noteGlyphs.length) return false
       if (tEff >= cfg.start + cfg.span + cfg.charDur + 0.08) return false
       if (tEff < cfg.bedStart) return true
       const bedA = ease(cfg.bedStart, cfg.bedEnd, tEff)
@@ -668,81 +704,10 @@ export const phrasesScene: CompiledSceneDef = {
       return true
     }
 
-    function buildAxesDOM() {
-      axisKnobs = []
-      return
-    }
-    function _unusedBuildAxesDOM() {
-      axisKnobs = []
-      axesEl.replaceChildren()
-      const list = story.styleAxes || []
-      if (!list.length) return
-      const ns = 'http://www.w3.org/2000/svg'
-      const el = (tag, attrs) => {
-        const n = document.createElementNS(ns, tag)
-        for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v)
-        return n
-      }
-      list.forEach((ax) => {
-        const row = document.createElement('div')
-        row.className = 'axis-row'
-        row.setAttribute('role', 'img')
-        const pct = round(ax.position * 100)
-        const leanText =
-          ax.position >= 0.5 ? `更偏向「${ax.right}」（${pct}%）` : `更偏向「${ax.left}」（${100 - pct}%）`
-        row.setAttribute('aria-label', `${ax.left} 与 ${ax.right} 之间，${leanText}`)
-
-        const labels = document.createElement('div')
-        labels.className = 'axis-labels'
-        const l = document.createElement('span')
-        l.textContent = ax.left
-        if (ax.position < 0.5) l.className = 'lean'
-        const r = document.createElement('span')
-        r.textContent = ax.right
-        if (ax.position >= 0.5) r.className = 'lean'
-        labels.append(l, r)
-
-        const svg = el('svg', { class: 'axis-svg', viewBox: '0 0 334 22', 'aria-hidden': 'true' })
-        const dots = []
-        for (let i = 0; i <= 16; i++) {
-          const frac = i / 16,
-            x = 6 + frac * 322,
-            mid = i === 8
-          const d = el('circle', { cx: x, cy: 11, r: mid ? 2.1 : 1.55, fill: mid ? '#8b909d' : '#b8bcc6' })
-          svg.append(d)
-          dots.push({ d, frac, mid })
-        }
-        const g = el('g', { transform: 'translate(167 0)' })
-        g.append(el('circle', { cx: 0, cy: 11, r: 8.2, fill: '#fafaf6', stroke: blue, 'stroke-width': 1.6 }))
-        g.append(el('circle', { cx: 0, cy: 11, r: 4.4, fill: blue }))
-        svg.append(g)
-        row.append(labels, svg)
-        axesEl.append(row)
-        axisKnobs.push({ g, dots, target: ax.position })
-      })
-    }
-
-    function updateAxisKnobs(_p) {
-      return
-    }
-    function _unusedUpdateAxisKnobs(p) {
-      for (const k of axisKnobs) {
-        const cur = lerp(0.5, k.target, p)
-        k.g.setAttribute('transform', `translate(${(6 + cur * 322).toFixed(2)} 0)`)
-        const lo = min(0.5, cur),
-          hi = max(0.5, cur)
-        for (const { d, frac, mid } of k.dots) {
-          const inside = frac > lo + 0.005 && frac < hi - 0.005
-          d.setAttribute('r', mid ? 2.1 : inside ? 2.0 : 1.55)
-          d.setAttribute('fill', inside ? '#565b68' : mid ? '#8b909d' : '#b8bcc6')
-        }
-      }
-    }
-
     function measureActiveChars() {
       charMetrics = []
       domCache.mark = null
-      const btn = deckEl.children[activeIdx]
+      const btn = trackButtons[activeIdx]
       if (!btn) return
       const br = btn.getBoundingClientRect(),
         sr = $('#sheet').getBoundingClientRect(),
@@ -759,7 +724,7 @@ export const phrasesScene: CompiledSceneDef = {
         hlSpan = { x0: 140, x1: 240, cy: expH * 0.5 }
       }
 
-      const chars = [...btn.querySelectorAll('.ch')]
+      const chars = [...btn.querySelectorAll<HTMLElement>('.ch')]
       chars.forEach((el, i) => {
         const r = el.getBoundingClientRect()
         const cx = (r.left - br.left) / s + r.width / s / 2
@@ -786,12 +751,12 @@ export const phrasesScene: CompiledSceneDef = {
 
     // Smooth C-infinity analytical flight curve — constant flowing velocity, zero waypoint braking
     const BIRD_END = 2.65
-    function birdXY(f) {
+    function birdXY(f: number) {
       const x = lerp(-64, 478, f) + 22 * sin(f * tau)
       const y = deckTop + deckH * (0.36 - 0.12 * sin(f * PI) + 0.17 * sin(f * tau - 0.55))
       return [x, y]
     }
-    function birdPose(t) {
+    function birdPose(t: number): [number, number, number, number, number] {
       const f = clamp(t / BIRD_END)
       const [x, y] = birdXY(f)
       const [x0, y0] = birdXY(max(0, f - 0.015)),
@@ -806,12 +771,13 @@ export const phrasesScene: CompiledSceneDef = {
     function buildFeatherAnchors() {
       charFeathers = []
       divFeathers = []
-      const batches = new Map()
-      const enqueue = (p, tRaw) => {
+      const batches = new Map<number, Feather[]>()
+      const enqueue = (p: Feather, tRaw: number) => {
         const at = round(max(0.14, min(2.25, tRaw)) * 20) / 20
         p.tStart = at
-        if (!batches.has(at)) batches.set(at, [])
-        batches.get(at).push(p)
+        const batch = batches.get(at)
+        if (batch) batch.push(p)
+        else batches.set(at, [p])
       }
 
       // 1) Quote glyph feathers (4 per normal char, 6 per highlight char)
@@ -828,6 +794,7 @@ export const phrasesScene: CompiledSceneDef = {
             ci,
             isHL: cm.isHL,
             dur,
+            tStart: 0,
             arrive: 0,
             drift: (hash(n + 2) - 0.5) * 76,
             lift: 22 + hash(n + 3) * 38,
@@ -862,6 +829,7 @@ export const phrasesScene: CompiledSceneDef = {
             x,
             u,
             dur,
+            tStart: 0,
             arrive: 0,
             drift: (hash(n + 3) - 0.5) * 54,
             lift: 14 + hash(n + 4) * 32,
@@ -878,7 +846,7 @@ export const phrasesScene: CompiledSceneDef = {
 
       // Sample actual articulated bird silhouettes once per quantized frame
       for (const [t, batch] of batches) {
-        const cells = []
+        const cells: Cell[] = []
         const pos = birdPose(t)
         bird(...pos, 1, cells)
         if (!cells.length) {
@@ -903,7 +871,7 @@ export const phrasesScene: CompiledSceneDef = {
       }
     }
 
-    function spawnSwitchGust(geom) {
+    function spawnSwitchGust(geom: TrackGeom) {
       switchGust = []
       for (let i = 0; i < 56; i++) {
         const u = hash(i * 43 + activeIdx * 17)
@@ -922,8 +890,8 @@ export const phrasesScene: CompiledSceneDef = {
     }
 
     function layout() {
-      const w = __win.innerWidth,
-        h = __win.innerHeight
+      const w = scene.width,
+        h = scene.height
       ratio = min(w / 390, h / (w / h > 2 / 3 ? 844 : 670))
       height = min(925, h / ratio)
       c = clamp((844 - height) / 174)
@@ -989,7 +957,7 @@ export const phrasesScene: CompiledSceneDef = {
       buildFeatherAnchors()
     }
 
-    function drawInactiveTape(trackIdx, g, alpha, clock) {
+    function drawInactiveTape(trackIdx: number, g: TrackGeom, alpha: number, clock: number) {
       if (alpha <= 0.01) return
       const p = story.phrases[trackIdx]
       const full = p.lines.join('')
@@ -1027,7 +995,17 @@ export const phrasesScene: CompiledSceneDef = {
     }
 
     // One single continuously-morphing ASCII divider glyph (with highlight resonance on active bottom line!)
-    function drawDividerGlyph(lineIdx, col, x, y, activeWeight, bottomWeight, span, clock, alpha = 1) {
+    function drawDividerGlyph(
+      lineIdx: number,
+      col: number,
+      x: number,
+      y: number,
+      activeWeight: number,
+      bottomWeight: number,
+      span: Span,
+      clock: number,
+      alpha = 1,
+    ) {
       if (alpha <= 0.01) return
       const distToHL =
         x >= span.x0 - 8 && x <= span.x1 + 8
@@ -1065,21 +1043,21 @@ export const phrasesScene: CompiledSceneDef = {
       }
     }
 
-    function compose(seconds, clockOverride = null) {
+    function compose(seconds: number, clockOverride: number | null = null) {
       time = seconds
       const clock = clockOverride !== null ? clockOverride : idleClock
       sky.clearRect(0, 0, 390, height)
 
-      const geoms = currGeoms || targetGeoms
+      const geoms = currGeoms
       const activeG = geoms[activeIdx]
       const lineYs = [geoms[0].top, ...geoms.map((g) => g.bottom)]
       const isSwitching = switchProg < 1
 
       // Weight of each divider line (smoothly crossfaded during track switch)
-      const wPrev = (i) => (i === prevIdx || i === prevIdx + 1 ? 1 : 0)
-      const wCurr = (i) => (i === activeIdx || i === activeIdx + 1 ? 1 : 0)
-      const bPrev = (i) => (i === prevIdx + 1 ? 1 : 0)
-      const bCurr = (i) => (i === activeIdx + 1 ? 1 : 0)
+      const wPrev = (i: number) => (i === prevIdx || i === prevIdx + 1 ? 1 : 0)
+      const wCurr = (i: number) => (i === activeIdx || i === activeIdx + 1 ? 1 : 0)
+      const bPrev = (i: number) => (i === prevIdx + 1 ? 1 : 0)
+      const bCurr = (i: number) => (i === activeIdx + 1 ? 1 : 0)
       const swF = isSwitching ? easeIO(switchProg) : 1
 
       // 1. Living ASCII dividers (during entrance, each glyph physically peels off the bird's wings!)
@@ -1106,16 +1084,16 @@ export const phrasesScene: CompiledSceneDef = {
       for (let i = 0; i < story.phrases.length; i++) {
         if (i === activeIdx) continue
         const tAlpha = ease(1.75 + i * 0.16, 2.65 + i * 0.16, seconds)
-        const btn = deckEl.children[i]
-        if (btn) btn.style.opacity = tAlpha
+        const btn = trackButtons[i]
+        if (btn) btn.style.opacity = String(tAlpha)
         drawInactiveTape(i, geoms[i], tAlpha, clock)
       }
-      if (deckEl.children[activeIdx]) deckEl.children[activeIdx].style.opacity = 1
+      if (trackButtons[activeIdx]) trackButtons[activeIdx].style.opacity = '1'
 
       // 3. Index & subtle hint inside active track
-      const activeBtn = deckEl.children[activeIdx]
-      const idxEl = activeBtn?.querySelector('.track-idx')
-      if (idxEl) idxEl.style.opacity = ease(0.45, 1.15, seconds)
+      const activeBtn = trackButtons[activeIdx]
+      const idxEl = activeBtn?.querySelector<HTMLElement>('.track-idx')
+      if (idxEl) idxEl.style.opacity = String(ease(0.45, 1.15, seconds))
 
       // 4. Quote glyph feathers physically peeling off the bird's body & converging into each Chinese char!
       if (seconds < duration) {
@@ -1226,53 +1204,42 @@ export const phrasesScene: CompiledSceneDef = {
         bird(...birdPose(seconds), alpha)
       }
 
-      // 8. Bottom note / toggled axes
-      if (!axesOpen) {
-        let noteOp = 1
-        if (noteSwapActive && !motion.matches) {
-          const active = drawNoteScramble(noteSwapElapsed, clock, NOTE_SWAP_CFG)
-          if (!active) noteSwapActive = false
-          noteOp = active ? 0 : 1
-        } else if (!motion.matches && seconds < duration) {
-          const active = drawNoteScramble(seconds, clock, NOTE_INTRO_CFG)
-          noteOp = active ? 0 : 1
-        }
-        if (domCache.note !== noteOp) {
-          noteEl.style.opacity = String(noteOp)
-          noteEl.style.transform = 'none'
-          domCache.note = noteOp
-        }
+      // 8. Bottom note
+      const scrambling =
+        !scene.reducedMotion && seconds < duration && drawNoteScramble(seconds, clock, NOTE_INTRO_CFG)
+      const noteOp = scrambling ? 0 : 1
+      if (domCache.note !== noteOp) {
+        noteEl.style.opacity = String(noteOp)
+        noteEl.style.transform = 'none'
+        domCache.note = noteOp
       }
-      /* axes & toggle-axes removed */
     }
 
-    function setSwitchProgress(p) {
+    function setSwitchProgress(p: number) {
       cancelAnimationFrame(switchRaf)
       switchProg = clamp(p)
       const f = easeIO(switchProg)
-      if (prevGeoms && targetGeoms) {
-        currGeoms = targetGeoms.map((t, i) => ({
-          top: lerp(prevGeoms[i].top, t.top, f),
-          height: lerp(prevGeoms[i].height, t.height, f),
-          bottom: lerp(prevGeoms[i].bottom, t.bottom, f),
-        }))
-        applyTrackGeoms(currGeoms)
-      }
+      currGeoms = targetGeoms.map((t, i) => ({
+        top: lerp(prevGeoms[i].top, t.top, f),
+        height: lerp(prevGeoms[i].height, t.height, f),
+        bottom: lerp(prevGeoms[i].bottom, t.bottom, f),
+      }))
+      applyTrackGeoms(currGeoms)
       currSpan = { x0: lerp(prevSpan.x0, targetSpan.x0, f), x1: lerp(prevSpan.x1, targetSpan.x1, f) }
       compose(max(time, duration))
     }
 
-    function selectTrack(idx, animate = true) {
+    function selectTrack(idx: number, animate = true) {
       if (idx < 0 || idx >= story.phrases.length) return
       const changed = idx !== activeIdx
       if (changed) {
         prevIdx = activeIdx
-        prevGeoms = (currGeoms || targetGeoms).map((g) => ({ ...g }))
+        prevGeoms = currGeoms.map((g) => ({ ...g }))
         prevSpan = { ...currSpan }
       }
       activeIdx = idx
-      for (let i = 0; i < deckEl.children.length; i++) {
-        const b = deckEl.children[i]
+      for (let i = 0; i < trackButtons.length; i++) {
+        const b = trackButtons[i]
         b.setAttribute('aria-selected', i === idx ? 'true' : 'false')
         b.tabIndex = i === idx ? 0 : -1
       }
@@ -1284,12 +1251,12 @@ export const phrasesScene: CompiledSceneDef = {
       live.textContent = story.phrases[idx].lines.join('')
 
       cancelAnimationFrame(switchRaf)
-      if (changed && animate && !motion.matches && time >= duration) {
+      if (changed && animate && !scene.reducedMotion && time >= duration) {
         spawnSwitchGust(targetGeoms[idx])
         switchProg = 0
         applyTrackGeoms(prevGeoms)
         switchStart = performance.now()
-        const tick = (now) => {
+        const tick = (now: number) => {
           const p = clamp((now - switchStart) / 560)
           setSwitchProgress(p)
           if (p < 1) switchRaf = requestAnimationFrame(tick)
@@ -1314,77 +1281,17 @@ export const phrasesScene: CompiledSceneDef = {
       }
     }
 
-    function setAxesOpen(_open) {
-      axesOpen = false
-      noteEl.hidden = false
-      return
-    }
-    function _unusedSetAxesOpen(open) {
-      const wasOpen = axesOpen
-      cancelAnimationFrame(noteSwapRaf)
-      noteSwapActive = false
-      axesOpen = !!open && (story.styleAxes || []).length > 0
-      noteEl.hidden = axesOpen
-      axesEl.hidden = !axesOpen
-      toggleBtn.setAttribute('aria-expanded', axesOpen ? 'true' : 'false')
-      toggleLabel.textContent = axesOpen ? '返回短评' : '查看协作偏好'
-      iconSliders.toggleAttribute('hidden', axesOpen)
-      iconChevron.toggleAttribute('hidden', axesOpen)
-      iconBack.toggleAttribute('hidden', !axesOpen)
-      if (axesOpen) {
-        axesEl.style.opacity = 1
-        if (motion.matches || __win.__deterministic) {
-          updateAxisKnobs(1)
-        } else {
-          const t0 = performance.now()
-          const tick = (now) => {
-            const p = ease(0, 1, clamp((now - t0) / 520))
-            updateAxisKnobs(p)
-            if (p < 1 && axesOpen) requestAnimationFrame(tick)
-          }
-          requestAnimationFrame(tick)
-        }
-      } else if (wasOpen) {
-        measureNoteGlyphs()
-        if (!motion.matches && !__win.__deterministic && time >= duration) {
-          noteSwapActive = true
-          noteSwapElapsed = 0
-          domCache.note = -1
-          const t0 = performance.now(),
-            baseClock = idleClock
-          const tick = (now) => {
-            if (!noteSwapActive) {
-              idleClock = baseClock + noteSwapElapsed
-              compose(time, idleClock)
-              return
-            }
-            noteSwapElapsed = max(0, (now - t0) / 1000)
-            compose(time, baseClock + noteSwapElapsed)
-            if (noteSwapActive) noteSwapRaf = requestAnimationFrame(tick)
-            else {
-              idleClock = baseClock + noteSwapElapsed
-              compose(time, idleClock)
-            }
-          }
-          noteSwapRaf = requestAnimationFrame(tick)
-        } else {
-          domCache.note = -1
-          compose(time, idleClock)
-        }
-      }
-    }
-
     function startIdleLoop() {
       cancelAnimationFrame(idleRaf)
-      if (motion.matches || __win.__deterministic) return
+      if (scene.reducedMotion) return
       let last = performance.now(),
         acc = 0
-      const loop = (now) => {
+      const loop = (now: number) => {
         const dt = min(0.08, (now - last) / 1000)
         last = now
         acc += dt
         if (acc >= 0.05) {
-          if (time >= duration && switchProg >= 1 && !__win.__deterministic) {
+          if (time >= duration && switchProg >= 1) {
             idleClock += acc
             compose(time, idleClock)
           }
@@ -1398,8 +1305,6 @@ export const phrasesScene: CompiledSceneDef = {
     function finish() {
       cancelAnimationFrame(raf)
       cancelAnimationFrame(switchRaf)
-      cancelAnimationFrame(noteSwapRaf)
-      noteSwapActive = false
       switchProg = 1
       prevIdx = activeIdx
       currGeoms = targetGeoms.map((g) => ({ ...g }))
@@ -1411,20 +1316,18 @@ export const phrasesScene: CompiledSceneDef = {
     function play() {
       cancelAnimationFrame(raf)
       cancelAnimationFrame(switchRaf)
-      cancelAnimationFrame(noteSwapRaf)
-      noteSwapActive = false
       switchProg = 1
       prevIdx = activeIdx
       domCache = {}
       for (const cm of charMetrics) cm.vis = -1
-      setAxesOpen(false)
-      if (motion.matches) {
+      noteEl.hidden = false
+      if (scene.reducedMotion) {
         idleClock = 0
         return finish()
       }
       start = null
       compose(0, 0)
-      const frame = (now) => {
+      const frame = (now: number) => {
         if (start === null) start = now
         const t = max(0, (now - start) / 1000)
         if (t >= duration) {
@@ -1438,72 +1341,41 @@ export const phrasesScene: CompiledSceneDef = {
     }
 
     function loadStory() {
-      story = __ctrl.getStory('05') || selectedStory()
       activeIdx = 0
       prevIdx = 0
-      axesOpen = false
       buildDeckDOM()
       buildNoteDOM()
-      buildAxesDOM()
-      setAxesOpen(false)
+      noteEl.hidden = false
       layout()
       live.textContent = story.phrases[0].lines.join('')
     }
 
-    replay.onclick = () => {
+    scene.on(replay, 'click', () => {
       selectTrack(activeIdx, false)
       buildFeatherAnchors()
       play()
-    }
-    /* toggleBtn removed */
-    __win.addEventListener('hashchange', () => {
+    })
+    scene.on(window, 'hashchange', () => {
       if (!ready) return
       loadStory()
       play()
     })
-    __win.addEventListener('keydown', (e) => {
-      if (!ready) return
-      if (e.key === 'Escape' && axesOpen) setAxesOpen(false)
-    })
-    __win.addEventListener('resize', () => {
+    scene.on(window, 'resize', () => {
       if (ready) {
         layout()
         compose(time)
       }
     })
-    motion.addEventListener('change', () => {
+    function onMotionChange() {
       if (ready) {
-        replay.hidden = motion.matches
-        if (motion.matches) {
+        replay.hidden = scene.reducedMotion
+        if (scene.reducedMotion) {
           cancelAnimationFrame(idleRaf)
           idleClock = 0
         } else startIdleLoop()
         finish()
       }
-    })
-
-    __win.stories = stories
-    __win.compose = compose
-    __win.finish = finish
-    __win.selectTrack = selectTrack
-    __win.setSwitchProgress = setSwitchProgress
-    __win.setAxesOpen = setAxesOpen
-    __win.duration = duration
-    __win.birdPose = birdPose
-    __win.BIRD_END = BIRD_END
-    Object.defineProperties(__win, {
-      ready: { get: () => ready },
-      story: { get: () => story },
-      activeIdx: { get: () => activeIdx },
-      axesOpen: { get: () => axesOpen },
-      time: { get: () => time },
-      ratio: { get: () => ratio },
-      hlSpan: { get: () => hlSpan },
-      deckTop: { get: () => deckTop },
-      deckH: { get: () => deckH },
-      expH: { get: () => expH },
-      cmpH: { get: () => cmpH },
-    })
+    }
 
     Promise.all([
       document.fonts.load('600 26px "Glow Sans SC Extended"'),
@@ -1511,18 +1383,20 @@ export const phrasesScene: CompiledSceneDef = {
       document.fonts.load('400 15.5px "Glow Sans SC Extended"'),
       ...[500, 600].map((w) => document.fonts.load(w + ' 15px "Archivo Expanded"')),
     ]).then(() => {
+      if (scene.disposed) return
       loadStory()
       ready = true
-      replay.hidden = motion.matches
+      replay.hidden = scene.reducedMotion
       play()
       startIdleLoop()
     })
 
-    __ctrl.registerActions({
+    return {
+      onMotionChange,
       redraw: () => {
-        if (ready && typeof compose === 'function') compose(time)
+        if (ready) compose(time)
       },
-      getState: () => ({ ready, time, activeIdx, axesOpen }),
-    })
+      getState: () => ({ ready, time, activeIdx, axesOpen: false }),
+    }
   },
 }

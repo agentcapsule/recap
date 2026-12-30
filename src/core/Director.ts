@@ -1,8 +1,8 @@
 import birdAtlasUrl from '../assets/bird-atlas.png';
 import { BirdActor } from './BirdActor';
 import { clamp, ease, easeIO, easeOutCubic } from './AsciiEffects';
-import { SceneRunner, type CompiledSceneDef, type LiveBirdSnapshot } from './SceneRunner';
-import type { SurfaceMode } from './SceneTypes';
+import { SceneRunner, type LiveBirdSnapshot } from './SceneRunner';
+import type { SceneRegistry, SurfaceMode } from './SceneTypes';
 import { computeMetrics, type StageMetrics } from './Viewport';
 import { exportPngDataUrl } from './ShareExporter';
 import type { RecapReportV3 } from '../data/schema';
@@ -11,7 +11,7 @@ import { encodeV3ShareUrl, getSceneLabel, parseImportedJson, type SceneId } from
 export interface DirectorOptions {
   report: RecapReportV3;
   sceneIds: SceneId[];
-  scenes: Record<SceneId, CompiledSceneDef>;
+  scenes: SceneRegistry;
   onSwitchPersona: () => void;
   onImportReport: (report: RecapReportV3) => void;
 }
@@ -57,7 +57,7 @@ export class Director {
   readonly bird = new BirdActor();
   private report: RecapReportV3;
   private sceneIds: SceneId[];
-  private scenes: Record<SceneId, CompiledSceneDef>;
+  private scenes: SceneRegistry;
   private onSwitchPersona: () => void;
   private onImportReport: (r: RecapReportV3) => void;
 
@@ -75,7 +75,8 @@ export class Director {
   private wheelCooldown = 0;
   private swipeStart: { x: number; y: number; blocked: boolean } | null = null;
   private suppressClickUntil = 0;
-  private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly motion = matchMedia('(prefers-reduced-motion: reduce)');
+  private reducedMotion = this.motion.matches;
   private globalWingClock = 0;
   private transitionCount = 0;
 
@@ -302,8 +303,10 @@ export class Director {
         try { window.scrollTo(0, 0); } catch { /* ignore */ }
       }, { signal });
     }
-    const mm = matchMedia('(prefers-reduced-motion: reduce)');
-    mm.addEventListener?.('change', e => { this.reducedMotion = e.matches; }, { signal });
+    this.motion.addEventListener('change', e => {
+      this.reducedMotion = e.matches;
+      this.activeRunner?.setReducedMotion(e.matches);
+    }, { signal });
   }
 
   private rebuildNav(): void {
@@ -382,6 +385,7 @@ export class Director {
     runner = new SceneRunner(def, this.sceneLayer, {
       report: this.report,
       sharedBirdAtlas: atlas,
+      reducedMotion: this.reducedMotion,
       stackEl: this.sceneLayer,
       wingOffset: this.globalWingClock,
       onSurfaceChange: mode => {
@@ -405,7 +409,6 @@ export class Director {
           openModal: (url, name, title) => this.openShareModal(url, name, title),
         });
       },
-      onUserInteract: () => this.stopAutoplay(),
     });
 
     this.liveEl.textContent = `${id} ${getSceneLabel(id, this.report)}`;

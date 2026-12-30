@@ -62,6 +62,13 @@ pnpm encode examples/sample.json
 
 [场景注册表](../src/scenes/index.ts) 将数字屏号映射到同名业务目录。以第 09 屏为例，直接编辑 [模板](../src/scenes/letter/template.html)、[样式](../src/scenes/letter/style.css) 和 [场景逻辑](../src/scenes/letter/index.ts)。模板只包含场景内部的 HTML，样式选择器保留对应的 `.scene-host[data-sid='09']` 前缀，避免转场时两屏样式互相影响。Vite 通过 `?raw` 导入模板和样式，再由 [SceneRunner](../src/core/SceneRunner.ts) 挂载，无需生成场景代码。
 
+每屏实现 [SceneDefinition](../src/core/SceneTypes.ts) 的 `mount(ctx)`，返回重绘、自动播放和测试所需的动作。屏号决定 [StoryMapper](../src/core/StoryMapper.ts) 提供的 `ctx.story` 类型；缺少数据的可选章节在挂载前跳过。
+
+- 用 `ctx.query()` 查询模板中必有的元素，可选元素用 `ctx.root.querySelector()`。转场期间两屏可能同时存在。
+- 通过 `ctx.on()` 注册事件，使用上下文提供的动画帧和定时器。退出时解绑事件，卸载时取消剩余任务；字体加载等异步操作完成后先检查 `ctx.disposed`。
+- 从 `ctx.reducedMotion` 读取动效偏好，播放器仅通知当前场景执行 `onMotionChange()`。
+- 导航和图片保存分别调用 `ctx.navigate()` 和 `ctx.savePng()`。
+
 浏览器测试需要本机安装 Chrome，读取的是构建后的 `dist/index.html`。在同一台机器、同一 Chrome 版本下进行视觉对比：
 
 1. 修改前运行 `pnpm build` 和 `pnpm test:visual --update`，记录十屏在 320×568、390×844 和 1320×900 下的静态截图。

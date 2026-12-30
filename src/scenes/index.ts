@@ -1,5 +1,4 @@
-import type { CompiledSceneDef } from '../core/SceneRunner'
-import type { SceneId } from '../data/adapter'
+import type { SceneRegistry } from '../core/SceneTypes'
 import { openingScene } from './opening'
 import { rhythmScene } from './rhythm'
 import { clockScene } from './clock'
@@ -11,7 +10,7 @@ import { portraitScene } from './portrait'
 import { letterScene } from './letter'
 import { sealScene } from './seal'
 
-export const SCENES: Record<SceneId, CompiledSceneDef> = {
+export const SCENES: SceneRegistry = {
   '01': openingScene,
   '02': rhythmScene,
   '03': clockScene,

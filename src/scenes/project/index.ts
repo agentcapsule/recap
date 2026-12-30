@@ -1,140 +1,37 @@
-// @ts-nocheck
-import type { CompiledSceneDef } from '../../core/SceneRunner'
+import type { SceneDefinition } from '../../core/SceneTypes'
 import html from './template.html?raw'
 import css from './style.css?raw'
 
-export const projectScene: CompiledSceneDef = {
+type Glyph = { key: number; band: number; sz: number }
+type Cell = { x: number; y: number; key: number; band: number }
+type MovingGlyph = Glyph & { t0: number; t1: number; sx: number; sy: number }
+type FlyingGlyph = MovingGlyph & { tx: number; ty: number }
+type CharMetric = { el: HTMLSpanElement; isPunct: boolean; cx: number; cy: number; vis: number }
+type IntroChar = CharMetric & { u: number; isEm: boolean }
+type SwitchingChar = CharMetric & { swStart: number; swLock: number }
+interface PageOptions {
+  tilt?: number
+  fold?: number
+  looseWeight?: number
+  alignProgress?: number
+  strikeProgress?: number
+  titleProgress?: number
+  stampScale?: number
+  stampAlpha?: number
+  convergeProgress?: number
+}
+
+export const projectScene: SceneDefinition<'06'> = {
   id: '06',
   initialPhase: '',
   css,
   html,
-  run(
-    __win: any,
-    document: any,
-    __ctrl: any,
-    requestAnimationFrame: any,
-    cancelAnimationFrame: any,
-    setTimeout: any,
-    clearTimeout: any,
-    setInterval: any,
-    clearInterval: any,
-  ) {
-    // Minimal Skill JSON Schema — Agent emits only text/counts; Manuscript Page auto-generates.
-    const STORIES = {
-      xiaoman: {
-        title: '今年，最上心的作品',
-        project: '声音小书《附近》',
-        days: 39,
-        spanLabel: '05–11 月',
-        total: 26,
-        unit: '场',
-        intro: {
-          before: '这是今年你反复磨得最久的作品。\n点一下，陪它',
-          em: '从草稿走到定稿',
-          after: '。',
-          cta: '开始重走一遍',
-        },
-        draftItems: [
-          { code: '01', text: '二十几段鸟声雨声', cut: false },
-          { code: '02', text: '街景封面照片', cut: true },
-          { code: '03', text: '按时间排的目录', cut: false },
-          { code: '04', text: '封面年份与日期', cut: true },
-          { code: '05', text: '米白纸面与留白', cut: false },
-        ],
-        stages: [
-          {
-            code: '01',
-            label: '起稿',
-            months: '05–07 月',
-            count: 7,
-            cta: '划掉多余的两项',
-            before: '零散的鸟声和雨声摊满一页，\n你挑出二十几段，第一次',
-            em: '排出了目录',
-            after: '。',
-          },
-          {
-            code: '02',
-            label: '删减',
-            months: '08–09 月',
-            count: 11,
-            cta: '收拢成书，落印定稿',
-            before: '最胶着的十一场都在做减法——\n照片和日期',
-            em: '接连拿掉',
-            after: '，\n不想它像过期台历。',
-          },
-          {
-            code: '03',
-            label: '印样',
-            months: '10–11 月',
-            count: 8,
-            cta: '再从头走一遍',
-            before: '你花最多力气的，不是往上加，\n而是一点点',
-            em: '减到只剩真正想留下的',
-            after: '。',
-            summaryNote: '三十九天、二十六场对话，\n米白封面上最后只留两个字：《附近》。',
-          },
-        ],
-      },
-      azhou: {
-        title: '今年，最在意的项目',
-        project: '开源小工具 · Relay',
-        days: 47,
-        spanLabel: '03–11 月',
-        total: 38,
-        unit: '场',
-        intro: {
-          before: '这是今年你投入最深的一个项目。\n点一下，陪它',
-          em: '从草稿走到开源',
-          after: '。',
-          cta: '开始重走一遍',
-        },
-        draftItems: [
-          { code: '01', text: '几行替代命令脚本', cut: false },
-          { code: '02', text: '多端插件扩展层', cut: true },
-          { code: '03', text: '零依赖核心转发', cut: false },
-          { code: '04', text: '复杂的预加载缓存', cut: true },
-          { code: '05', text: '给别人用的说明文档', cut: false },
-        ],
-        stages: [
-          {
-            code: '01',
-            label: '起手',
-            months: '03–05 月',
-            count: 11,
-            cta: '推倒多余的两项',
-            before: '最初只想写',
-            em: '几行脚本',
-            after: '，\n省掉每天重复敲的那串命令。',
-          },
-          {
-            code: '02',
-            label: '推倒',
-            months: '06–08 月',
-            count: 15,
-            cta: '收口开源，落印定稿',
-            before: '写到一半嫌太重，十五场往返里，\n你干脆把臃肿架构',
-            em: '推倒重来',
-            after: '。',
-          },
-          {
-            code: '03',
-            label: '落地',
-            months: '09–11 月',
-            count: 12,
-            cta: '再从头走一遍',
-            before: '你没有急着把它做大，\n反而让它',
-            em: '真正跑进了别人的电脑里',
-            after: '。',
-            summaryNote: '四十七天、三十八个短窗口，\n从自用脚本磨成了开源工具 Relay。',
-          },
-        ],
-      },
-    }
-
-    function buildActiveStory() {
-      const isAz = __win.location.hash === '#azhou'
-      const base = __ctrl.getStory('06') || (isAz ? STORIES.azhou : STORIES.xiaoman)
-      const params = new URLSearchParams(__win.location.search)
+  mount(scene) {
+    const { requestAnimationFrame, cancelAnimationFrame, setTimeout, clearTimeout } = scene
+    function buildActiveStory(): typeof scene.story {
+      const isAz = scene.personaId === 'azhou'
+      const base = scene.story
+      const params = new URLSearchParams(location.search)
       const stParam = params.get('stages')
       if (stParam === '2') {
         const s0 = base.stages[0],
@@ -185,64 +82,64 @@ export const projectScene: CompiledSceneDef = {
 
     const tau = Math.PI * 2,
       { sin, cos, abs, floor, round, min, max, sqrt, pow, exp, atan2, PI } = Math
-    const clamp = (x) => max(0, min(1, x)),
-      lerp = (a, b, t) => a + (b - a) * t
-    function ease(a, b, t) {
+    const clamp = (x: number) => max(0, min(1, x)),
+      lerp = (a: number, b: number, t: number) => a + (b - a) * t
+    function ease(a: number, b: number, t: number) {
       let f = clamp((t - a) / (b - a))
       return f * f * (3 - 2 * f)
     }
-    function easeOut(t) {
+    function easeOut(t: number) {
       let f = clamp(t)
       return 1 - pow(1 - f, 3)
     }
-    function easeIO(t) {
+    function easeIO(t: number) {
       t = clamp(t)
       return t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2
     }
-    function hash(i) {
+    function hash(i: number) {
       i = Math.imul(i ^ (i >>> 16), 0x7feb352d)
       i = Math.imul(i ^ (i >>> 15), 0x846ca68b)
       return ((i ^ (i >>> 16)) >>> 0) / 4294967296
     }
     const period = 16,
       beats = 11
-    function stroke(t) {
+    function stroke(t: number) {
       const q = (t * tau) / period
       return beats * q + 0.72 * sin(q * 3) + 0.35 * sin(5 * q)
     }
-    const $ = (s) => document.querySelector(s),
-      sky = $('#sky').getContext('2d'),
-      paper = $('#paper').getContext('2d')
+    const $ = scene.query,
+      sky = $<HTMLCanvasElement>('#sky').getContext('2d')!,
+      paper = $<HTMLCanvasElement>('#paper').getContext('2d')!
     let height = 844
-    const masks = [document.createElement('canvas').getContext('2d', { willReadFrequently: true })]
-    let pen
+    const masks = [document.createElement('canvas').getContext('2d', { willReadFrequently: true })!]
+    let pen: CanvasRenderingContext2D
     const letters = ".'`:~-_^!i/|=+?sxokfHLX0125689@&#%"
-    const atlas = __win.__SHARED_BIRD_ATLAS__,
+    const atlas = scene.atlas,
       AW = 22,
       AH = 30
-    function mark(index, band, x, y, w, h, a) {
+    function mark(index: number, band: number, x: number, y: number, w: number, h: number, a: number) {
       sky.globalAlpha = min(1, a)
       sky.drawImage(atlas, index * AW, band * AH, AW, AH, x - w * 0.5, y - h * 0.5, w, h)
     }
-    function silhouette(d, k) {
+    function silhouette(d: string, k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.fill(new Path2D(d))
     }
-    function curve(p, k) {
+    function curve(p: number[][], k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.beginPath()
-      pen.moveTo(...p[0])
+      pen.moveTo(p[0][0], p[0][1])
       for (let j = 1; j < p.length; j++) {
-        if (p[j].length === 6) pen.bezierCurveTo(...p[j])
-        else if (p[j].length === 4) pen.quadraticCurveTo(...p[j])
-        else pen.lineTo(...p[j])
+        if (p[j].length === 6) pen.bezierCurveTo(p[j][0], p[j][1], p[j][2], p[j][3], p[j][4], p[j][5])
+        else if (p[j].length === 4) pen.quadraticCurveTo(p[j][0], p[j][1], p[j][2], p[j][3])
+        else pen.lineTo(p[j][0], p[j][1])
       }
       pen.closePath()
       pen.fill()
     }
-    function wing(sign, flex, tipFlex, bank) {
+    function wing(sign: number, flex: number, tipFlex: number, bank: number) {
       // Project shoulder, elbow and wrist separately so the primaries trail a beat.
       const side = sign === 1 ? 1 : 0
       const z = bank + sign * flex,
@@ -252,7 +149,7 @@ export const projectScene: CompiledSceneDef = {
       const elbow = span * cos(z),
         tip = span * cos(zz)
       const bend = sin(z) * 11
-      const m = (x, u) => {
+      const m = (x: number, u: number) => {
         let v = clamp((u - 30) / 75),
           g = clamp((u - 40) / 88)
         return [
@@ -260,7 +157,7 @@ export const projectScene: CompiledSceneDef = {
           y + sign * (elbow * u + (tip - elbow) * v * v * (u - 26)) - 0.065 * x * v + sin(z * 2) * 5 * g,
         ]
       }
-      const path = (arr, k) =>
+      const path = (arr: number[][], k: number) =>
         curve(
           arr.map((row) => {
             let pts = []
@@ -398,7 +295,7 @@ export const projectScene: CompiledSceneDef = {
         0.18,
       )
     }
-    function body(twirl, tail) {
+    function body(twirl: number, tail: number) {
       // forked streamers
       curve(
         [
@@ -439,14 +336,32 @@ export const projectScene: CompiledSceneDef = {
       silhouette('M59 -11 A5.4 5.4 0 1 1 70 -11 A5.4 5.4 0 1 1 59 -11', 0.06)
       silhouette('M62 -11 A3 3 0 1 1 68 -11 A3 3 0 1 1 62 -11', 1)
     }
-    function bird(cx, cy, scale, angle, time, id, opacity = 1, samples = null) {
+    function bird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      time: number,
+      id: number,
+      opacity = 1,
+      samples: Cell[] | null = null,
+    ) {
       if (samples) return __rawBird(cx, cy, scale, angle, time, id, opacity, samples)
-      const adjT = time + __ctrl.wingOffset
-      if (opacity > 0.02) __ctrl.reportBird(cx, cy, scale, angle, adjT, opacity, false)
-      if (__ctrl.suppressBird) return
+      const adjT = time + scene.wingOffset
+      if (opacity > 0.02) scene.reportBird(cx, cy, scale, angle, adjT, opacity, false)
+      if (scene.suppressBird) return
       return __rawBird(cx, cy, scale, angle, adjT, id, opacity, null)
     }
-    function __rawBird(cx, cy, scale, angle, time, id, opacity = 1, samples = null) {
+    function __rawBird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      time: number,
+      id: number,
+      opacity = 1,
+      samples: Cell[] | null = null,
+    ) {
       pen = masks[id]
       const sample = pen.canvas
       const phase = (tau * time) / period
@@ -504,7 +419,7 @@ export const projectScene: CompiledSceneDef = {
     // =====================================================================
     // Manuscript Page Glyph Pools & Constants (方向 1 · 一页稿纸的诞生)
     // =====================================================================
-    const glyphPool = (str) => [...str].map((ch) => letters.indexOf(ch)).filter((i) => i >= 0)
+    const glyphPool = (str: string) => [...str].map((ch) => letters.indexOf(ch)).filter((i) => i >= 0)
     const draftGlyphs = glyphPool('~-=:/+?x')
     const keptGlyphs = glyphPool('=+xoHL')
     const strikeGlyphs = glyphPool('#=/-~')
@@ -513,8 +428,7 @@ export const projectScene: CompiledSceneDef = {
     const scrambleGlyphs = glyphPool('~:/+=xo0fHLX#?sk')
     const markGlyphs = glyphPool('?:!')
 
-    const motion = matchMedia('(prefers-reduced-motion: reduce)')
-    const pad = (n) => String(n).padStart(2, '0')
+    const pad = (n: number) => String(n).padStart(2, '0')
     const INTRO_END = 2.75
     const BIRD_END = 1.65
     const INTRO_BED_START = 1.15
@@ -539,21 +453,21 @@ export const projectScene: CompiledSceneDef = {
     let pageRect = { x: 72, y: 186, w: 246, h: 300, cx: 195, cy: 336 }
     let introOrnY = { top: 290, bot: 510 },
       introSkyY = 195
-    let introPeel = [],
-      introOutSparks = [],
-      strikeCrumbs = [],
-      stampSparks = [],
-      charMetrics = [],
-      summaryCharMetrics = [],
-      introCharMetrics = []
-    let segFillEls = [],
-      stepBtns = []
+    let introPeel: FlyingGlyph[] = [],
+      introOutSparks: FlyingGlyph[] = [],
+      strikeCrumbs: (MovingGlyph & { vx: number; vy: number })[] = [],
+      stampSparks: (Glyph & { ang: number; dist: number; cx: number; cy: number })[] = [],
+      charMetrics: (SwitchingChar & IntroChar)[] = [],
+      summaryCharMetrics: SwitchingChar[] = [],
+      introCharMetrics: IntroChar[] = []
+    let segFillEls: HTMLDivElement[] = [],
+      stepBtns: HTMLButtonElement[] = []
     let ready = false,
       raf = 0,
       start = 0,
       time = 0,
       settled = false
-    let dragX = null,
+    let dragX: number | null = null,
       didSwipe = false,
       swipeTimer = 0
 
@@ -581,23 +495,24 @@ export const projectScene: CompiledSceneDef = {
     let stageActionTop = 0,
       introActionTop = 0
 
-    const devOf = (idx) => (story.stages.length <= 1 ? 1 : idx / (story.stages.length - 1))
-    const archetypeOf = (idx) => {
+    const devOf = (idx: number) => (story.stages.length <= 1 ? 1 : idx / (story.stages.length - 1))
+    const archetypeOf = (idx: number) => {
       const n = story.stages.length
       if (idx <= 0) return 'draft'
       if (idx >= n - 1) return 'final'
       return 'revise'
     }
-    const tiltOf = (idx) => (archetypeOf(idx) === 'draft' ? -0.02 : 0)
-    const foldOf = (idx) => (archetypeOf(idx) === 'draft' ? 18 : archetypeOf(idx) === 'revise' ? 11 : 0)
-    const looseOf = (idx) => (archetypeOf(idx) === 'draft' ? 1 : 0)
-    const getItems = () => story.items || story.draftItems || []
+    const tiltOf = (idx: number) => (archetypeOf(idx) === 'draft' ? -0.02 : 0)
+    const foldOf = (idx: number) =>
+      archetypeOf(idx) === 'draft' ? 18 : archetypeOf(idx) === 'revise' ? 11 : 0
+    const looseOf = (idx: number) => (archetypeOf(idx) === 'draft' ? 1 : 0)
+    const getItems = () => story.items
     const hasCuts = () =>
       typeof story.hasCuts === 'boolean' ? story.hasCuts : getItems().some((it) => it.cut)
-    const stagePeriod = (st) => st.period || st.months || ''
-    const projectSpan = () => story.span || story.spanLabel || ''
+    const stagePeriod = (st: (typeof story.stages)[number]) => st.period
+    const projectSpan = () => story.span
     const DRAFT_INDENTS = [-3, 4, -2, 5, -1]
-    function cutStageOf(itemIdx) {
+    function cutStageOf(itemIdx: number) {
       const items = getItems()
       if (!items[itemIdx] || !items[itemIdx].cut) return Infinity
       const n = story.stages.length
@@ -607,7 +522,7 @@ export const projectScene: CompiledSceneDef = {
       if (revCount === 1) return 1
       return 1 + min(revCount - 1, cutRank)
     }
-    function keptCountAt(stageIdx) {
+    function keptCountAt(stageIdx: number) {
       const items = getItems()
       let kept = 0
       for (let i = 0; i < items.length; i++) {
@@ -620,7 +535,7 @@ export const projectScene: CompiledSceneDef = {
     }
 
     // 100% Skill-generic finished cover title splitter
-    function splitProjectTitle(project) {
+    function splitProjectTitle(project: string) {
       const str = String(project || '').trim()
       const mBook = str.match(/^(.*?)([《「『][^》」』]+[》」』])$/)
       if (mBook) return { sub: mBook[1].trim(), main: mBook[2].trim() }
@@ -632,7 +547,7 @@ export const projectScene: CompiledSceneDef = {
     // =====================================================================
     // Copy + Weighted Progress + CTA + 07-style Electric-Blue ASCII Scramble
     // =====================================================================
-    function appendCharSpans(container, text, isEm) {
+    function appendCharSpans(container: HTMLElement, text: string, isEm: boolean) {
       const lines = text.split('\n')
       lines.forEach((ln, li) => {
         if (li > 0) container.append(document.createElement('br'))
@@ -647,7 +562,7 @@ export const projectScene: CompiledSceneDef = {
 
     function updateStepCta() {
       if (activeStage < 0) {
-        const label = (story.intro && story.intro.cta) || '开始重走一遍'
+        const label = '开始重走一遍'
         stepCtaEl.innerHTML = label + ' <span class="cta-arr">›</span>'
         stepCtaEl.setAttribute('aria-label', label)
         introHitEl.setAttribute('aria-label', label)
@@ -680,13 +595,11 @@ export const projectScene: CompiledSceneDef = {
       // Intro Gate copy (no fake days/session counts; auto-generated from project + span + stamp)
       const stampWord = String(story.stamp || '成形')
       const noun = (story.title || '').includes('作品') ? '作品' : '项目'
-      const defaultIntro = {
+      const intro = {
         before: '这是今年你投入最深的' + noun + '。\n点一下，陪它',
         em: hasCuts() ? '从草稿走到' + stampWord : '一步步走向' + stampWord,
         after: '。',
-        cta: '开始重走一遍',
       }
-      const intro = story.intro || defaultIntro
       introStageEl.hidden = false
       introStageEl.style.display = ''
       introMetaEl.textContent = projectSpan() ? story.project + ' · ' + projectSpan() : story.project
@@ -761,7 +674,7 @@ export const projectScene: CompiledSceneDef = {
     function measureIntroChars() {
       const sr = $('#sheet').getBoundingClientRect(),
         s = ratio || 1
-      const spans = [...introCopyEl.querySelectorAll('.ch')]
+      const spans = [...introCopyEl.querySelectorAll<HTMLSpanElement>('.ch')]
       introCharMetrics = spans.map((el, i) => {
         const r = el.getBoundingClientRect()
         const isEm = el.classList.contains('em')
@@ -820,7 +733,7 @@ export const projectScene: CompiledSceneDef = {
     function measureBodyChars() {
       const sr = $('#sheet').getBoundingClientRect(),
         s = ratio || 1
-      const spans = [...bodyEl.querySelectorAll('.ch')]
+      const spans = [...bodyEl.querySelectorAll<HTMLSpanElement>('.ch')]
       charMetrics = spans.map((el, i) => {
         const r = el.getBoundingClientRect()
         const isEm = el.classList.contains('em')
@@ -841,7 +754,7 @@ export const projectScene: CompiledSceneDef = {
         }
       })
       if (!summaryNoteEl.hidden) {
-        const nSpans = [...summaryNoteEl.querySelectorAll('.ch')]
+        const nSpans = [...summaryNoteEl.querySelectorAll<HTMLSpanElement>('.ch')]
         summaryCharMetrics = nSpans.map((el, i) => {
           const r = el.getBoundingClientRect()
           const isPunct = /[，。、「」『』？！,.\s·—《》：]/.test(el.textContent || '')
@@ -892,14 +805,14 @@ export const projectScene: CompiledSceneDef = {
           periodTxt +
           '</span>'
         b.setAttribute('aria-label', st.code + ' ' + st.label + '，' + periodTxt)
-        b.onclick = () => selectStage(i)
+        scene.on(b, 'click', () => selectStage(i))
         progressStepsEl.append(b)
         stepBtns.push(b)
       })
       syncProgress(INTRO_END, true, false)
     }
 
-    function syncProgress(seconds, isSettledNow, isSwitching) {
+    function syncProgress(seconds: number, isSettledNow: boolean, isSwitching: boolean) {
       for (let i = 0; i < segFillEls.length; i++) {
         let pct = 0
         if (activeStage < 0) {
@@ -907,7 +820,7 @@ export const projectScene: CompiledSceneDef = {
         } else if (i < activeStage) {
           pct = 100
         } else if (i === activeStage) {
-          if (motion.matches) pct = 100
+          if (scene.reducedMotion) pct = 100
           else if (prevStage < 0 && isSwitching) pct = easeOut(clamp((switchProg - 0.18) / 0.72)) * 100
           else if (isSwitching && activeStage > prevStage) pct = easeOut(switchProg) * 100
           else pct = 100
@@ -925,7 +838,7 @@ export const projectScene: CompiledSceneDef = {
     // =====================================================================
     // Pure 2D Physical Manuscript Page Renderer (稿纸演进 -> 删改/推进 -> 落印)
     // =====================================================================
-    function itemRowGeom(x, y, w, h) {
+    function itemRowGeom(x: number, y: number, w: number, h: number) {
       const topY = y + round(h * 0.34)
       const botY = y + round(h * 0.8)
       const n = max(1, getItems().length)
@@ -933,7 +846,7 @@ export const projectScene: CompiledSceneDef = {
       return { topY, gapY, alignX: x + 22 }
     }
 
-    function computeItemFontSize(w) {
+    function computeItemFontSize(w: number) {
       const items = getItems()
       let sz = min(13.8, max(10.5, round(w * 0.056 * 10) / 10))
       const maxTW = w - 62
@@ -972,14 +885,14 @@ export const projectScene: CompiledSceneDef = {
       }
     }
 
-    function buildStrikeCrumbs(stageIdx) {
+    function buildStrikeCrumbs(stageIdx: number) {
       strikeCrumbs = []
       const items = getItems()
       const { x, y, w, h } = pageRect
       const { topY, gapY, alignX } = itemRowGeom(x, y, w, h)
       const fsz = computeItemFontSize(w)
       sky.font = '400 ' + fsz + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif'
-      const newlyCut = []
+      const newlyCut: { it: (typeof items)[number]; idx: number }[] = []
       items.forEach((it, idx) => {
         if (cutStageOf(idx) === stageIdx) newlyCut.push({ it, idx })
       })
@@ -1026,13 +939,13 @@ export const projectScene: CompiledSceneDef = {
       }
     }
 
-    function birdXY(f) {
+    function birdXY(f: number) {
       const x = lerp(-44, 436, f)
       const y = introSkyY + sin(f * PI * 2.1) * 11
       return [x, y]
     }
 
-    function birdPose(t) {
+    function birdPose(t: number): [number, number, number, number, number] {
       const f = clamp(t / BIRD_END)
       const [x, y] = birdXY(f)
       const [x0, y0] = birdXY(max(0, f - 0.015)),
@@ -1043,7 +956,14 @@ export const projectScene: CompiledSceneDef = {
     }
 
     // Helper to trace a rectangle with folded top-right dog-ear corner
-    function traceFoldedRect(ctx, x, y, w, h, fold) {
+    function traceFoldedRect(
+      ctx: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      fold: number,
+    ) {
       ctx.beginPath()
       ctx.moveTo(x, y)
       ctx.lineTo(x + w - fold, y)
@@ -1055,7 +975,14 @@ export const projectScene: CompiledSceneDef = {
       ctx.closePath()
     }
 
-    function drawDogEarFlap(ctx, x, y, w, fold, alpha) {
+    function drawDogEarFlap(
+      ctx: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      w: number,
+      fold: number,
+      alpha: number,
+    ) {
       if (fold <= 0.8 || alpha <= 0.01) return
       ctx.save()
       ctx.globalAlpha = alpha
@@ -1073,7 +1000,15 @@ export const projectScene: CompiledSceneDef = {
     }
 
     // Offset electric-blue halftone dot-matrix shadow behind manuscript sheet
-    function drawHalftoneShadow(x, y, w, h, fold, dev, alphaMult) {
+    function drawHalftoneShadow(
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      fold: number,
+      dev: number,
+      alphaMult: number,
+    ) {
       if (alphaMult <= 0.01) return
       const ox = x + 9,
         oy = y + 10
@@ -1095,7 +1030,14 @@ export const projectScene: CompiledSceneDef = {
     }
 
     // Draw skewed loose draft sheets underneath (fade/slide out after draft stage)
-    function drawUnderSheets(cx, cy, w, h, looseWeight, alphaMult) {
+    function drawUnderSheets(
+      cx: number,
+      cy: number,
+      w: number,
+      h: number,
+      looseWeight: number,
+      alphaMult: number,
+    ) {
       if (looseWeight <= 0.02 || alphaMult <= 0.01) return
       const sheets = [
         { ang: -0.058, ox: -10, oy: 5, fill: 'rgba(244,247,255,0.92)', stroke: 'rgba(36,79,255,0.28)' },
@@ -1118,7 +1060,16 @@ export const projectScene: CompiledSceneDef = {
 
     // Draw the core manuscript interior based on archetype: draft | revise | final
     // Unified manuscript catalog interior: Draft -> Revise -> Converge to Final
-    function drawCatalogInterior(x, y, w, h, clock, alphaMult, stageIdx, opts = {}) {
+    function drawCatalogInterior(
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      clock: number,
+      alphaMult: number,
+      stageIdx: number,
+      opts: PageOptions = {},
+    ) {
       const items = getItems()
       const cutMode = hasCuts()
       const { topY, gapY, alignX } = itemRowGeom(x, y, w, h)
@@ -1199,7 +1150,7 @@ export const projectScene: CompiledSceneDef = {
       sky.restore()
 
       // Compute newly cut order for staggered strikethroughs
-      const newlyCut = []
+      const newlyCut: number[] = []
       items.forEach((it, idx) => {
         if (cutStageOf(idx) === stageIdx) newlyCut.push(idx)
       })
@@ -1312,7 +1263,17 @@ export const projectScene: CompiledSceneDef = {
       sky.globalAlpha = 1
     }
 
-    function drawFinalInterior(x, y, w, h, clock, alphaMult, titleP, stampScale, stampAlpha) {
+    function drawFinalInterior(
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      clock: number,
+      alphaMult: number,
+      titleP: number,
+      stampScale: number,
+      stampAlpha: number,
+    ) {
       const cx = x + w / 2
       const cy = y + h / 2 - 4
 
@@ -1371,7 +1332,7 @@ export const projectScene: CompiledSceneDef = {
       }
 
       const chars = [...main]
-      if (titleP < 0.96 && !motion.matches) {
+      if (titleP < 0.96 && !scene.reducedMotion) {
         const tTick = floor(clock * 18)
         const totalW = sky.measureText(main).width
         let curX = cx - totalW / 2
@@ -1482,7 +1443,13 @@ export const projectScene: CompiledSceneDef = {
       }
     }
 
-    function drawManuscriptPage(stageIdx, clock, alphaMult, isHovered, opts = {}) {
+    function drawManuscriptPage(
+      stageIdx: number,
+      clock: number,
+      alphaMult: number,
+      isHovered: boolean,
+      opts: PageOptions = {},
+    ) {
       const st = story.stages[stageIdx]
       const dev = devOf(stageIdx)
       const arch = archetypeOf(stageIdx)
@@ -1587,8 +1554,8 @@ export const projectScene: CompiledSceneDef = {
     // Layout & Render Loop
     // =====================================================================
     function layout() {
-      const w = __win.innerWidth,
-        h = __win.innerHeight
+      const w = scene.width,
+        h = scene.height
       ratio = min(w / 390, h / (w / h > 2 / 3 ? 844 : 670))
       height = min(925, h / ratio)
       c = clamp((844 - height) / 174)
@@ -1721,38 +1688,9 @@ export const projectScene: CompiledSceneDef = {
       buildStrikeCrumbs(max(0, min(max(0, activeStage), max(0, story.stages.length - 2))))
       buildStampSparks()
       measureBodyChars()
-
-      const sr = $('#sheet').getBoundingClientRect(),
-        s = ratio || 1
-      const boxOf = (el) => {
-        const r = el.getBoundingClientRect()
-        return {
-          left: round((r.left - sr.left) / s),
-          top: round((r.top - sr.top) / s),
-          right: round((r.right - sr.left) / s),
-          bottom: round((r.bottom - sr.top) / s),
-        }
-      }
-      __win.__layoutMetrics = {
-        viewport: [w, h],
-        ratio,
-        height,
-        c,
-        header: boxOf($('header')),
-        introStage: boxOf(introStageEl),
-        introHit: boxOf(introHitEl),
-        projectBar: boxOf(projectBarEl),
-        pageRect: { left: pageX, top: pageY, right: pageX + pageW, bottom: pageY + pageH },
-        progressWrap: boxOf(progressWrapEl),
-        storyZone: boxOf(storyZoneEl),
-        stageBody: boxOf(bodyEl),
-        summaryNote: summaryNoteEl.hidden ? null : boxOf(summaryNoteEl),
-        actionBar: boxOf(actionBarEl),
-        stepCta: boxOf(stepCtaEl),
-      }
     }
 
-    function drawIntroOrnaments(clock, alphaMult) {
+    function drawIntroOrnaments(clock: number, alphaMult: number) {
       if (alphaMult <= 0.01) return
       const tickO = floor(clock * 2.2)
       const span = 128
@@ -1778,7 +1716,7 @@ export const projectScene: CompiledSceneDef = {
       sky.globalAlpha = 1
     }
 
-    function compose(seconds) {
+    function compose(seconds: number) {
       time = seconds
       const isSettledNow = seconds >= INTRO_END
       if (isSettledNow && !settled) settled = true
@@ -1788,7 +1726,7 @@ export const projectScene: CompiledSceneDef = {
         if (switchProg >= 1) switchT0 = -1
       }
       const isSwitching = switchT0 >= 0 && switchProg < 1
-      const clock = motion.matches ? 0.25 : seconds
+      const clock = scene.reducedMotion ? 0.25 : seconds
 
       sky.clearRect(0, 0, 390, height)
 
@@ -1799,17 +1737,17 @@ export const projectScene: CompiledSceneDef = {
         storyZoneEl.style.opacity = '0'
         introStageEl.style.opacity = '1'
 
-        const ornA = isSettledNow || motion.matches ? 1 : ease(0.85, 1.55, seconds)
+        const ornA = isSettledNow || scene.reducedMotion ? 1 : ease(0.85, 1.55, seconds)
         drawIntroOrnaments(clock, ornA)
 
-        const metaA = isSettledNow || motion.matches ? 1 : ease(0.95, 1.55, seconds)
+        const metaA = isSettledNow || scene.reducedMotion ? 1 : ease(0.95, 1.55, seconds)
         introMetaEl.style.opacity = String(metaA)
 
         if (introCharMetrics.length) {
           const tickBase = floor(clock * 11.5)
           for (let i = 0; i < introCharMetrics.length; i++) {
             const cm = introCharMetrics[i]
-            if (motion.matches || isSettledNow) {
+            if (scene.reducedMotion || isSettledNow) {
               if (cm.vis !== 1) {
                 cm.el.style.opacity = '1'
                 cm.vis = 1
@@ -1844,7 +1782,7 @@ export const projectScene: CompiledSceneDef = {
           sky.globalAlpha = 1
         }
 
-        if (!isSettledNow && !motion.matches) {
+        if (!isSettledNow && !scene.reducedMotion) {
           for (const sp of introPeel) {
             if (seconds < sp.t0 || seconds >= sp.t1) continue
             const f = ease(sp.t0, sp.t1, seconds)
@@ -1857,11 +1795,11 @@ export const projectScene: CompiledSceneDef = {
 
         syncProgress(seconds, isSettledNow, false)
 
-        const ctaA = isSettledNow || motion.matches ? 1 : ease(INTRO_END - 0.55, INTRO_END, seconds)
+        const ctaA = isSettledNow || scene.reducedMotion ? 1 : ease(INTRO_END - 0.55, INTRO_END, seconds)
         stepCtaEl.style.opacity = String(ctaA)
         stepCtaEl.style.pointerEvents = ctaA > 0.2 ? 'auto' : 'none'
 
-        if (!motion.matches && seconds < BIRD_END) {
+        if (!scene.reducedMotion && seconds < BIRD_END) {
           const p = birdPose(seconds)
           const fadeIn = ease(0.0, 0.16, seconds)
           const fadeOut = 1 - ease(BIRD_END - 0.3, BIRD_END, seconds)
@@ -1989,7 +1927,7 @@ export const projectScene: CompiledSceneDef = {
         const tickBase = floor(clock * 11.5)
         for (let i = 0; i < charMetrics.length; i++) {
           const cm = charMetrics[i]
-          if (motion.matches || !isSwitching || switchProg >= cm.swLock) {
+          if (scene.reducedMotion || !isSwitching || switchProg >= cm.swLock) {
             if (cm.vis !== 1) {
               cm.el.style.opacity = '1'
               cm.vis = 1
@@ -2020,7 +1958,7 @@ export const projectScene: CompiledSceneDef = {
           const tickBase = floor(clock * 11.5)
           for (let i = 0; i < summaryCharMetrics.length; i++) {
             const cm = summaryCharMetrics[i]
-            if (motion.matches || !isSwitching || switchProg >= cm.swLock) {
+            if (scene.reducedMotion || !isSwitching || switchProg >= cm.swLock) {
               if (cm.vis !== 1) {
                 cm.el.style.opacity = '1'
                 cm.vis = 1
@@ -2056,7 +1994,7 @@ export const projectScene: CompiledSceneDef = {
 
     function tick() {
       cancelAnimationFrame(raf)
-      function frame(now) {
+      function frame(now: number) {
         const t = max(0, (now - start) / 1000)
         compose(t)
         raf = requestAnimationFrame(frame)
@@ -2070,7 +2008,7 @@ export const projectScene: CompiledSceneDef = {
       switchT0 = -1
       cancelAnimationFrame(raf)
       compose(INTRO_END)
-      if (!motion.matches) {
+      if (!scene.reducedMotion) {
         start = performance.now() - INTRO_END * 1000
         tick()
       }
@@ -2088,7 +2026,7 @@ export const projectScene: CompiledSceneDef = {
       measureBodyChars()
       buildIntroPeel()
       buildIntroOutSparks()
-      if (motion.matches) {
+      if (scene.reducedMotion) {
         replayBtn.hidden = true
         finish()
         return
@@ -2100,7 +2038,7 @@ export const projectScene: CompiledSceneDef = {
       tick()
     }
 
-    function selectStage(idx) {
+    function selectStage(idx: number) {
       const n = story.stages.length
       const next = max(-1, min(n - 1, idx))
       if (!settled) {
@@ -2128,7 +2066,7 @@ export const projectScene: CompiledSceneDef = {
       if (archetypeOf(next) === 'revise') buildStrikeCrumbs(next)
       if (archetypeOf(next) === 'final') buildStampSparks()
 
-      if (motion.matches) {
+      if (scene.reducedMotion) {
         switchProg = 1
         switchT0 = -1
         compose(INTRO_END)
@@ -2151,29 +2089,29 @@ export const projectScene: CompiledSceneDef = {
       if (activeStage < 0) selectStage(0)
       else selectStage((activeStage + 1) % story.stages.length)
     }
-    introHitEl.onclick = () => {
+    scene.on(introHitEl, 'click', () => {
       if (activeStage < 0) selectStage(0)
-    }
-    frameHitEl.onclick = () => {
+    })
+    scene.on(frameHitEl, 'click', () => {
       if (activeStage < 0) return
       if (didSwipe) {
         didSwipe = false
         return
       }
       advanceStage()
-    }
-    stepCtaEl.onclick = advanceStage
-    frameHitEl.onpointerenter = () => {
+    })
+    scene.on(stepCtaEl, 'click', advanceStage)
+    scene.on(frameHitEl, 'pointerenter', () => {
       hoverPage = true
-    }
-    frameHitEl.onpointerleave = () => {
+    })
+    scene.on(frameHitEl, 'pointerleave', () => {
       hoverPage = false
-    }
-    frameHitEl.addEventListener('pointerdown', (e) => {
+    })
+    scene.on(frameHitEl, 'pointerdown', (e) => {
       dragX = e.clientX
       didSwipe = false
     })
-    frameHitEl.addEventListener('pointerup', (e) => {
+    scene.on(frameHitEl, 'pointerup', (e) => {
       if (dragX === null) return
       const dx = e.clientX - dragX
       dragX = null
@@ -2189,37 +2127,8 @@ export const projectScene: CompiledSceneDef = {
       }
     })
 
-    __win.compose = compose
-    __win.selectStage = selectStage
-    __win._setSwitchProg = (p) => {
-      if (activeStage >= 0) {
-        if (archetypeOf(activeStage) === 'revise') buildStrikeCrumbs(activeStage)
-        if (archetypeOf(activeStage) === 'final') buildStampSparks()
-      }
-      switchT0 = performance.now() - clamp(p) * switchDurMs
-      switchProg = clamp(p)
-      compose(max(time, INTRO_END))
-    }
-    Object.defineProperty(__win, '__state', {
-      get: () => ({
-        activeStage,
-        prevStage,
-        stageCount: story.stages.length,
-        hasCuts: hasCuts(),
-        switchProg,
-        settled,
-      }),
-    })
-    Object.defineProperty(__win, 'raf', {
-      get: () => raf,
-      set: (v) => {
-        raf = v
-      },
-    })
-    Object.defineProperty(__win, 'ready', { get: () => ready })
-
-    replayBtn.onclick = play
-    __win.addEventListener('keydown', (e) => {
+    scene.on(replayBtn, 'click', play)
+    scene.on(window, 'keydown', (e) => {
       if (!ready) return
       const n = story.stages.length
       if (e.key === 'ArrowRight') {
@@ -2238,7 +2147,7 @@ export const projectScene: CompiledSceneDef = {
         advanceStage()
       } else if (e.key === 'Escape') selectStage(-1)
     })
-    __win.addEventListener('hashchange', () => {
+    scene.on(window, 'hashchange', () => {
       if (!ready) return
       story = buildActiveStory()
       activeStage = -1
@@ -2246,29 +2155,31 @@ export const projectScene: CompiledSceneDef = {
       layout()
       play()
     })
-    __win.addEventListener('resize', () => {
+    scene.on(window, 'resize', () => {
       if (!ready) return
       layout()
       compose(settled ? max(time, INTRO_END) : time)
     })
-    motion.addEventListener('change', () => {
+    function onMotionChange() {
       if (!ready) return
-      replayBtn.hidden = motion.matches
+      replayBtn.hidden = scene.reducedMotion
       finish()
-    })
+    }
 
     Promise.all([
       document.fonts.load('600 26px "Glow Sans SC Extended"'),
       document.fonts.load('400 16px "Glow Sans SC Extended"'),
       ...[500, 600].map((w) => document.fonts.load(w + ' 36px "Archivo Expanded"')),
     ]).then(() => {
+      if (scene.disposed) return
       layout()
       ready = true
-      replayBtn.hidden = motion.matches
+      replayBtn.hidden = scene.reducedMotion
       play()
     })
 
-    __ctrl.registerActions({
+    return {
+      onMotionChange,
       redraw: () => {
         if (ready && typeof compose === 'function') compose(settled ? max(time, INTRO_END) : time)
       },
@@ -2277,6 +2188,6 @@ export const projectScene: CompiledSceneDef = {
           selectStage(activeStage < story.stages.length - 1 ? activeStage + 1 : 0)
       },
       getState: () => ({ ready, time, activeStage }),
-    })
+    }
   },
 }

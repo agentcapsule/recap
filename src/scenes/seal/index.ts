@@ -1,97 +1,46 @@
-// @ts-nocheck
-import type { CompiledSceneDef } from '../../core/SceneRunner'
+import type { SceneDefinition } from '../../core/SceneTypes'
 import html from './template.html?raw'
 import css from './style.css?raw'
 
-export const sealScene: CompiledSceneDef = {
+export const sealScene: SceneDefinition<'10'> = {
   id: '10',
   initialPhase: 'write',
   css,
   html,
-  run(
-    __win: any,
-    document: any,
-    __ctrl: any,
-    requestAnimationFrame: any,
-    cancelAnimationFrame: any,
-    setTimeout: any,
-    clearTimeout: any,
-    setInterval: any,
-    clearInterval: any,
-  ) {
-    // P10 · 封存 2026（完全呼应 01-开场胶囊：纸白留字 + 大飞鸟 → 圆形极性反转为哑光墨黑暗匣 → 3D Bayer 立体像素胶囊张开吸入 → 合拢满载封存）
-    const stories = {
-      xiaoman: {
-        id: 'xiaoman',
-        name: '小满',
-        year: '2026',
-        range: '2026.01.08 — 12.23',
-        metaRight: '126 天',
-        activeDays: 126,
-        writeTitle: '留给 2027',
-        sealedTitle: '2026 年度胶囊',
-        promptLabel: '封存之前，给明年的自己留一句话',
-        placeholder: '写一句，连同这一年一起收进去',
-        sampleNote: '明年冬天北红尾鸲再来的时候，别光顾着录，先站着听完。',
-        closingPlain: ['这一年散落在屏幕里的字，', '都已经安安静静收进这里了。'],
-        closingWithNote: ['这一年，连同你留给明年的这句话，', '都已经安安静静收进这里了。'],
-        fallbackTokens: ['01.08', '鸟叫', '渡口', '下雨', '10.18', '录音', '挑纸', '附近', '12.23'],
-        archetype: '给日常留声的收藏家',
-        posterQuote: '有些声音，听见了就已经算你的了。',
-      },
-      azhou: {
-        id: 'azhou',
-        name: '阿周',
-        year: '2026',
-        range: '2026.01.04 — 12.28',
-        metaRight: '241 天',
-        activeDays: 241,
-        writeTitle: '留给 2027',
-        sealedTitle: '2026 年度胶囊',
-        promptLabel: '封存之前，给明年的自己留一句话',
-        placeholder: '写一句，连同这一年一起收进去',
-        sampleNote: '明年开新坑前先问自己一句：能不能先留个最笨的接口？',
-        closingPlain: ['散落在 3 个窗口里的这一年，', '都已经安安静静收进这里了。'],
-        closingWithNote: ['这一年，连同你留给明年的这句话，', '都已经安安静静收进这里了。'],
-        fallbackTokens: ['01.04', '周一', '报错', '架构图', '08.27', '开源', '接口', '去吃面', '12.28'],
-        archetype: '把复杂世界削薄的造物者',
-        posterQuote: '删掉多余的东西，剩下的才跑得快。',
-      },
-    }
-
+  mount(scene) {
+    const { story, requestAnimationFrame, cancelAnimationFrame, setTimeout, clearTimeout } = scene
     const tau = Math.PI * 2,
       { sin, cos, abs, floor, ceil, round, min, max, sqrt, exp, pow, hypot, PI } = Math
-    const clamp = (x, a = 0, b = 1) => max(a, min(b, x)),
-      lerp = (a, b, t) => a + (b - a) * t
-    function ease(a, b, t) {
+    const clamp = (x: number, a = 0, b = 1) => max(a, min(b, x)),
+      lerp = (a: number, b: number, t: number) => a + (b - a) * t
+    function ease(a: number, b: number, t: number) {
       const f = clamp((t - a) / (b - a))
       return f * f * (3 - 2 * f)
     }
-    function easeOutCubic(t) {
+    function easeOutCubic(t: number) {
       const f = clamp(t)
       return 1 - pow(1 - f, 3)
     }
-    function easeInOutCubic(t) {
+    function easeInOutCubic(t: number) {
       const f = clamp(t)
       return f < 0.5 ? 4 * f * f * f : 1 - pow(-2 * f + 2, 3) / 2
     }
-    function hash(i) {
+    function hash(i: number) {
       i = Math.imul(i ^ (i >>> 16), 0x7feb352d)
       i = Math.imul(i ^ (i >>> 15), 0x846ca68b)
       return ((i ^ (i >>> 16)) >>> 0) / 4294967296
     }
 
-    const $ = (s) => document.querySelector(s)
-    const bg = $('#bg').getContext('2d')
-    const sky = $('#sky').getContext('2d')
+    const $ = scene.query
+    const bg = $<HTMLCanvasElement>('#bg').getContext('2d')!
+    const sky = $<HTMLCanvasElement>('#sky').getContext('2d')!
     const sheet = $('#sheet')
-    const metaTheme = $('#meta-theme')
     const replayBtn = $('#replay')
     const capsuleHit = $('#capsule-hit')
     const composer = $('#composer')
     const promptDot = $('#prompt-dot')
     const promptText = $('#prompt-text')
-    const noteInput = $('#note-input')
+    const noteInput = $<HTMLTextAreaElement>('#note-input')
     const sampleBtn = $('#sample-btn')
     const charCount = $('#char-count')
     const writeActions = $('#write-actions')
@@ -103,7 +52,7 @@ export const sealScene: CompiledSceneDef = {
     const peekBtn = $('#peek-btn')
     const notePeek = $('#note-peek')
     const peekQuote = $('#peek-quote')
-    const includeNoteCb = $('#include-note-cb')
+    const includeNoteCb = $<HTMLInputElement>('#include-note-cb')
     const toastEl = $('#toast')
     const sealedActions = $('#sealed-actions')
     const exportBtn = $('#export-btn')
@@ -116,25 +65,22 @@ export const sealScene: CompiledSceneDef = {
       mutedColor = '#414854',
       blueColor = '#244fff',
       sealedColor = '#14161b'
-    const motion = matchMedia('(prefers-reduced-motion: reduce)')
-    const selectedStory = () => (__win.location.hash === '#azhou' ? stories.azhou : stories.xiaoman)
-    let story = __ctrl.getStory('10') || selectedStory()
 
     // Authentic 01/04/07/08 articulated ASCII bird atlas (blue + white gradient)
     const masks = Array.from({ length: 1 }, () =>
-      document.createElement('canvas').getContext('2d', { willReadFrequently: true }),
+      document.createElement('canvas').getContext('2d', { willReadFrequently: true })!,
     )
-    let pen
+    let pen: CanvasRenderingContext2D
     const letters = ".'`:~-_^!i/|=+?sxokfHLX0125689@&#%"
-    const atlas = __win.__SHARED_BIRD_ATLAS__,
+    const atlas = scene.atlas,
       AW = 22,
       AH = 30
-    let whiteAtlas = null
+    let whiteAtlas: HTMLCanvasElement | null = null
     function buildWhiteAtlas() {
       const cv = document.createElement('canvas')
-      cv.width = atlas.naturalWidth
-      cv.height = atlas.naturalHeight
-      const cx = cv.getContext('2d')
+      cv.width = atlas instanceof HTMLImageElement ? atlas.naturalWidth : atlas.width
+      cv.height = atlas instanceof HTMLImageElement ? atlas.naturalHeight : atlas.height
+      const cx = cv.getContext('2d')!
       cx.drawImage(atlas, 0, 0)
       cx.globalCompositeOperation = 'source-in'
       const g = cx.createLinearGradient(0, 0, 0, AH * 3)
@@ -149,19 +95,29 @@ export const sealScene: CompiledSceneDef = {
       cx.globalCompositeOperation = 'source-over'
       whiteAtlas = cv
     }
-    function markOn(ctx, img, index, band, x, y, w, h, a) {
+    function markOn(
+      ctx: CanvasRenderingContext2D,
+      img: CanvasImageSource,
+      index: number,
+      band: number,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      a: number,
+    ) {
       if (a <= 0.004 || !img || index < 0) return
       ctx.globalAlpha = min(1, a)
       ctx.drawImage(img, index * AW, band * AH, AW, AH, x - w * 0.5, y - h * 0.5, w, h)
     }
-    function mark(index, band, x, y, w, h, a) {
+    function mark(index: number, band: number, x: number, y: number, w: number, h: number, a: number) {
       markOn(sky, atlas, index, band, x, y, w, h, a)
     }
-    function markWhite(index, band, x, y, w, h, a) {
+    function markWhite(index: number, band: number, x: number, y: number, w: number, h: number, a: number) {
       markOn(sky, whiteAtlas || atlas, index, band, x, y, w, h, a)
     }
 
-    const idxOf = (ch) => letters.indexOf(ch)
+    const idxOf = (ch: string) => letters.indexOf(ch)
     const scrambleGlyphs = ['~', ':', '/', '+', '=', 'x', 'o', '0', 'f', 'H', 'L', 'X', '#', '?', 's', 'k']
       .map(idxOf)
       .filter((i) => i >= 0)
@@ -177,25 +133,26 @@ export const sealScene: CompiledSceneDef = {
     const wispGlyphs = ['.', ':', "'", '`', '~', '-', '+', '/', 'o', 'x'].map(idxOf).filter((i) => i >= 0)
 
     // Exact articulated 3D swallow from 04/07/08
-    function silhouette(d, k) {
+    function silhouette(d: string, k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.fill(new Path2D(d))
     }
-    function curve(p, k) {
+    function curve(p: number[][], k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.beginPath()
-      pen.moveTo(...p[0])
+      pen.moveTo(p[0][0], p[0][1])
       for (let j = 1; j < p.length; j++) {
-        if (p[j].length === 6) pen.bezierCurveTo(...p[j])
-        else if (p[j].length === 4) pen.quadraticCurveTo(...p[j])
-        else pen.lineTo(...p[j])
+        const row = p[j]
+        if (row.length === 6) pen.bezierCurveTo(row[0], row[1], row[2], row[3], row[4], row[5])
+        else if (row.length === 4) pen.quadraticCurveTo(row[0], row[1], row[2], row[3])
+        else pen.lineTo(row[0], row[1])
       }
       pen.closePath()
       pen.fill()
     }
-    function wing(sign, flex, tipFlex, bank) {
+    function wing(sign: number, flex: number, tipFlex: number, bank: number) {
       const side = sign === 1 ? 1 : 0
       const z = bank + sign * flex,
         zz = bank + sign * tipFlex
@@ -204,7 +161,7 @@ export const sealScene: CompiledSceneDef = {
       const elbow = span * cos(z),
         tip = span * cos(zz)
       const bend = sin(z) * 11
-      const m = (x, u) => {
+      const m = (x: number, u: number) => {
         let v = clamp((u - 30) / 75),
           g = clamp((u - 40) / 88)
         return [
@@ -212,7 +169,7 @@ export const sealScene: CompiledSceneDef = {
           y + sign * (elbow * u + (tip - elbow) * v * v * (u - 26)) - 0.065 * x * v + sin(z * 2) * 5 * g,
         ]
       }
-      const path = (arr, k) =>
+      const path = (arr: number[][], k: number) =>
         curve(
           arr.map((row) => {
             let pts = []
@@ -348,7 +305,7 @@ export const sealScene: CompiledSceneDef = {
         0.18,
       )
     }
-    function body(twirl, tail) {
+    function body(twirl: number, tail: number) {
       curve(
         [
           [-42, -10],
@@ -387,13 +344,31 @@ export const sealScene: CompiledSceneDef = {
       silhouette('M59 -11 A5.4 5.4 0 1 1 70 -11 A5.4 5.4 0 1 1 59 -11', 0.06)
       silhouette('M62 -11 A3 3 0 1 1 68 -11 A3 3 0 1 1 62 -11', 1)
     }
-    function bird(cx, cy, scale, angle, t, alphaMul = 1, useWhite = false, targetCtx = sky) {
-      const adjT = t + __ctrl.wingOffset
-      if (alphaMul > 0.02) __ctrl.reportBird(cx, cy, scale, angle, adjT, alphaMul, !!useWhite)
-      if (__ctrl.suppressBird && !useWhite) return
+    function bird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      t: number,
+      alphaMul = 1,
+      useWhite = false,
+      targetCtx = sky,
+    ) {
+      const adjT = t + scene.wingOffset
+      if (alphaMul > 0.02) scene.reportBird(cx, cy, scale, angle, adjT, alphaMul, !!useWhite)
+      if (scene.suppressBird && !useWhite) return
       return __rawBird(cx, cy, scale, angle, adjT, alphaMul, useWhite, targetCtx)
     }
-    function __rawBird(cx, cy, scale, angle, t, alphaMul = 1, useWhite = false, targetCtx = sky) {
+    function __rawBird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      t: number,
+      alphaMul = 1,
+      useWhite = false,
+      targetCtx = sky,
+    ) {
       if (alphaMul <= 0.005) return
       pen = masks[0]
       const sample = pen.canvas
@@ -455,15 +430,15 @@ export const sealScene: CompiledSceneDef = {
     const CAP_N = 136 // Crisp volumetric raster resolution (reused buffers, <1.5ms/frame)
     const capBackCv = document.createElement('canvas')
     capBackCv.width = capBackCv.height = CAP_N
-    const capBackCtx = capBackCv.getContext('2d')
+    const capBackCtx = capBackCv.getContext('2d')!
     const capBackImg = capBackCtx.createImageData(CAP_N, CAP_N)
     const capFrontCv = document.createElement('canvas')
     capFrontCv.width = capFrontCv.height = CAP_N
-    const capFrontCtx = capFrontCv.getContext('2d')
+    const capFrontCtx = capFrontCv.getContext('2d')!
     const capFrontImg = capFrontCtx.createImageData(CAP_N, CAP_N)
     const capIntCv = document.createElement('canvas')
     capIntCv.width = capIntCv.height = 280
-    const capIntCtx = capIntCv.getContext('2d')
+    const capIntCtx = capIntCv.getContext('2d')!
 
     const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
     const CAP_R = 0.41,
@@ -484,7 +459,7 @@ export const sealScene: CompiledSceneDef = {
       H_Y = HY_raw / HL,
       H_Z = HZ_raw / HL
 
-    function makeRotMatrix(rx, ry, rz) {
+    function makeRotMatrix(rx: number, ry: number, rz: number) {
       const cx = cos(rx),
         sx = sin(rx),
         cy = cos(ry),
@@ -509,7 +484,15 @@ export const sealScene: CompiledSceneDef = {
     // y = 0 is open mouth, cylinder extends down to y = +CAP_H, hemisphere cap to +(CAP_H+CAP_R)
     // Returns [fT,fNx,fNy,fNz,fKind (1=outer,2=rim), bT,bNx,bNy,bNz] in preallocated out[]
     const _hit = new Float64Array(9)
-    function intersectCup(ox, oy, oz, dx, dy, dz, out) {
+    function intersectCup(
+      ox: number,
+      oy: number,
+      oz: number,
+      dx: number,
+      dy: number,
+      dz: number,
+      out: Float64Array,
+    ) {
       let fT = 1e9,
         fNx = 0,
         fNy = 0,
@@ -611,7 +594,7 @@ export const sealScene: CompiledSceneDef = {
       out[8] = bNz
     }
 
-    function projectPoint(lx, ly, lz, M, camDist = 3.45) {
+    function projectPoint(lx: number, ly: number, lz: number, M: number[], camDist = 3.45) {
       // local -> camera
       const cx = M[0] * lx + M[1] * ly + M[2] * lz
       const cy = M[3] * lx + M[4] * ly + M[5] * lz
@@ -625,54 +608,16 @@ export const sealScene: CompiledSceneDef = {
     }
 
     // Compute camera-to-sheet transform & mouth projection for Layer 2 interior world
-    function getCapPose(tSealed, live, openSep, openT, dragLift) {
-      let sep = 0,
-        rx = 0.46,
-        ry = -0.22 + sin(live * 0.62) * 0.2,
-        rz = 0.56
-      let topRx = 0,
-        topRy = 0,
-        topRz = 0,
-        botRx = 0,
-        botRy = 0,
-        botRz = 0
-      let topShiftX = 0,
-        botShiftX = 0
-      if (phase === 'sealed') {
-        const appearU = ease(CHAOS_END, APPEAR_END, tSealed)
-        const closeU = ease(PACK_END, CLOSE_END, tSealed)
-        // Start wide open (0.60) so empty hollow mouths are unmistakably readable!
-        sep = lerp(0.6, 0.0, closeU)
-        // Slight expressive pitch open while catching fragments
-        rx = 0.48 + 0.14 * (1 - closeU) + sin(live * 0.9) * 0.04
-        ry = -0.24 + sin(live * 0.65) * 0.22 + (1 - appearU) * 0.5
-        rz = 0.58 - 0.14 * (1 - closeU) + sin(live * 0.7) * 0.035
-        if (dragLift > 0) {
-          sep += clamp(dragLift / 165, 0, 0.34)
-        }
-      } else if (phase === 'opening') {
-        const bU = clamp((openT - 0.18) / 0.84)
-        sep = easeOutCubic(bU) * 1.75
-        const tumble = easeInOutCubic(bU)
-        rx = 0.46
-        ry = -0.22
-        rz = 0.56
-        topRx = -tumble * 0.72
-        topRy = tumble * 0.85
-        topRz = -tumble * 0.62
-        botRx = tumble * 0.64
-        botRy = -tumble * 0.74
-        botRz = tumble * 0.58
-        topShiftX = tumble * 0.32
-        botShiftX = -tumble * 0.28
-      }
-      const M_top = makeRotMatrix(rx + topRx, ry + topRy, rz + topRz)
-      const M_bot = makeRotMatrix(rx + botRx, ry + botRy, rz + botRz)
-      const M_mid = makeRotMatrix(rx, ry, rz)
-      return { sep, rx, ry, rz, M_top, M_bot, M_mid, topShiftX, botShiftX }
-    }
 
-    function renderCapsuleBuffers(pose, fillLevel, energy, live, usePaper, alphaMul, lockFlash) {
+    function renderCapsuleBuffers(
+      pose: ReturnType<typeof getCapPose>,
+      fillLevel: number,
+      energy: number,
+      live: number,
+      usePaper: boolean,
+      alphaMul: number,
+      lockFlash: number,
+    ) {
       const N = CAP_N,
         bd = capBackImg.data,
         fd = capFrontImg.data
@@ -930,9 +875,17 @@ export const sealScene: CompiledSceneDef = {
     }
 
     // Interior capsule clip path from 01-开场胶囊
-    function traceCapsuleInterior(ctx, cx, cy, drawSz, viewSpan, pose, isOpen) {
+    function traceCapsuleInterior(
+      ctx: CanvasRenderingContext2D,
+      cx: number,
+      cy: number,
+      drawSz: number,
+      viewSpan: number,
+      pose: ReturnType<typeof getCapPose>,
+      isOpen: boolean,
+    ) {
       const { M_mid, M_bot, sep } = pose
-      const toScr = (lx, ly, lz, M) => {
+      const toScr = (lx: number, ly: number, lz: number, M: number[]) => {
         const p = projectPoint(lx, ly, lz, M)
         return [cx + (p[0] / viewSpan) * (drawSz * 0.5), cy + (p[1] / viewSpan) * (drawSz * 0.5)]
       }
@@ -985,13 +938,13 @@ export const sealScene: CompiledSceneDef = {
     }
 
     // Typography helpers (identical to 01-开场胶囊)
-    const textFont = (size, bold) =>
+    const textFont = (size: number, bold: boolean) =>
       (bold ? '600 ' : '400 ') +
       (size * 0.92).toFixed(1) +
       'px "Glow Sans SC Extended","PingFang SC",sans-serif'
     function label(
-      lines,
-      y,
+      lines: string[],
+      y: number,
       size = 28,
       step = size * 1.24,
       bold = true,
@@ -1021,7 +974,13 @@ export const sealScene: CompiledSceneDef = {
       }
       return { glyphs, size, bold, x, y, width, step, height: lines.length * step, rowCount: lines.length }
     }
-    function print(ctx, obj, opacity = 1, color = inkColor, litColor = blueColor) {
+    function print(
+      ctx: CanvasRenderingContext2D,
+      obj: ReturnType<typeof label>,
+      opacity = 1,
+      color = inkColor,
+      litColor = blueColor,
+    ) {
       if (!obj || opacity <= 0.001) return
       ctx.globalAlpha = min(1, opacity)
       ctx.font = textFont(obj.size, obj.bold)
@@ -1033,12 +992,28 @@ export const sealScene: CompiledSceneDef = {
       }
       ctx.globalAlpha = 1
     }
-    function printScrambleReveal(ctx, obj, tEff, live, cfg) {
+    interface RevealOptions {
+      start: number
+      span: number
+      charDur: number
+      bedStart: number
+      bedEnd: number
+      baseColor?: string
+      litColor?: string
+      white?: boolean
+    }
+    function printScrambleReveal(
+      ctx: CanvasRenderingContext2D,
+      obj: ReturnType<typeof label>,
+      tEff: number,
+      live: number,
+      cfg: RevealOptions,
+    ) {
       if (!obj) return
       const baseColor = cfg.baseColor || inkColor
       const litColor = cfg.litColor || blueColor
       const useWhite = !!cfg.white
-      if (motion.matches || tEff >= cfg.start + cfg.span + cfg.charDur + 0.12) {
+      if (scene.reducedMotion || tEff >= cfg.start + cfg.span + cfg.charDur + 0.12) {
         print(ctx, obj, 1, baseColor, litColor)
         return
       }
@@ -1141,9 +1116,11 @@ export const sealScene: CompiledSceneDef = {
       closingY = 538,
       summaryY = 622,
       sealedActionsY = 732
-    let writeHeadObj, sealedHeadObj, closingObj
-    let blueDotPattern = null,
-      paperDotPattern = null,
+    let writeHeadObj: ReturnType<typeof label>,
+      sealedHeadObj: ReturnType<typeof label>,
+      closingObj: ReturnType<typeof label>
+    let blueDotPattern: CanvasPattern | null = null,
+      paperDotPattern: CanvasPattern | null = null,
       maxWaveR = 980
 
     // State machine
@@ -1166,9 +1143,9 @@ export const sealScene: CompiledSceneDef = {
       peekOpen = false,
       isComposing = false,
       toastTimer = 0
-    let inhaleTokens = []
+    let inhaleTokens: ReturnType<typeof tokenizeNote> = []
 
-    function sanitizeNote(raw) {
+    function sanitizeNote(raw: string) {
       return raw
         .replace(/\r?\n+/g, ' ')
         .replace(/\s{2,}/g, ' ')
@@ -1176,7 +1153,7 @@ export const sealScene: CompiledSceneDef = {
         .slice(0, 48)
     }
 
-    function tokenizeNote(note) {
+    function tokenizeNote(note: string) {
       const clean = sanitizeNote(note)
       const items = []
       if (clean) {
@@ -1229,11 +1206,11 @@ export const sealScene: CompiledSceneDef = {
     }
 
     function buildDotPatterns() {
-      const mk = (color, alpha) => {
+      const mk = (color: string, alpha: number) => {
         const cv = document.createElement('canvas')
         cv.width = 25
         cv.height = 25
-        const cx = cv.getContext('2d')
+        const cx = cv.getContext('2d')!
         cx.fillStyle = color
         cx.globalAlpha = alpha
         for (const [x, y] of [
@@ -1253,7 +1230,7 @@ export const sealScene: CompiledSceneDef = {
     }
 
     // Paper <-> Matte Dark-Capsule circular polarity wave (exact reverse mirror of 01-开场胶囊!)
-    function drawBackground(_blueWaveR) {
+    function drawBackground(_blueWaveR: number) {
       bg.save()
       bg.fillStyle = paperColor
       bg.fillRect(0, 0, 390, height)
@@ -1270,7 +1247,7 @@ export const sealScene: CompiledSceneDef = {
       bg.restore()
     }
 
-    function drawSealWaveRing(waveR, alpha) {
+    function drawSealWaveRing(waveR: number, alpha: number) {
       if (waveR < 18 || waveR > maxWaveR * 0.97 || alpha <= 0.01) return
       const n = clamp(round(waveR * 0.34), 24, 96)
       for (let i = 0; i < n; i++) {
@@ -1284,7 +1261,7 @@ export const sealScene: CompiledSceneDef = {
       sky.globalAlpha = 1
     }
 
-    function getCapPose(tSeal, live) {
+    function getCapPose(tSeal: number, live: number) {
       let sep = 0,
         rx = 0.46,
         ry = -0.22 + sin(live * 0.62) * 0.2,
@@ -1309,7 +1286,13 @@ export const sealScene: CompiledSceneDef = {
       return { sep, rx, ry, rz, M_top, M_bot, M_mid, topShiftX: 0, botShiftX: 0 }
     }
 
-    function drawInhaleLayer(tSeal, live, mouthX, mouthY, behindFront) {
+    function drawInhaleLayer(
+      tSeal: number,
+      live: number,
+      mouthX: number,
+      mouthY: number,
+      behindFront: boolean,
+    ) {
       if (phase !== 'sealing') return
       // 1. ASCII wisps & tiny dialogue chips curving over rim into lower cup
       for (let i = 0; i < wisps.length; i++) {
@@ -1389,7 +1372,7 @@ export const sealScene: CompiledSceneDef = {
       }
     }
 
-    function drawOrbitMotes(alpha, live) {
+    function drawOrbitMotes(alpha: number, live: number) {
       for (let i = 0; i < 14; i++) {
         const ang = hash(i * 37 + 5) * tau + live * (0.32 + 0.18 * hash(i * 19))
         const r = (96 + hash(i * 53 + 9) * 42) * capScale
@@ -1400,11 +1383,11 @@ export const sealScene: CompiledSceneDef = {
       }
     }
 
-    function drawCapsuleAssembly(tSeal, live) {
+    function drawCapsuleAssembly(tSeal: number, live: number) {
       const isSealed = phase === 'sealed'
       const appearU = isSealed ? 1 : ease(0.26, CAP_APPEAR_END - 0.12, tSeal)
       if (appearU <= 0.01) return
-      const isStatic = motion.matches
+      const isStatic = scene.reducedMotion
       const thumpPhase = (live * 0.55) % 1
       const thump =
         isSealed && !isStatic && thumpPhase < 0.16 ? sin((thumpPhase / 0.16) * PI) * 2.4 * capScale : 0
@@ -1529,8 +1512,8 @@ export const sealScene: CompiledSceneDef = {
 
     // ---------- Responsive Layout (320×568 .. 1440×900) ----------
     function layout() {
-      const w = __win.innerWidth,
-        h = __win.innerHeight
+      const w = scene.width,
+        h = scene.height
       ratio = min(w / 390, h / (w / h > 2 / 3 ? 844 : 670))
       height = min(925, h / ratio)
       c = clamp((844 - height) / 174)
@@ -1617,43 +1600,6 @@ export const sealScene: CompiledSceneDef = {
       sealedHeadObj = label([story.sealedTitle], headY, headSize, headStep, true, '', 28, 0.025)
       const closeLines = sealedNote.length > 0 ? story.closingWithNote : story.closingPlain
       closingObj = label(closeLines, closingY, noteSize, noteStep, false, '', 28, 0.045)
-
-      // Metrics hook for QA
-      const sRect = sheet.getBoundingClientRect()
-      const rel = (r) => ({
-        left: (r.left - sRect.left) / ratio,
-        top: (r.top - sRect.top) / ratio,
-        right: (r.right - sRect.left) / ratio,
-        bottom: (r.bottom - sRect.top) / ratio,
-        width: r.width / ratio,
-        height: r.height / ratio,
-      })
-      __win.__layoutMetrics = {
-        viewport: [w, h],
-        ratio,
-        height,
-        isCompact,
-        overflowX: document.documentElement.scrollWidth > __win.innerWidth,
-        heading: {
-          left: 28,
-          top: headY,
-          bottom: headY + headStep,
-          right: writeHeadObj.x + writeHeadObj.width,
-        },
-        replay: rel(replayBtn.getBoundingClientRect()),
-        cap: {
-          cx: capX,
-          cy: capY,
-          scale: capScale,
-          top: capY - 110 * capScale,
-          bottom: capY + 110 * capScale,
-        },
-        closing: { top: closingY, bottom: closingY + noteH },
-        composer: rel(composer.getBoundingClientRect()),
-        writeActions: rel(writeActions.getBoundingClientRect()),
-        sealedActions: rel(sealedActions.getBoundingClientRect()),
-        sheet: { width: 390, height },
-      }
     }
 
     function updateInputUi() {
@@ -1677,19 +1623,18 @@ export const sealScene: CompiledSceneDef = {
 
     function syncDom() {
       const isSealedSurface = phase === 'sealed' || (phase === 'sealing' && sealT >= 0.24)
-      document.body.dataset.phase = isSealedSurface ? 'sealed' : 'write'
-      metaTheme.setAttribute('content', paperColor)
+      scene.root.dataset.phase = isSealedSurface ? 'sealed' : 'write'
 
       composer.hidden = phase === 'sealed' || (phase === 'sealing' && sealT >= 0.38)
       composer.classList.toggle('is-fading', phase === 'sealing')
       writeActions.hidden = phase !== 'write'
-      skipBtn.hidden = !(phase === 'sealing' && !motion.matches)
+      skipBtn.hidden = !(phase === 'sealing' && !scene.reducedMotion)
       sealedActions.hidden = phase !== 'sealed'
       capsuleHit.hidden = phase !== 'sealed'
       updatePeekUi()
     }
 
-    function showToast(msg) {
+    function showToast(msg: string) {
       toastEl.textContent = msg
       toastEl.classList.add('is-show')
       clearTimeout(toastTimer)
@@ -1697,7 +1642,7 @@ export const sealScene: CompiledSceneDef = {
       $('#live').textContent = msg
     }
 
-    function drawSubline(text, isWhite, alpha = 1) {
+    function drawSubline(text: string, isWhite: boolean, alpha = 1) {
       sky.save()
       sky.globalAlpha = alpha
       sky.textBaseline = 'middle'
@@ -1713,7 +1658,7 @@ export const sealScene: CompiledSceneDef = {
     }
 
     function compose() {
-      const isStatic = motion.matches
+      const isStatic = scene.reducedMotion
       sky.clearRect(0, 0, 390, height)
 
       // --- ACT 1 · Paper-White Writing Canvas ---
@@ -1815,7 +1760,7 @@ export const sealScene: CompiledSceneDef = {
       syncDom()
     }
 
-    function tick(now) {
+    function tick(now: number) {
       raf = 0
       if (!ready) return
       const dt = lastNow ? clamp((now - lastNow) / 1000, 0, 0.05) : 0.016
@@ -1834,10 +1779,10 @@ export const sealScene: CompiledSceneDef = {
         }
       }
       compose()
-      if (!motion.matches) raf = requestAnimationFrame(tick)
+      if (!scene.reducedMotion) raf = requestAnimationFrame(tick)
     }
     function ensureLoop() {
-      if (motion.matches) {
+      if (scene.reducedMotion) {
         compose()
         return
       }
@@ -1847,7 +1792,7 @@ export const sealScene: CompiledSceneDef = {
       }
     }
 
-    function startSeal(rawOverride) {
+    function startSeal(rawOverride?: string) {
       if (phase === 'sealing' || phase === 'sealed') return
       const raw = typeof rawOverride === 'string' ? rawOverride : noteInput.value
       sealedNote = sanitizeNote(raw)
@@ -1857,7 +1802,7 @@ export const sealScene: CompiledSceneDef = {
       inhaleTokens = tokenizeNote(sealedNote)
       layout()
 
-      if (motion.matches) {
+      if (scene.reducedMotion) {
         cancelAnimationFrame(raf)
         raf = 0
         phase = 'sealed'
@@ -1911,7 +1856,7 @@ export const sealScene: CompiledSceneDef = {
       const cv = document.createElement('canvas')
       cv.width = W
       cv.height = H
-      const ctx = cv.getContext('2d')
+      const ctx = cv.getContext('2d')!
 
       // Unified paper-white background + subtle ink micro-dots (Scheme A)
       ctx.fillStyle = paperColor
@@ -1992,7 +1937,7 @@ export const sealScene: CompiledSceneDef = {
       const bCv = document.createElement('canvas')
       bCv.width = 390
       bCv.height = 390
-      const bCtx = bCv.getContext('2d')
+      const bCtx = bCv.getContext('2d')!
       bird(195, 190, 0.66, -0.46, 1.2, 1.0, true, bCtx)
       const bScale = drawSz / 282
       ctx.drawImage(bCv, cx - 195 * bScale, cy - 195 * bScale, 390 * bScale, 390 * bScale)
@@ -2088,12 +2033,7 @@ export const sealScene: CompiledSceneDef = {
     function exportSealPng() {
       const yr = story.year || '2026'
       const c = buildExportCanvas()
-      const a = document.createElement('a')
-      a.download = `agent-capsule-${yr}-sealed-${story.id}.png`
-      a.href = c.toDataURL('image/png')
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
+      scene.savePng(c.toDataURL('image/png'), `agent-capsule-${yr}-sealed-${story.id}.png`)
       showToast('已保存 1080×1440 封存卡')
     }
 
@@ -2115,85 +2055,45 @@ export const sealScene: CompiledSceneDef = {
       const yr = story.year || '2026'
       const payload = buildBackupPayload()
       const jsonStr = JSON.stringify(payload, null, 2)
-      __win.__lastBackupJson = jsonStr
       const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.download = `agent-capsule-${yr}-${story.id}.json`
       a.href = url
-      document.body.appendChild(a)
+      scene.root.appendChild(a)
       a.click()
       a.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 400)
+      const revoke = () => {
+        scene.signal.removeEventListener('abort', revoke)
+        URL.revokeObjectURL(url)
+      }
+      scene.signal.addEventListener('abort', revoke, { once: true })
+      setTimeout(revoke, 400)
       showToast('已导出本地 JSON 备份')
     }
 
-    // QA hooks
-    __win.__qaApi = {
-      getState: () => ({
-        ready,
-        story: story.id,
-        phase,
-        sealT,
-        liveT,
-        sealedNote,
-        peekOpen,
-        includeNote: includeNoteCb.checked,
-        noteInputValue: noteInput.value,
-        capScale,
-        dataPhase: document.body.dataset.phase,
-        tokensCount: inhaleTokens.length,
-      }),
-      seek: (p, tVal, lVal) => {
-        cancelAnimationFrame(raf)
-        raf = 0
-        phase = p
-        if (typeof tVal === 'number') sealT = tVal
-        if (typeof lVal === 'number') liveT = lVal
-        if ((p === 'sealing' || p === 'sealed') && inhaleTokens.length === 0)
-          inhaleTokens = tokenizeNote(sealedNote)
-        layout()
-        syncDom()
-        compose()
-      },
-      sealWithNote: (txt) => {
-        if (typeof txt === 'string') {
-          noteInput.value = txt
-          updateInputUi()
-        }
-        startSeal(txt)
-      },
-      unseal,
-      getExportInfo: () => {
-        const c = buildExportCanvas()
-        return { w: c.width, h: c.height, dataUrlLen: c.toDataURL('image/png').length }
-      },
-      getBackup: buildBackupPayload,
-    }
-
-    // Event listeners
-    noteInput.addEventListener('compositionstart', () => {
+    scene.on(noteInput, 'compositionstart', () => {
       isComposing = true
     })
-    noteInput.addEventListener('compositionend', () => {
+    scene.on(noteInput, 'compositionend', () => {
       isComposing = false
       updateInputUi()
     })
-    noteInput.addEventListener('input', updateInputUi)
-    noteInput.addEventListener('keydown', (e) => {
+    scene.on(noteInput, 'input', updateInputUi)
+    scene.on(noteInput, 'keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !isComposing) {
         e.preventDefault()
         startSeal()
       }
     })
-    sampleBtn.addEventListener('click', () => {
+    scene.on(sampleBtn, 'click', () => {
       noteInput.value = [...noteInput.value].length > 0 ? '' : story.sampleNote
       updateInputUi()
       noteInput.focus()
     })
-    sealBtn.addEventListener('click', () => startSeal())
-    skipWriteBtn.addEventListener('click', () => startSeal(''))
-    skipBtn.addEventListener('click', () => {
+    scene.on(sealBtn, 'click', () => startSeal())
+    scene.on(skipWriteBtn, 'click', () => startSeal(''))
+    scene.on(skipBtn, 'click', () => {
       if (phase === 'sealing') {
         sealT = SEAL_DUR
         phase = 'sealed'
@@ -2203,22 +2103,22 @@ export const sealScene: CompiledSceneDef = {
         ensureLoop()
       }
     })
-    capsuleHit.addEventListener('click', () => {
+    scene.on(capsuleHit, 'click', () => {
       if (phase === 'sealed') {
         nudgeT = 1
         ensureLoop()
       }
     })
-    peekBtn.addEventListener('click', () => {
+    scene.on(peekBtn, 'click', () => {
       peekOpen = !peekOpen
       updatePeekUi()
     })
-    exportBtn.addEventListener('click', exportSealPng)
-    backupBtn.addEventListener('click', backupJson)
-    unsealBtn.addEventListener('click', unseal)
-    replayBtn.addEventListener('click', replayAll)
+    scene.on(exportBtn, 'click', exportSealPng)
+    scene.on(backupBtn, 'click', backupJson)
+    scene.on(unsealBtn, 'click', unseal)
+    scene.on(replayBtn, 'click', replayAll)
 
-    __win.addEventListener('keydown', (e) => {
+    scene.on(window, 'keydown', (e) => {
       if (e.target === noteInput) return
       if (e.key === 'r' || e.key === 'R') replayAll()
       else if (e.key === 'Escape' && peekOpen) {
@@ -2226,8 +2126,7 @@ export const sealScene: CompiledSceneDef = {
         updatePeekUi()
       }
     })
-    __win.addEventListener('hashchange', () => {
-      story = selectedStory()
+    scene.on(window, 'hashchange', () => {
       noteInput.value = ''
       sealedNote = ''
       peekOpen = false
@@ -2239,15 +2138,15 @@ export const sealScene: CompiledSceneDef = {
       compose()
       ensureLoop()
     })
-    __win.addEventListener('resize', () => {
+    scene.on(window, 'resize', () => {
       if (ready) {
         layout()
         compose()
       }
     })
-    motion.addEventListener('change', () => {
+    function onMotionChange() {
       if (!ready) return
-      replayBtn.hidden = motion.matches
+      replayBtn.hidden = scene.reducedMotion
       if (phase === 'sealing') {
         phase = 'sealed'
         sealT = SEAL_DUR
@@ -2255,7 +2154,7 @@ export const sealScene: CompiledSceneDef = {
         syncDom()
       }
       compose()
-    })
+    }
 
     // Bootstrap
     buildDotPatterns()
@@ -2265,6 +2164,7 @@ export const sealScene: CompiledSceneDef = {
       ...[400, 700].map((w) => document.fonts.load(w + ' 28px "Glow Sans SC Extended"')),
       document.fonts.load('400 14px "Archivo Expanded"').catch(() => {}),
     ]).then(() => {
+      if (scene.disposed) return
       buildWhiteAtlas()
       promptText.textContent = story.promptLabel
       noteInput.placeholder = story.placeholder
@@ -2272,13 +2172,14 @@ export const sealScene: CompiledSceneDef = {
       updateInputUi()
       layout()
       ready = true
-      replayBtn.hidden = motion.matches
+      replayBtn.hidden = scene.reducedMotion
       syncDom()
       compose()
       ensureLoop()
     })
 
-    __ctrl.registerActions({
+    return {
+      onMotionChange,
       redraw: () => {
         if (typeof compose === 'function') compose()
       },
@@ -2286,6 +2187,6 @@ export const sealScene: CompiledSceneDef = {
         if (phase === 'write' && typeof startSeal === 'function') startSeal(story.sampleNote)
       },
       getState: () => ({ ready, phase, sealT, capX, capY, skyMidY }),
-    })
+    }
   },
 }

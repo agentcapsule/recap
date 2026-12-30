@@ -1,39 +1,61 @@
-// @ts-nocheck
-import type { CompiledSceneDef } from '../../core/SceneRunner'
+import type { SceneDefinition } from '../../core/SceneTypes'
 import html from './template.html?raw'
 import css from './style.css?raw'
 
-export const rhythmScene: CompiledSceneDef = {
+type Glyph = {
+  g: string
+  x: number
+  y: number
+  w: number
+  font: string
+  size: number
+  color: string
+  isPunct: boolean
+}
+type Cell = { x: number; y: number; key: number; band: number }
+type Anchor = 'cell' | 'endCell' | 'catchCell' | 'release'
+type DayPoint = Record<Anchor, Cell> & {
+  i: number
+  j: number
+  n: number
+  k: number
+  l: number
+  h: number
+  r: number
+  m: number
+  start: number
+  duration: number
+  home: number
+  gather: number
+  takeoff: number
+  drop: number
+  arrive: number
+  back: number
+  lift: number
+}
+
+export const rhythmScene: SceneDefinition<'02'> = {
   id: '02',
   initialPhase: '',
   css,
   html,
-  run(
-    __win: any,
-    document: any,
-    __ctrl: any,
-    requestAnimationFrame: any,
-    cancelAnimationFrame: any,
-    setTimeout: any,
-    clearTimeout: any,
-    setInterval: any,
-    clearInterval: any,
-  ) {
-    const $ = (s) => document.querySelector(s)
+  mount(scene) {
+    const { requestAnimationFrame, cancelAnimationFrame } = scene
+    const $ = scene.query
     const main = $('main'),
       sheet = $('#sheet'),
-      field = $('#field').getContext('2d'),
-      sky = $('#sky').getContext('2d'),
-      type = $('#type').getContext('2d')
+      field = $<HTMLCanvasElement>('#field').getContext('2d')!,
+      sky = $<HTMLCanvasElement>('#sky').getContext('2d')!,
+      type = $<HTMLCanvasElement>('#type').getContext('2d')!
     const tau = Math.PI * 2,
       { sin, cos, abs, floor, round, min, max, sqrt, pow } = Math
-    const clamp = (x) => max(0, min(1, x)),
-      lerp = (a, b, t) => a + (b - a) * t
-    function ease(a, b, t) {
+    const clamp = (x: number) => max(0, min(1, x)),
+      lerp = (a: number, b: number, t: number) => a + (b - a) * t
+    function ease(a: number, b: number, t: number) {
       let f = clamp((t - a) / (b - a))
       return f * f * (3 - 2 * f)
     }
-    function hash(i) {
+    function hash(i: number) {
       i = Math.imul(i ^ (i >>> 16), 0x7feb352d)
       i = Math.imul(i ^ (i >>> 15), 0x846ca68b)
       return ((i ^ (i >>> 16)) >>> 0) / 4294967296
@@ -53,24 +75,15 @@ export const rhythmScene: CompiledSceneDef = {
       airTop = 358
     const unit = $('.unit'),
       metrics = $('section'),
-      lines = [...document.querySelectorAll('article span')]
+      lines = [...scene.root.querySelectorAll<HTMLElement>('article span')]
     const tracks = Array.from({ length: 12 }, (_, i) => {
       const el = document.createElementNS('http://www.w3.org/2000/svg', 'path')
       $('article svg').appendChild(el)
       return el
     })
-    const data = __ctrl.getStory('02') || {
-      type: 'rhythm',
-      activeDays: 126,
-      sessions: 198,
-      turns: 1420,
-      streak: { days: 11 },
-      gap: { days: 12 },
-      monthDays: [5, 7, 11, 9, 12, 8, 14, 10, 13, 16, 11, 10],
-      note: '十月有一阵子，你几乎天天来找我，给录音起名字。把那些名字排在一起，恰好就是一本小书的目录。',
-    }
+    const data = scene.story
     {
-      const stSpans = document.querySelectorAll('section strong')
+      const stSpans = scene.root.querySelectorAll<HTMLElement>('section strong')
       if (stSpans[0]) stSpans[0].textContent = String(data.sessions)
       const streakVal = typeof data.streak === 'number' ? data.streak : data.streak?.days
       if (stSpans[1]) {
@@ -91,32 +104,32 @@ export const rhythmScene: CompiledSceneDef = {
     // Rasterise an articulated bird at a character cell per sample, then print the
     // actual ASCII marks. The near and far wings project at different angles.
     const masks = Array.from({ length: 1 }, () =>
-      document.createElement('canvas').getContext('2d', { willReadFrequently: true }),
+      document.createElement('canvas').getContext('2d', { willReadFrequently: true })!,
     )
-    let pen
+    let pen: CanvasRenderingContext2D
     const letters = ".'`:~-_^!i/|=+?sxokfHLX0125689@&#%"
-    const atlas = __win.__SHARED_BIRD_ATLAS__,
+    const atlas = scene.atlas,
       AW = 22,
       AH = 30
-    function mark(index, band, x, y, w, h, a) {
+    function mark(index: number, band: number, x: number, y: number, w: number, h: number, a: number) {
       sky.globalAlpha = min(1, a)
       sky.drawImage(atlas, index * AW, band * AH, AW, AH, x - w * 0.5, y - h * 0.5, w, h)
     }
-    const idxOf = (ch) => letters.indexOf(ch)
+    const idxOf = (ch: string) => letters.indexOf(ch)
     const scrambleGlyphs = ['~', ':', '/', '+', '=', 'x', 'o', '0', 'f', 'H', 'L', 'X', '#', '?', 's', 'k']
       .map(idxOf)
       .filter((i) => i >= 0)
     const softGlyphs = ['.', ':', '~', '-', "'", '`', '^', '/'].map(idxOf).filter((i) => i >= 0)
     const articleEl = $('article'),
       waveWrap = $('article i')
-    let noteGlyphs = [],
-      metricGlyphs = [],
-      unitGlyphs = []
+    let noteGlyphs: Glyph[] = [],
+      metricGlyphs: Glyph[] = [],
+      unitGlyphs: Glyph[] = []
     const UNIT_CFG = { bedStart: 1.95, bedEnd: 2.18, start: 2.1, span: 0.12, charDur: 0.32 }
     const METRICS_CFG = { bedStart: 2.1, bedEnd: 2.34, start: 2.24, span: 0.46, charDur: 0.28 }
     const NOTE_CFG = { bedStart: 2.28, bedEnd: 2.56, start: 2.46, span: 0.92, charDur: 0.34 }
-    function measureDomGlyphs(root) {
-      const out = []
+    function measureDomGlyphs(root: HTMLElement) {
+      const out: Glyph[] = []
       if (!root || !fit) return out
       const mr = main.getBoundingClientRect()
       if (!mr.width) return out
@@ -164,8 +177,8 @@ export const rhythmScene: CompiledSceneDef = {
         el.style.transform = saved[i]
       })
     }
-    function drawDomScramble(glyphs, tEff, live, cfg) {
-      if (reduce.matches || !glyphs.length) return false
+    function drawDomScramble(glyphs: typeof noteGlyphs, tEff: number, live: number, cfg: typeof UNIT_CFG) {
+      if (scene.reducedMotion || !glyphs.length) return false
       if (tEff >= cfg.start + cfg.span + cfg.charDur + 0.08) return false
       if (tEff < cfg.bedStart) return true
       const bedA = ease(cfg.bedStart, cfg.bedEnd, tEff)
@@ -203,25 +216,25 @@ export const rhythmScene: CompiledSceneDef = {
       sky.globalAlpha = 1
       return true
     }
-    function silhouette(d, k) {
+    function silhouette(d: string, k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.fill(new Path2D(d))
     }
-    function curve(p, k) {
+    function curve(p: number[][], k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.beginPath()
-      pen.moveTo(...p[0])
+      pen.moveTo(p[0][0], p[0][1])
       for (let j = 1; j < p.length; j++) {
-        if (p[j].length === 6) pen.bezierCurveTo(...p[j])
-        else if (p[j].length === 4) pen.quadraticCurveTo(...p[j])
-        else pen.lineTo(...p[j])
+        if (p[j].length === 6) pen.bezierCurveTo(p[j][0], p[j][1], p[j][2], p[j][3], p[j][4], p[j][5])
+        else if (p[j].length === 4) pen.quadraticCurveTo(p[j][0], p[j][1], p[j][2], p[j][3])
+        else pen.lineTo(p[j][0], p[j][1])
       }
       pen.closePath()
       pen.fill()
     }
-    function wing(sign, flex, tipFlex, bank) {
+    function wing(sign: number, flex: number, tipFlex: number, bank: number) {
       // Project shoulder, elbow and wrist separately so the primaries trail a beat.
       const side = sign === 1 ? 1 : 0
       const z = bank + sign * flex,
@@ -231,7 +244,7 @@ export const rhythmScene: CompiledSceneDef = {
       const elbow = span * cos(z),
         tip = span * cos(zz)
       const bend = sin(z) * 11
-      const m = (x, u) => {
+      const m = (x: number, u: number) => {
         let v = clamp((u - 30) / 75),
           g = clamp((u - 40) / 88)
         return [
@@ -239,7 +252,7 @@ export const rhythmScene: CompiledSceneDef = {
           y + sign * (elbow * u + (tip - elbow) * v * v * (u - 26)) - 0.065 * x * v + sin(z * 2) * 5 * g,
         ]
       }
-      const path = (arr, k) =>
+      const path = (arr: number[][], k: number) =>
         curve(
           arr.map((row) => {
             let pts = []
@@ -377,7 +390,7 @@ export const rhythmScene: CompiledSceneDef = {
         0.18,
       )
     }
-    function body(twirl, tail) {
+    function body(twirl: number, tail: number) {
       // forked streamers
       curve(
         [
@@ -418,14 +431,32 @@ export const rhythmScene: CompiledSceneDef = {
       silhouette('M59 -11 A5.4 5.4 0 1 1 70 -11 A5.4 5.4 0 1 1 59 -11', 0.06)
       silhouette('M62 -11 A3 3 0 1 1 68 -11 A3 3 0 1 1 62 -11', 1)
     }
-    function bird(cx, cy, scale, angle, time, id, opacity = 1, samples = null) {
+    function bird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      time: number,
+      id: number,
+      opacity = 1,
+      samples: Cell[] | null = null,
+    ) {
       if (samples) return __rawBird(cx, cy, scale, angle, time, id, opacity, samples)
-      const adjT = time + __ctrl.wingOffset
-      if (opacity > 0.02) __ctrl.reportBird(cx, cy, scale, angle, adjT, opacity, false)
-      if (__ctrl.suppressBird) return
+      const adjT = time + scene.wingOffset
+      if (opacity > 0.02) scene.reportBird(cx, cy, scale, angle, adjT, opacity, false)
+      if (scene.suppressBird) return
       return __rawBird(cx, cy, scale, angle, adjT, id, opacity, null)
     }
-    function __rawBird(cx, cy, scale, angle, time, id, opacity = 1, samples = null) {
+    function __rawBird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      time: number,
+      id: number,
+      opacity = 1,
+      samples: Cell[] | null = null,
+    ) {
       pen = masks[id]
       const sample = pen.canvas
       const phase = (tau * time) / period
@@ -479,10 +510,21 @@ export const rhythmScene: CompiledSceneDef = {
       }
     }
     // Open streams drift through the same grid on either side of the print.
-    function breeze(q, flight, px, py, still) {
+    function breeze(q: number, flight: number, px: number, py: number, still: number) {
       const space = noteY - airTop
       const wind = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 18]
-      function strand(n, x1, x2, ya, yb, curve, amt, weight, wave, ratio = 1) {
+      function strand(
+        n: number,
+        x1: number,
+        x2: number,
+        ya: number,
+        yb: number,
+        curve: number,
+        amt: number,
+        weight: number,
+        wave: number,
+        ratio = 1,
+      ) {
         const step = 6.25,
           lo = floor(min(x1, x2) / step) - 1,
           hi = floor(max(x1, x2) / step) + 1
@@ -548,7 +590,7 @@ export const rhythmScene: CompiledSceneDef = {
     }
     // A few wind lines pass through the top right in the same character set as
     // the plumage. The gust winds down once the bird reaches the upper air.
-    function gust(q, alpha) {
+    function gust(q: number, alpha: number) {
       if (alpha <= 0) return
       // Two travelling crests and a curl of air, drawn with type only.
       for (let layer = 0; layer < 3; layer++) {
@@ -566,11 +608,11 @@ export const rhythmScene: CompiledSceneDef = {
         }
       }
     }
-    function stroke(t) {
+    function stroke(t: number) {
       const q = (t * tau) / period
       return beats * q + 0.72 * sin(q * 3) + 0.35 * sin(5 * q)
     }
-    function passage(t) {
+    function passage(t: number) {
       return ease(4.87, 6.79, t) - ease(13.67, 15.96, t)
     }
     // Cubic interpolation of the flight path in page coordinates. A banking turn
@@ -600,7 +642,7 @@ export const rhythmScene: CompiledSceneDef = {
       [16, 214, 460, 1.08, -0.15],
       [17.02, 226, 462, 1.05, -0.28],
     ]
-    function pose(t, clock = t) {
+    function pose(t: number, clock = t): [number, number, number, number, number, number] {
       let i = 1
       while (i < path.length - 3 && path[i + 1][0] < t) i++
       const a = path[i - 1],
@@ -610,7 +652,7 @@ export const rhythmScene: CompiledSceneDef = {
       const dt = c[0] - b[0],
         u = clamp((t - b[0]) / dt),
         w = 1 - u
-      function cubic(k) {
+      function cubic(k: number) {
         const m = (c[k] - a[k]) / (c[0] - a[0]),
           n = (d[k] - b[k]) / (d[0] - b[0])
         return lerp(b[k], c[k], u * u * (3 - 2 * u)) + dt * u * w * (w * m - u * n)
@@ -627,7 +669,7 @@ export const rhythmScene: CompiledSceneDef = {
     }
     const ENTRY_DUR = 0.64
     let entryElapsed = 0.64
-    function air(t, clock) {
+    function air(t: number, clock: number) {
       const q = (clock * tau) / period,
         level = passage(t),
         body = pose(t, clock)
@@ -671,8 +713,24 @@ export const rhythmScene: CompiledSceneDef = {
       81, 121, 120, 2, 14, 36, 47, 55, 79, 93, 109, 119, 1, 13, 26, 35, 78, 77, 118, 117, 0, 6, 25, 33, 34,
       46, 53, 54, 68, 69, 76, 91, 92, 108, 107, 116, 5, 12, 24, 23, 32, 44, 45, 52, 67, 66, 90, 89, 106, 105,
     ]
-    const points = [],
-      targets = []
+    const points: DayPoint[] = [],
+      targets: { r: number; m: number }[] = []
+    // Month assignment and layout populate the handoff anchors before the first draw.
+    const originCell = { x: 0, y: 0, key: 0, band: 0 }
+    const initialAnchors = {
+      cell: originCell,
+      endCell: originCell,
+      catchCell: originCell,
+      release: originCell,
+      r: 0,
+      m: 0,
+      gather: 0,
+      takeoff: 0,
+      drop: 0,
+      arrive: 0,
+      back: 0,
+      lift: 0,
+    }
     data.monthDays.forEach((d, m) => {
       for (let r = 0; r < d; r++) targets.push({ r, m })
     })
@@ -687,6 +745,7 @@ export const rhythmScene: CompiledSceneDef = {
           const start = 0.23 + round(24 * ((0.6 * i) / 23 + (0.15 * j) / (rows.length - 1) + 0.25 * l)) / 20
           const duration = 1.0 + 0.31 * k + 0.1 * (1 - j / (rows.length - 1))
           points.push({
+            ...initialAnchors,
             i,
             j,
             n,
@@ -701,7 +760,7 @@ export const rhythmScene: CompiledSceneDef = {
       )
       points.forEach((p, i) => Object.assign(p, targets[slots[i]]))
     } else {
-      const DIGS = {
+      const DIGS: Record<string, string[]> = {
         '0': [
           '.11111.',
           '11...11',
@@ -850,7 +909,7 @@ export const rhythmScene: CompiledSceneDef = {
           .map((ch) => (DIGS[ch] || DIGS['0'])[r])
           .join('.'),
       )
-      const rawCells = []
+      const rawCells: { i: number; j: number }[] = []
       const totalCols = Math.max(1, dynRows[0].length)
       dynRows.forEach((row, j) =>
         [...row].forEach((c, i) => {
@@ -870,6 +929,7 @@ export const rhythmScene: CompiledSceneDef = {
         const start = 0.23 + round(24 * (0.6 * clamp(i / 23) + (0.15 * j) / 11 + 0.25 * l)) / 20
         const duration = 1.0 + 0.31 * k + 0.1 * (1 - j / 11)
         points.push({
+          ...initialAnchors,
           i,
           j,
           n,
@@ -885,7 +945,7 @@ export const rhythmScene: CompiledSceneDef = {
       const sortedTgt = [...targets].sort((a, b) => a.m - b.m || a.r - b.r)
       sortedPts.forEach((item, rank) => Object.assign(points[item.idx], sortedTgt[rank]))
     }
-    const mx = (m) => 33 + (324 * m) / 11
+    const mx = (m: number) => 33 + (324 * m) / 11
     const charSet = '0112234567889<+*/:&#=?^~'
     const ink = '#101114',
       blue = '#1645ff',
@@ -895,13 +955,13 @@ export const rhythmScene: CompiledSceneDef = {
       dx = 13.55,
       dy = 13.1,
       coarseR = 5.45
-    function disk(x, y, r, c) {
+    function disk(x: number, y: number, r: number, c: string) {
       type.fillStyle = c
       type.beginPath()
       type.arc(x, y, r, 0, tau)
       type.fill()
     }
-    function transfer(p, u, destX, destY, back = false) {
+    function transfer(p: DayPoint, u: number, destX: number, destY: number, back = false) {
       const { k, l, h, n } = p,
         cell = back ? p.endCell : p.cell
       const v = ease(-0.04, 1, u),
@@ -939,7 +999,7 @@ export const rhythmScene: CompiledSceneDef = {
     const peak = data.monthDays.indexOf(max(...data.monthDays))
     const names = '一 二 三 四 五 六 七 八 九 十 十一 十二'.split(' ')
     const PI = Math.PI
-    let inkBottom,
+    let inkBottom: number,
       barTop = 315,
       barStep = 14.5,
       barBase = 539,
@@ -947,11 +1007,11 @@ export const rhythmScene: CompiledSceneDef = {
     function anchors() {
       // The point for each day touches the actual printed silhouette at all four
       // handoffs. Batching to 1/30 s lets playback and scrubbing share the anchors.
-      const batches = new Map()
-      function sample(p, key, t, desired, side) {
+      const batches = new Map<number, { p: DayPoint; key: Anchor; desired: number; side: number }[]>()
+      function sample(p: DayPoint, key: Anchor, t: number, desired: number, side: number) {
         const at = round(t * 30) / 30
         if (!batches.has(at)) batches.set(at, [])
-        batches.get(at).push({ p, key, desired, side })
+        batches.get(at)!.push({ p, key, desired, side })
         return at
       }
       for (const p of points) {
@@ -971,7 +1031,7 @@ export const rhythmScene: CompiledSceneDef = {
         p.lift = p.back - 0.72 - 0.15 * k + (0.13 * r) / 15
       }
       for (const [t, batch] of batches) {
-        const cells = []
+        const cells: Cell[] = []
         const pos = pose(t)
         bird(...pos, 1, cells)
         for (const { p, key, desired, side } of batch) {
@@ -991,7 +1051,7 @@ export const rhythmScene: CompiledSceneDef = {
       }
     }
     let gridAmount = -1
-    function grid(amount) {
+    function grid(amount: number) {
       if (gridAmount === amount) return
       gridAmount = amount
       field.clearRect(0, 0, width, height)
@@ -1006,7 +1066,7 @@ export const rhythmScene: CompiledSceneDef = {
       }
       field.globalAlpha = 1
     }
-    function diskField(x, y) {
+    function diskField(x: number, y: number) {
       field.fillStyle = '#414854'
       field.beginPath()
       field.arc(x, y, 0.88, 0, tau)
@@ -1014,7 +1074,7 @@ export const rhythmScene: CompiledSceneDef = {
     }
     // Loose letters fall under gravity and a varying crosswind. They become
     // circular ink marks in the last part of the fall, stacking from the baseline.
-    function rain(p, u, x, y, returning) {
+    function rain(p: DayPoint, u: number, x: number, y: number, returning: boolean) {
       const { k, h, l, n } = p,
         source = returning ? p.catchCell : p.release
       const v = ease(-0.04, 1, u),
@@ -1047,7 +1107,7 @@ export const rhythmScene: CompiledSceneDef = {
       }
       type.globalAlpha = 1
     }
-    function dots(t, month, lit) {
+    function dots(t: number, month: number, lit: number) {
       type.clearRect(0, 0, 390, height)
       type.textAlign = 'center'
       type.textBaseline = 'middle'
@@ -1121,13 +1181,14 @@ export const rhythmScene: CompiledSceneDef = {
     const phrase = $('#phrase'),
       summary = $('#summary'),
       stepBtn = $('#step'),
+      stepIcon = $<SVGSVGElement>('#step svg'),
       graphic = $('#graphic'),
       readout = $('#readout')
-    function reveal(el, a, dy = 0) {
-      el.style.opacity = a
+    function reveal(el: HTMLElement, a: number, dy = 0) {
+      el.style.opacity = String(a)
       el.style.transform = 'translateY(' + dy * (1 - a) + 'px)'
     }
-    function stage(t, month, level, clock) {
+    function stage(t: number, month: number, level: number, clock: number) {
       const chart = t >= 6.32 && t < 14.4,
         selected = chart && level > 0.46
       const value = selected ? data.monthDays[month] : data.activeDays
@@ -1136,25 +1197,25 @@ export const rhythmScene: CompiledSceneDef = {
       const v = 1 - ease(0.24, 0.46, level) * ease(0.72, 0.46, level)
       if (phrase.textContent !== title) phrase.textContent = title
       if (summary.dataset.n !== String(value)) {
-        summary.dataset.n = value
+        summary.dataset.n = String(value)
         summary.innerHTML = ' <b>' + value + '</b> 天'
       }
       summary.style.color = selected ? accent : ink
       reveal(phrase, v)
       reveal(summary, a * v, 7)
-      if (!reduce.matches && t < 3.0 && drawDomScramble(unitGlyphs, t, clock, UNIT_CFG)) {
+      if (!scene.reducedMotion && t < 3.0 && drawDomScramble(unitGlyphs, t, clock, UNIT_CFG)) {
         unit.style.opacity = '0'
         unit.style.transform = 'none'
       } else {
         reveal(unit, ease(2.13, 2.62, t) * ease(5.22, 4.76, t), 0)
       }
-      if (!reduce.matches && t < 3.3 && drawDomScramble(metricGlyphs, t, clock, METRICS_CFG)) {
+      if (!scene.reducedMotion && t < 3.3 && drawDomScramble(metricGlyphs, t, clock, METRICS_CFG)) {
         metrics.style.opacity = '0'
         metrics.style.transform = 'none'
       } else {
         reveal(metrics, ease(2.33, 2.89, t) * ease(5.22, 4.7, t), 0)
       }
-      if (!reduce.matches && t < 4.0 && drawDomScramble(noteGlyphs, t, clock, NOTE_CFG)) {
+      if (!scene.reducedMotion && t < 4.0 && drawDomScramble(noteGlyphs, t, clock, NOTE_CFG)) {
         lines.forEach((el) => {
           el.style.opacity = '1'
           el.style.transform = 'none'
@@ -1179,7 +1240,7 @@ export const rhythmScene: CompiledSceneDef = {
         p.setAttribute('d', 'M' + (2 + 3.32 * i) + ' ' + (8 - h) + 'v' + 2 * h)
       })
       const action = chart ? '回到全年' : '查看月份'
-      const _tvEl = document.querySelector('#toggle-view')
+      const _tvEl = scene.query('#toggle-view')
       if (_tvEl) {
         const _tvTxt = chart ? '← 回到全年' : '展开 12 个月 →'
         if (_tvEl.textContent !== _tvTxt) _tvEl.textContent = _tvTxt
@@ -1192,13 +1253,13 @@ export const rhythmScene: CompiledSceneDef = {
         stepBtn.setAttribute('aria-label', action)
         graphic.setAttribute('aria-label', chart ? '选择月份，左右键查看相邻月份' : '让飞鸟展开月份图')
       }
-      stepBtn.firstElementChild.style.transform = 'rotate(' + 180 * passage(t) + 'deg)'
+      stepIcon.style.transform = 'rotate(' + 180 * passage(t) + 'deg)'
       graphic.style.top = (chart ? barTop - 17 : numberTop - 18) + 'px'
       graphic.style.height = (chart ? axisY - barTop + 36 : inkBottom - numberTop + 36) + 'px'
       const reading = title + value + '天。每个点是聊过的一天。'
       if (readout.textContent !== reading) readout.textContent = reading
     }
-    function compose(seconds, auto = true) {
+    function compose(seconds: number, auto = true) {
       const t = seconds % period,
         clock = auto ? t : wingTime
       const selected = auto ? null : manual
@@ -1209,26 +1270,25 @@ export const rhythmScene: CompiledSceneDef = {
       dots(t, m, lit)
       stage(t, m, lit, clock)
     }
-    const reduce = matchMedia('(prefers-reduced-motion:reduce)')
-    const query = new URLSearchParams(__win.location.search).get('t')
-    let time = query === null ? (reduce.matches ? 11.75 : 0) : max(0, Number(query) || 0) % period
-    let phaseMode = reduce.matches ? 'settled-months' : 'intro-to-months'
-    entryElapsed = reduce.matches ? ENTRY_DUR : 0
-    let travel = null,
+    const query = new URLSearchParams(location.search).get('t')
+    let time = query === null ? (scene.reducedMotion ? 11.75 : 0) : max(0, Number(query) || 0) % period
+    let phaseMode = scene.reducedMotion ? 'settled-months' : 'intro-to-months'
+    entryElapsed = scene.reducedMotion ? ENTRY_DUR : 0
+    let travel: { from: number; to: number; elapsed: number; duration: number } | null = null,
       wingTime = time,
-      manual = reduce.matches ? peak : null,
-      stopAt = 11.75,
-      playing = query === null && !reduce.matches,
+      manual = scene.reducedMotion ? peak : null,
+      stopAt: number | null = 11.75,
+      playing = query === null && !scene.reducedMotion,
       raf = 0,
-      last = null
+      last: number | null = null
     let holdTimer = 0
     function draw() {
       compose(time, false)
     }
     function layout() {
-      const s = getComputedStyle(document.body)
-      const vw = max(__win.innerWidth || 0, document.body.clientWidth || 0) || 390
-      const vhRaw = max(__win.innerHeight || 0, document.body.clientHeight || 0) || 844
+      const s = getComputedStyle(scene.root)
+      const vw = max(scene.width || 0, scene.root.clientWidth || 0) || 390
+      const vhRaw = max(scene.height || 0, scene.root.clientHeight || 0) || 844
       const vh = vhRaw - (parseFloat(s.paddingTop) || 0) - (parseFloat(s.paddingBottom) || 0)
       if (vw < 40 || vh < 40) {
         requestAnimationFrame(layout)
@@ -1253,15 +1313,15 @@ export const rhythmScene: CompiledSceneDef = {
       unit.style.top = inkBottom - 19.2 + 'px'
       metrics.style.top = airTop - 32 + 'px'
       $('article').style.fontSize = 16 - 0.6 * trim + 'px'
-      $('article').style.lineHeight = 1.85 - 0.16 * trim
+      $('article').style.lineHeight = String(1.85 - 0.16 * trim)
       $('footer').style.bottom = 15 - 9 * trim + 'px'
       sheet.style.width = width * fit + 'px'
       sheet.style.height = height * fit + 'px'
       main.style.transform = 'scale(' + fit + ')'
       main.style.height = height + 'px'
       $('article').style.top = noteY + 'px'
-      const _ru = document.querySelector('#replay-unified'),
-        _tv = document.querySelector('#toggle-view')
+      const _ru = scene.query('#replay-unified'),
+        _tv = scene.query('#toggle-view')
       if (_ru) _ru.style.top = 43 - 14 * trim + 'px'
       if (_tv) {
         const _artH = $('article').getBoundingClientRect().height / fit
@@ -1278,7 +1338,7 @@ export const rhythmScene: CompiledSceneDef = {
       measureScrambleGlyphs()
       draw()
     }
-    function tick(now) {
+    function tick(now: number) {
       if (!playing || document.hidden) return
       const dt = last === null ? 0 : min(0.09, (now - last) / 1000)
       last = now
@@ -1335,7 +1395,7 @@ export const rhythmScene: CompiledSceneDef = {
       draw()
       raf = requestAnimationFrame(tick)
     }
-    function run(on) {
+    function run(on: boolean) {
       playing = on
       last = null
       cancelAnimationFrame(raf)
@@ -1353,7 +1413,7 @@ export const rhythmScene: CompiledSceneDef = {
       phaseMode = 'intro-to-months'
       time = wingTime = 0
       entryElapsed = 0
-      if (reduce.matches) {
+      if (scene.reducedMotion) {
         entryElapsed = ENTRY_DUR
         time = wingTime = 11.75
         manual = peak
@@ -1366,7 +1426,7 @@ export const rhythmScene: CompiledSceneDef = {
       draw()
       run(true)
     }
-    function glideTo(dest) {
+    function glideTo(dest: number) {
       const d = dest - time
       if (d > 0.05) travel = { from: time, to: dest, elapsed: 0, duration: min(1.6, 0.22 + d * 0.34) }
     }
@@ -1374,7 +1434,7 @@ export const rhythmScene: CompiledSceneDef = {
       entryElapsed = ENTRY_DUR
       travel = null
       holdTimer = 0
-      if (reduce.matches) {
+      if (scene.reducedMotion) {
         manual = toChart ? peak : null
         stopAt = null
         phaseMode = toChart ? 'settled-months' : 'settled-year'
@@ -1405,7 +1465,7 @@ export const rhythmScene: CompiledSceneDef = {
       draw()
       run(true)
     }
-    function choose(m) {
+    function choose(m: number) {
       travel = null
       if (manual === null) {
         time = max(10.1, min(time, 13.2))
@@ -1415,10 +1475,10 @@ export const rhythmScene: CompiledSceneDef = {
       stopAt = null
       draw()
     }
-    $('#pause').onclick = () => run(!playing)
-    $('#replay').onclick = replay
-    stepBtn.onclick = () => advance()
-    graphic.onclick = (e) => {
+    scene.on($('#pause'), 'click', () => run(!playing))
+    scene.on($('#replay'), 'click', replay)
+    scene.on(stepBtn, 'click', () => advance())
+    scene.on(graphic, 'click', (e) => {
       if (!e.detail || time < 6.3) {
         advance()
         return
@@ -1426,14 +1486,14 @@ export const rhythmScene: CompiledSceneDef = {
       if (time < 9.94 || time > 13.4) return
       const x = (e.clientX - main.getBoundingClientRect().left) / fit
       choose(max(0, min(11, round((x - mx(0)) / (mx(1) - mx(0))))))
-    }
-    let gesture = null,
+    })
+    let gesture: [number, number, number] | null = null,
       muteClick = 0
-    main.addEventListener('pointerdown', (e) => {
+    scene.on(main, 'pointerdown', (e) => {
       if (e.isPrimary) gesture = [e.clientX, e.clientY, e.pointerId]
     })
-    main.addEventListener('pointercancel', () => (gesture = null))
-    main.addEventListener('pointerup', (e) => {
+    scene.on(main, 'pointercancel', () => (gesture = null))
+    scene.on(main, 'pointerup', (e) => {
       if (!gesture || gesture[2] !== e.pointerId) return
       const dx = e.clientX - gesture[0],
         dy = e.clientY - gesture[1]
@@ -1443,9 +1503,10 @@ export const rhythmScene: CompiledSceneDef = {
         advance(dx < 0)
       }
     })
-    document.querySelector('#replay-unified').onclick = replay
-    document.querySelector('#toggle-view').onclick = () => advance()
-    main.addEventListener(
+    scene.on($('#replay-unified'), 'click', replay)
+    scene.on($('#toggle-view'), 'click', () => advance())
+    scene.on(
+      main,
       'click',
       (e) => {
         if (e.detail > 0 && performance.now() < muteClick) {
@@ -1455,35 +1516,38 @@ export const rhythmScene: CompiledSceneDef = {
       },
       true,
     )
-    __win.addEventListener('keydown', (e) => {
+    scene.on(window, 'keydown', (e) => {
       if (e.altKey || e.metaKey || e.ctrlKey) return
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         const d = e.key === 'ArrowLeft' ? -1 : 1
         if (document.activeElement === graphic && time >= 9.9 && time < 13.6)
           choose(((manual ?? peak) + d + 12) % 12)
         else advance(d === 1)
-      } else if (e.code === 'Space' && !e.target.closest('button')) run(!playing)
+      } else if (e.code === 'Space' && !(e.target instanceof Element && e.target.closest('button')))
+        run(!playing)
       else if (e.key.toLowerCase() === 'r') replay()
       else return
       e.preventDefault()
     })
-    reduce.addEventListener('change', () => {
+    function onMotionChange() {
       travel = manual = stopAt = null
-      time = wingTime = reduce.matches ? 4 : 0
+      time = wingTime = scene.reducedMotion ? 4 : 0
       draw()
-      run(!reduce.matches)
-    })
-    document.addEventListener('visibilitychange', () => run(playing))
-    __win.addEventListener('resize', layout)
+      run(!scene.reducedMotion)
+    }
+    scene.on(document, 'visibilitychange', () => run(playing))
+    scene.on(window, 'resize', layout)
     if (document.fonts && document.fonts.ready)
       document.fonts.ready.then(() => {
+        if (scene.disposed) return
         measureScrambleGlyphs()
         draw()
       })
     layout()
     run(playing)
 
-    __ctrl.registerActions({
+    return {
+      onMotionChange,
       redraw: () => {
         if (typeof draw === 'function') draw()
       },
@@ -1495,6 +1559,6 @@ export const rhythmScene: CompiledSceneDef = {
         dotCount: points.length,
         barBase,
       }),
-    })
+    }
   },
 }

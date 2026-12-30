@@ -1,178 +1,90 @@
-// @ts-nocheck
-import type { CompiledSceneDef } from '../../core/SceneRunner'
+import type { SceneDefinition } from '../../core/SceneTypes'
 import html from './template.html?raw'
 import css from './style.css?raw'
 
-export const clockScene: CompiledSceneDef = {
+type Cell = { x: number; y: number; key: number; band: number }
+type Flight = {
+  id: number
+  rate: number
+  phase: number
+  dur: number
+  drift: number
+  lift: number
+  desiredX: number
+  desiredY: number
+  tStart: number
+  arrive: number
+  cell: Cell
+}
+type DialPoint = Flight & { r: number; size: number; baseAlpha: number }
+type HourPoint = DialPoint & { h: number; a: number; x: number; y: number }
+type DialNode = HourPoint & ({ kind: 'dialHour'; isCardinal: boolean; zero: boolean } | { kind: 'dialDot' })
+type BranchNode = HourPoint & { u: number; isSpark: boolean; isLateTip: boolean }
+type HandNode = DialPoint & { role: string }
+type DividerSlot = Flight & { col: number; u: number; x: number }
+type Glyph = {
+  g: string
+  x: number
+  y: number
+  w: number
+  size: number
+  isNum: boolean
+  isLit: boolean
+  isBold: boolean
+  isPunct: boolean
+}
+type Gust = {
+  a: number
+  r0: number
+  r1: number
+  t0: number
+  dur: number
+  ch: string
+  band: number
+  sz: number
+}
+
+export const clockScene: SceneDefinition<'03'> = {
   id: '03',
   initialPhase: '',
   css,
   html,
-  run(
-    __win: any,
-    document: any,
-    __ctrl: any,
-    requestAnimationFrame: any,
-    cancelAnimationFrame: any,
-    setTimeout: any,
-    clearTimeout: any,
-    setInterval: any,
-    clearInterval: any,
-  ) {
-    const stories = {
-      xiaoman: {
-        titleLines: ['晚上十点，', '最容易遇见你'],
-        hours: [
-          14, 6, 3, 0, 0, 12, 48, 62, 54, 46, 52, 40, 34, 42, 58, 64, 72, 68, 76, 94, 118, 146, 178, 133,
-        ],
-        night: {
-          days: 9,
-          latest: {
-            date: '10 月 18 日',
-            time: '02:14',
-            lines: [
-              '有 9 个夜晚，我们聊过了零点。',
-              '最晚一条在 10 月 18 日 02:14，',
-              '你还在给渡口的雨取名。',
-            ],
-            highlights: ['9', '02:14'],
-          },
-        },
-        busiestDay: {
-          date: '10 月 18 日',
-          turns: 42,
-          header: '10 月 18 日 · 单日最多 42 条',
-          lines: ['那天，我们整理了二十几段录音。', '光是雨声，就得分清渡口和车站。'],
-        },
-        bands: {
-          peak: {
-            lines: [
-              '晚上十点是你最容易出现的时候，',
-              '白天的声音沉淀下来，灵感刚冒头，',
-              '有 9 个夜晚还一路聊到了零点之后。',
-            ],
-            highlights: ['9'],
-          },
-          morning: {
-            lines: [
-              '清晨到上午，一共聊过 314 条。',
-              '多半是刚出门路上冒出的零碎念头，',
-              '记下几个词，留着晚上再慢慢展开。',
-            ],
-            highlights: ['314'],
-          },
-          afternoon: {
-            lines: [
-              '午后这一段，一共攒下 338 条对话。',
-              '常在整理录音和翻资料的间隙响起，',
-              '不紧不慢，帮一天的想法慢慢成形。',
-            ],
-            highlights: ['338'],
-          },
-          evening: {
-            lines: [
-              '天黑以后，你来得最勤，共 745 条。',
-              '从 18:00 开始一路升温到晚上十点，',
-              '是一天里最适合打磨文字的时段。',
-            ],
-            highlights: ['745', '18:00'],
-          },
-        },
-      },
-      azhou: {
-        titleLines: ['下午四点，', '最容易遇见你'],
-        hours: [
-          38, 22, 11, 5, 0, 0, 6, 18, 44, 78, 92, 64, 32, 56, 112, 168, 196, 152, 88, 64, 84, 108, 96, 58,
-        ],
-        night: {
-          days: 23,
-          latest: {
-            date: '9 月 3 日',
-            time: '03:41',
-            lines: [
-              '有 23 个夜晚，我们聊过了零点。',
-              '最晚一条在 9 月 3 日 03:41，',
-              '还在查只在生产复现的超时。',
-            ],
-            highlights: ['23', '03:41'],
-          },
-        },
-        busiestDay: {
-          date: '8 月 27 日',
-          turns: 89,
-          header: '8 月 27 日 · 单日最多 89 条',
-          lines: ['发布前夜，我们把 14 个边缘用例', '一条条按着清零。'],
-        },
-        bands: {
-          peak: {
-            lines: [
-              '下午四点是你全天最投入的时段，',
-              '14:00 到 17:00 占了近四成对话，',
-              '大多数复杂问题都在这段时间收口。',
-            ],
-            highlights: ['14:00', '17:00'],
-          },
-          morning: {
-            lines: [
-              '09:00 前后，你常先理一遍待办，',
-              '清晨到上午一共记下 302 条对话，',
-              '把当天要拆的硬骨头先列成清单。',
-            ],
-            highlights: ['09:00', '302'],
-          },
-          afternoon: {
-            lines: [
-              '午后是你节奏最快的主场，',
-              '12:00 到 17:00 累计了 716 条消息，',
-              '从定位报错到改完验证，一气呵成。',
-            ],
-            highlights: ['12:00', '17:00', '716'],
-          },
-          evening: {
-            lines: [
-              '傍晚到夜里，一共还有 498 条对话。',
-              '21:00 前后常有一波回马枪，',
-              '把白天的想法复盘一轮才安心收工。',
-            ],
-            highlights: ['498', '21:00'],
-          },
-        },
-      },
-    }
+  mount(scene) {
+    const { requestAnimationFrame, cancelAnimationFrame } = scene
 
     const tau = Math.PI * 2,
       { sin, cos, abs, floor, round, min, max, sqrt, pow, PI } = Math
-    const clamp = (x) => max(0, min(1, x)),
-      lerp = (a, b, t) => a + (b - a) * t
-    function ease(a, b, t) {
+    const clamp = (x: number) => max(0, min(1, x)),
+      lerp = (a: number, b: number, t: number) => a + (b - a) * t
+    function ease(a: number, b: number, t: number) {
       let f = clamp((t - a) / (b - a))
       return f * f * (3 - 2 * f)
     }
-    function hash(i) {
+    function hash(i: number) {
       i = Math.imul(i ^ (i >>> 16), 0x7feb352d)
       i = Math.imul(i ^ (i >>> 15), 0x846ca68b)
       return ((i ^ (i >>> 16)) >>> 0) / 4294967296
     }
-    const pad = (n) => String(n).padStart(2, '0')
-    const angleOf = (h) => (h * tau) / 24
-    const angDist = (a, b) => {
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const angleOf = (h: number) => (h * tau) / 24
+    const angDist = (a: number, b: number) => {
       let d = abs(a - b) % tau
       return d > PI ? tau - d : d
     }
     const period = 16,
       beats = 11
-    function stroke(t) {
+    function stroke(t: number) {
       const q = (t * tau) / period
       return beats * q + 0.72 * sin(q * 3) + 0.35 * sin(5 * q)
     }
-    const $ = (s) => document.querySelector(s),
-      sky = $('#sky').getContext('2d'),
-      paper = $('#paper').getContext('2d')
+    const $ = scene.query,
+      sky = $<HTMLCanvasElement>('#sky').getContext('2d')!,
+      paper = $<HTMLCanvasElement>('#paper').getContext('2d')!
     let height = 844
 
     // Shared embedded ASCII glyph atlas (electric blue) + runtime monochrome ink atlas
-    const masks = [document.createElement('canvas').getContext('2d', { willReadFrequently: true })]
-    let pen
+    const masks = [document.createElement('canvas').getContext('2d', { willReadFrequently: true })!]
+    let pen: CanvasRenderingContext2D
     const letters = ".'`:~-_^!i/|=+?sxokfHLX0125689@&#%"
     const dialHourPool = '+:-='
     const branchRootPool = '|+=:'
@@ -190,24 +102,24 @@ export const clockScene: CompiledSceneDef = {
     const softGlyphs = ['.', ':', '~', '-', "'", '`', '^', '/']
       .map((ch) => letters.indexOf(ch))
       .filter((i) => i >= 0)
-    const params = new URLSearchParams(__win.location.search),
+    const params = new URLSearchParams(location.search),
       recordMode = params.has('record')
     const MEM_INTRO_CFG = { bedStart: 1.5, bedEnd: 1.88, start: 1.82, span: 0.96, charDur: 0.4 }
     const MEM_SWAP_CFG = { bedStart: 0, bedEnd: 0.16, start: 0.12, span: 0.44, charDur: 0.28 }
-    const atlas = __win.__SHARED_BIRD_ATLAS__,
+    const atlas = scene.atlas,
       AW = 22,
       AH = 30
-    let inkAtlas = null
+    let inkAtlas: HTMLCanvasElement
 
     function buildInkAtlas() {
       const c = document.createElement('canvas')
       c.width = atlas.width
       c.height = AH * 4
-      const ctx = c.getContext('2d')
+      const ctx = c.getContext('2d')!
       const tmp = document.createElement('canvas')
       tmp.width = atlas.width
       tmp.height = AH
-      const tc = tmp.getContext('2d')
+      const tc = tmp.getContext('2d')!
       const specs = [
         { srcRow: 0, color: '#181a20' }, // band 0: crisp ink
         { srcRow: 0, color: '#555b68' }, // band 1: mid charcoal
@@ -226,19 +138,47 @@ export const clockScene: CompiledSceneDef = {
       inkAtlas = c
     }
 
-    function markAtlas(img, index, band, x, y, w, h, a) {
+    function markAtlas(
+      img: CanvasImageSource,
+      index: number,
+      band: number,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      a: number,
+    ) {
       if (a <= 0.015) return
       sky.globalAlpha = min(1, a)
       sky.drawImage(img, index * AW, band * AH, AW, AH, x - w * 0.5, y - h * 0.5, w, h)
     }
-    function mark(index, band, x, y, w, h, a) {
+    function mark(index: number, band: number, x: number, y: number, w: number, h: number, a: number) {
       markAtlas(atlas, index, band, x, y, w, h, a)
     }
-    function markChar(img, ch, band, x, y, w, h, a) {
+    function markChar(
+      img: CanvasImageSource,
+      ch: string,
+      band: number,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      a: number,
+    ) {
       const idx = letters.indexOf(ch)
       markAtlas(img, idx >= 0 ? idx : abs(ch.charCodeAt(0)) % letters.length, band, x, y, w, h, a)
     }
-    function markCharRot(img, ch, band, x, y, w, h, a, rad) {
+    function markCharRot(
+      img: CanvasImageSource,
+      ch: string,
+      band: number,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      a: number,
+      rad: number,
+    ) {
       if (a <= 0.015) return
       const idx = letters.indexOf(ch)
       const k = idx >= 0 ? idx : abs(ch.charCodeAt(0)) % letters.length
@@ -250,20 +190,20 @@ export const clockScene: CompiledSceneDef = {
       sky.restore()
     }
 
-    function curve(p, k) {
+    function curve(p: number[][], k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.beginPath()
-      pen.moveTo(...p[0])
+      pen.moveTo(p[0][0], p[0][1])
       for (let j = 1; j < p.length; j++) {
-        if (p[j].length === 6) pen.bezierCurveTo(...p[j])
-        else if (p[j].length === 4) pen.quadraticCurveTo(...p[j])
-        else pen.lineTo(...p[j])
+        if (p[j].length === 6) pen.bezierCurveTo(p[j][0], p[j][1], p[j][2], p[j][3], p[j][4], p[j][5])
+        else if (p[j].length === 4) pen.quadraticCurveTo(p[j][0], p[j][1], p[j][2], p[j][3])
+        else pen.lineTo(p[j][0], p[j][1])
       }
       pen.closePath()
       pen.fill()
     }
-    function wing(sign, flex, tipFlex, bank) {
+    function wing(sign: number, flex: number, tipFlex: number, bank: number) {
       const side = sign === 1 ? 1 : 0
       const z = bank + sign * flex,
         zz = bank + sign * tipFlex
@@ -272,7 +212,7 @@ export const clockScene: CompiledSceneDef = {
       const elbow = span * cos(z),
         tip = span * cos(zz)
       const bend = sin(z) * 11
-      const m = (x, u) => {
+      const m = (x: number, u: number) => {
         let v = clamp((u - 30) / 75),
           g = clamp((u - 40) / 88)
         return [
@@ -280,7 +220,7 @@ export const clockScene: CompiledSceneDef = {
           y + sign * (elbow * u + (tip - elbow) * v * v * (u - 26)) - 0.065 * x * v + sin(z * 2) * 5 * g,
         ]
       }
-      const path = (arr, k) =>
+      const path = (arr: number[][], k: number) =>
         curve(
           arr.map((row) => {
             let pts = []
@@ -418,7 +358,7 @@ export const clockScene: CompiledSceneDef = {
         0.18,
       )
     }
-    const BODY_PATHS = [
+    const BODY_PATHS: [Path2D, number][] = [
       [
         new Path2D(
           'M-87 0 Q-62 -12 -28 -16 C-7 -21 14 -22 41 -19 C55 -23 70 -27 82 -13 L107 -9 L82 -4 Q79 5 64 9 C43 26 12 25 -14 18 Q-51 11 -87 0',
@@ -433,7 +373,7 @@ export const clockScene: CompiledSceneDef = {
       [new Path2D('M59 -11 A5.4 5.4 0 1 1 70 -11 A5.4 5.4 0 1 1 59 -11'), 0.06],
       [new Path2D('M62 -11 A3 3 0 1 1 68 -11 A3 3 0 1 1 62 -11'), 1],
     ]
-    function body(twirl, tail) {
+    function body(twirl: number, tail: number) {
       curve(
         [
           [-42, -10],
@@ -466,14 +406,30 @@ export const clockScene: CompiledSceneDef = {
         pen.fill(path)
       }
     }
-    function bird(cx, cy, scale, angle, time, opacity = 1, samples = null) {
+    function bird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      time: number,
+      opacity = 1,
+      samples: Cell[] | null = null,
+    ) {
       if (samples) return __rawBird(cx, cy, scale, angle, time, opacity, samples)
-      const adjT = time + __ctrl.wingOffset
-      if (opacity > 0.02) __ctrl.reportBird(cx, cy, scale, angle, adjT, opacity, false)
-      if (__ctrl.suppressBird) return
+      const adjT = time + scene.wingOffset
+      if (opacity > 0.02) scene.reportBird(cx, cy, scale, angle, adjT, opacity, false)
+      if (scene.suppressBird) return
       return __rawBird(cx, cy, scale, angle, adjT, opacity, null)
     }
-    function __rawBird(cx, cy, scale, angle, time, opacity = 1, samples = null) {
+    function __rawBird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      time: number,
+      opacity = 1,
+      samples: Cell[] | null = null,
+    ) {
       pen = masks[0]
       const sample = pen.canvas
       const phase = (tau * time) / period
@@ -531,10 +487,8 @@ export const clockScene: CompiledSceneDef = {
       sky.globalAlpha = 1
     }
 
-    const motion = matchMedia('(prefers-reduced-motion: reduce)')
-    const selectedStory = () => (__win.location.hash === '#azhou' ? stories.azhou : stories.xiaoman)
-    let story = __ctrl.getStory('03') || selectedStory(),
-      peak = 0,
+    const story = scene.story
+    let peak = 0,
       selected = 0,
       ready = false,
       busiestOpen = false
@@ -559,23 +513,23 @@ export const clockScene: CompiledSceneDef = {
       idleClock = 0,
       scrambleRaf = 0,
       drag = false
-    let dialNodes = [],
-      branchNodes = [],
-      handNodes = [],
-      cardinalPts = [],
-      hourMaxR = [],
+    let dialNodes: DialNode[] = [],
+      branchNodes: BranchNode[] = [],
+      handNodes: HandNode[] = [],
+      cardinalPts: { x: number; y: number }[] = [],
+      hourMaxR: number[] = [],
       switchHour = -1,
       switchStart = 0,
-      switchGust = []
+      switchGust: Gust[] = []
     let handAngle = 0,
       hoverHour = -1,
       hasInteracted = false
-    let memGlyphs = [],
+    let memGlyphs: Glyph[] = [],
       memSwapActive = false,
       memSwapStart = 0,
       numTarget = '',
       currentMemKey = ''
-    let axisSpans = []
+    let axisSpans: HTMLButtonElement[] = []
 
     const titleEl = $('#title'),
       replayBtn = $('#replay'),
@@ -591,14 +545,13 @@ export const clockScene: CompiledSceneDef = {
     const memBox = $('#memory-box'),
       memNight = $('#mem-night'),
       memBusiest = $('#mem-busiest')
-    const toggleBtn = null,
-      liveEl = $('#live')
-    const domCache = { read: -1, axis: -1, hint: -1, mem: -1, tog: -1 }
+    const liveEl = $('#live')
+    const domCache = { read: -1, axis: -1, hint: -1, mem: -1 }
 
-    function escapeHTML(str) {
-      return String(str).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch])
+    function escapeHTML(str: string) {
+      return String(str).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch] ?? ch)
     }
-    function formatHighlights(line, words) {
+    function formatHighlights(line: string, words: string[] | undefined) {
       let out = escapeHTML(line)
       for (const w of words || []) {
         const esc = escapeHTML(w)
@@ -607,7 +560,7 @@ export const clockScene: CompiledSceneDef = {
       return out
     }
 
-    function slotContentForHour(h) {
+    function slotContentForHour(h: number) {
       if (story.hours[h] === 0) {
         const ts = pad(h) + ':00'
         return {
@@ -649,7 +602,7 @@ export const clockScene: CompiledSceneDef = {
       }
     }
 
-    function renderHourMemory(h, animate = false) {
+    function renderHourMemory(h: number, animate = false) {
       const slot = slotContentForHour(h)
       const wasBusiest = busiestOpen
       if (slot.key === currentMemKey && !wasBusiest) return
@@ -667,7 +620,7 @@ export const clockScene: CompiledSceneDef = {
         syncMemoryToggleUI()
       }
       measureMemoryGlyphs()
-      if (animate && !motion.matches && time >= duration) {
+      if (animate && !scene.reducedMotion && time >= duration) {
         memSwapActive = true
         memSwapStart = idleClock
         domCache.mem = -1
@@ -745,8 +698,13 @@ export const clockScene: CompiledSceneDef = {
       }
     }
 
-    function drawMemoryScramble(tEff, live, glyphs, cfg) {
-      if (motion.matches || !glyphs.length) return false
+    function drawMemoryScramble(
+      tEff: number,
+      live: number,
+      glyphs: typeof memGlyphs,
+      cfg: typeof MEM_INTRO_CFG,
+    ) {
+      if (scene.reducedMotion || !glyphs.length) return false
       if (tEff >= cfg.start + cfg.span + cfg.charDur + 0.08) return false
       if (tEff < cfg.bedStart) return true
       const bedA = ease(cfg.bedStart, cfg.bedEnd, tEff)
@@ -787,15 +745,15 @@ export const clockScene: CompiledSceneDef = {
       return true
     }
 
-    function setBusiestOpen(_open) {
+    function setBusiestOpen(_open: boolean) {
       return
     }
-    function _unusedBusiestOpen(open) {
+    function _unusedBusiestOpen(open: boolean) {
       if (!story.busiestDay) return
       busiestOpen = Boolean(open)
       syncMemoryToggleUI()
       measureMemoryGlyphs()
-      if (!motion.matches && time >= duration) {
+      if (!scene.reducedMotion && time >= duration) {
         memSwapActive = true
         memSwapStart = idleClock
         domCache.mem = -1
@@ -807,12 +765,12 @@ export const clockScene: CompiledSceneDef = {
       liveEl.textContent = busiestOpen ? '已切换至单日最多：' + story.busiestDay.header : '已返回当前时段记录'
     }
 
-    function birdXY(f) {
+    function birdXY(f: number) {
       const x = lerp(-56, 468, f) + 18 * sin(f * tau)
       const y = chartTop + chartH * (0.62 - 0.38 * f - 0.1 * sin(f * PI) + 0.06 * sin(f * tau - 0.4))
       return [x, y]
     }
-    function birdPose(t) {
+    function birdPose(t: number): [number, number, number, number, number] {
       const f = clamp(t / BIRD_END)
       const [x, y] = birdXY(f)
       const [x0, y0] = birdXY(max(0, f - 0.016)),
@@ -824,8 +782,10 @@ export const clockScene: CompiledSceneDef = {
 
     // Asymmetric living ASCII sunburst: 3 uneven radial strands per hour + detached corona sparks
     // Direction A: open-face analog 24h clock bezel + 24 clear radial hour branches + central electric-blue hand
-    let dividerSlots = []
+    let dividerSlots: DividerSlot[] = []
     function buildSunRays() {
+      // Anchor sampling below replaces this initial position before painting.
+      const initialFlight = { tStart: 0, arrive: 0, cell: { x: 0, y: 0, key: 0, band: 0 } }
       dialNodes = []
       branchNodes = []
       handNodes = []
@@ -845,6 +805,7 @@ export const clockScene: CompiledSceneDef = {
         const x = 195 + R_DIAL * sin(a),
           y = cy - R_DIAL * cos(a)
         dialNodes.push({
+          ...initialFlight,
           kind: 'dialHour',
           h,
           isCardinal: isCard,
@@ -870,6 +831,7 @@ export const clockScene: CompiledSceneDef = {
         const hx = 195 + R_DIAL * sin(ah),
           hy = cy - R_DIAL * cos(ah)
         dialNodes.push({
+          ...initialFlight,
           kind: 'dialDot',
           h,
           r: R_DIAL,
@@ -911,6 +873,7 @@ export const clockScene: CompiledSceneDef = {
           const bx = 195 + r * sin(a),
             by = cy - r * cos(a)
           branchNodes.push({
+            ...initialFlight,
             h,
             u,
             r,
@@ -941,6 +904,7 @@ export const clockScene: CompiledSceneDef = {
           const sx = 195 + rr * sin(a),
             sy = cy - rr * cos(a)
           branchNodes.push({
+            ...initialFlight,
             h,
             u: 1.05,
             r: rr,
@@ -982,6 +946,7 @@ export const clockScene: CompiledSceneDef = {
         const hx = 195 + sp.r * sin(pA),
           hy = cy - sp.r * cos(pA)
         handNodes.push({
+          ...initialFlight,
           role: sp.role,
           r: sp.r,
           size: sp.size,
@@ -1004,6 +969,7 @@ export const clockScene: CompiledSceneDef = {
           x = lerp(28, 362, u),
           id = 90000 + col * 31
         dividerSlots.push({
+          ...initialFlight,
           col,
           u,
           x,
@@ -1020,7 +986,7 @@ export const clockScene: CompiledSceneDef = {
 
       // Batch-quantized feather anchor sampling from real bird wing/body pixels
       const allTargets = [...dialNodes, ...branchNodes, ...handNodes, ...dividerSlots]
-      const batches = new Map()
+      const batches = new Map<number, Flight[]>()
       for (const p of allTargets) {
         const xNorm = clamp((p.desiredX - 20) / 350)
         const tRaw = 0.1 + xNorm * 1.48 + hash(p.id + 31) * 0.26
@@ -1028,10 +994,10 @@ export const clockScene: CompiledSceneDef = {
         p.tStart = at
         p.arrive = min(3.08, at + p.dur)
         if (!batches.has(at)) batches.set(at, [])
-        batches.get(at).push(p)
+        batches.get(at)!.push(p)
       }
       for (const [t, batch] of batches) {
-        const cells = []
+        const cells: Cell[] = []
         const pos = birdPose(t)
         bird(...pos, 1, cells)
         if (!cells.length) {
@@ -1076,8 +1042,8 @@ export const clockScene: CompiledSceneDef = {
         btn.style.left = lx.toFixed(1) + 'px'
         btn.style.top = ly.toFixed(1) + 'px'
         btn.style.fontSize = (13.5 * max(0.84, min(1.04, scale + 0.04))).toFixed(1) + 'px'
-        btn.addEventListener('pointerdown', (e) => e.stopPropagation())
-        btn.addEventListener('click', (e) => {
+        scene.on(btn, 'pointerdown', (e) => e.stopPropagation())
+        scene.on(btn, 'click', (e) => {
           e.stopPropagation()
           if (time < duration) finish()
           selectHour(h)
@@ -1096,8 +1062,8 @@ export const clockScene: CompiledSceneDef = {
     }
 
     function layout() {
-      const w = __win.innerWidth,
-        h = __win.innerHeight
+      const w = scene.width,
+        h = scene.height
       ratio = min(w / 390, h / (w / h > 2 / 3 ? 844 : 670))
       height = min(925, h / ratio)
       c = clamp((844 - height) / 174)
@@ -1165,7 +1131,7 @@ export const clockScene: CompiledSceneDef = {
       measureMemoryGlyphs()
     }
 
-    function drawSunRays(seconds, clock) {
+    function drawSunRays(seconds: number, clock: number) {
       const isGust = switchGust.length > 0 && seconds >= duration
       const gustAge = isGust ? idleClock - switchStart : 99
       const curA = seconds < duration ? angleOf(peak) : handAngle
@@ -1461,7 +1427,11 @@ export const clockScene: CompiledSceneDef = {
       sky.globalAlpha = 1
     }
 
-    function compose(seconds, clockOverride = null, snapHand = clockOverride !== null) {
+    function compose(
+      seconds: number,
+      clockOverride: number | null = null,
+      snapHand = clockOverride !== null,
+    ) {
       time = seconds
       const clock = clockOverride !== null ? clockOverride : idleClock
       if (snapHand) handAngle = angleOf(selected)
@@ -1514,7 +1484,7 @@ export const clockScene: CompiledSceneDef = {
         const active = drawMemoryScramble(clock - memSwapStart, clock, memGlyphs, MEM_SWAP_CFG)
         if (!active) memSwapActive = false
         memOp = active ? 0 : 1
-      } else if (!motion.matches && seconds < duration) {
+      } else if (!scene.reducedMotion && seconds < duration) {
         const active = drawMemoryScramble(seconds, clock, memGlyphs, MEM_INTRO_CFG)
         memOp = active ? 0 : 1
       }
@@ -1527,7 +1497,7 @@ export const clockScene: CompiledSceneDef = {
       /* toggle-memory removed; peak marker dot drawn directly on clock dial */
     }
 
-    function spawnSwitchGust(h) {
+    function spawnSwitchGust(h: number) {
       const a = angleOf(h)
       const rMax = hourMaxR[h] || 96 * scale
       switchStart = idleClock
@@ -1547,18 +1517,18 @@ export const clockScene: CompiledSceneDef = {
       }
     }
 
-    function scrambleNumberTo(target) {
+    function scrambleNumberTo(target: number) {
       cancelAnimationFrame(scrambleRaf)
       const txt = String(target)
       numTarget = txt
       if (recordMode) return
-      if (motion.matches || time < duration) {
+      if (scene.reducedMotion || time < duration) {
         nEl.textContent = txt
         return
       }
       const t0 = performance.now(),
         dur = 180
-      function step(now) {
+      function step(now: number) {
         const f = clamp((now - t0) / dur)
         if (f >= 1) {
           nEl.textContent = txt
@@ -1577,7 +1547,7 @@ export const clockScene: CompiledSceneDef = {
       scrambleRaf = requestAnimationFrame(step)
     }
 
-    function updateReadoutDOM(h, instant = false) {
+    function updateReadoutDOM(h: number, instant = false) {
       aEl.textContent = pad(h) + ':00'
       bEl.textContent = pad((h + 1) % 24) + ':00'
       if (instant) nEl.textContent = String(story.hours[h])
@@ -1593,7 +1563,7 @@ export const clockScene: CompiledSceneDef = {
       syncAxisHighlight()
     }
 
-    function selectHour(h, instant = false) {
+    function selectHour(h: number, instant = false) {
       const nh = ((h % 24) + 24) % 24
       if (nh === selected && !instant) return
       selected = nh
@@ -1602,20 +1572,20 @@ export const clockScene: CompiledSceneDef = {
         hintEl.classList.add('settled')
         domCache.hint = -1
       }
-      if (instant || motion.matches) handAngle = angleOf(selected)
-      if (!instant && !motion.matches) spawnSwitchGust(selected)
+      if (instant || scene.reducedMotion) handAngle = angleOf(selected)
+      if (!instant && !scene.reducedMotion) spawnSwitchGust(selected)
       updateReadoutDOM(selected, instant)
       renderHourMemory(selected, !instant)
-      if (motion.matches) compose(duration, 0, true)
+      if (scene.reducedMotion) compose(duration, 0, true)
       else if (time >= duration && !recordMode) compose(time, idleClock, false)
     }
 
     function startIdleLoop() {
       cancelAnimationFrame(raf)
       cancelAnimationFrame(idleRaf)
-      if (motion.matches) return
+      if (scene.reducedMotion) return
       let lastNow = performance.now()
-      function tick(now) {
+      function tick(now: number) {
         const dt = min(0.05, max(0, (now - lastNow) / 1000))
         lastNow = now
         idleClock += dt
@@ -1639,7 +1609,7 @@ export const clockScene: CompiledSceneDef = {
       domCache.mem = -1
       time = duration
       compose(duration, 0, true)
-      if (!motion.matches) startIdleLoop()
+      if (!scene.reducedMotion) startIdleLoop()
     }
 
     function play() {
@@ -1653,14 +1623,13 @@ export const clockScene: CompiledSceneDef = {
       numTarget = ''
       hintEl.classList.remove('settled')
       domCache.read = domCache.axis = domCache.hint = domCache.mem = -1
-      domCache.tog = null
       selected = peak
       handAngle = angleOf(selected)
       busiestOpen = false
       syncMemoryToggleUI()
       renderHourMemory(selected, false)
       updateReadoutDOM(selected, true)
-      if (motion.matches) {
+      if (scene.reducedMotion) {
         finish()
         return
       }
@@ -1670,7 +1639,7 @@ export const clockScene: CompiledSceneDef = {
       }
       start = performance.now()
       compose(0, 0, true)
-      function frame(now) {
+      function frame(now: number) {
         const t = (now - start) / 1000
         idleClock = t
         compose(t, t, false)
@@ -1680,18 +1649,7 @@ export const clockScene: CompiledSceneDef = {
       raf = requestAnimationFrame(frame)
     }
 
-    __win.__stepFrame = (tSec, dtSec = 1 / 30) => {
-      idleClock = tSec
-      const targetA = angleOf(selected)
-      const diff = ((targetA - handAngle + PI * 3) % tau) - PI
-      if (abs(diff) < 0.002) handAngle = targetA
-      else handAngle += diff * min(1, dtSec * 16)
-      compose(tSec, tSec, false)
-    }
-    __win.__selectHour = (h) => selectHour(h, false)
-    __win.__toggleMemory = (open) => setBusiestOpen(open)
-
-    function seek(e, isDown = false) {
+    function seek(e: PointerEvent, isDown = false) {
       const rect = chartEl.getBoundingClientRect()
       const dx = (e.clientX - rect.left) / ratio - 195
       const dy = (e.clientY - rect.top) / ratio - chartH / 2
@@ -1711,13 +1669,13 @@ export const clockScene: CompiledSceneDef = {
       selectHour(h)
     }
 
-    chartEl.addEventListener('pointerdown', (e) => {
+    scene.on(chartEl, 'pointerdown', (e) => {
       if (time < duration) finish()
       drag = true
       chartEl.setPointerCapture(e.pointerId)
       seek(e, true)
     })
-    chartEl.addEventListener('pointermove', (e) => {
+    scene.on(chartEl, 'pointermove', (e) => {
       if (drag) {
         seek(e, false)
         return
@@ -1731,75 +1689,77 @@ export const clockScene: CompiledSceneDef = {
           r >= 26 * scale && r <= 188 * scale ? (round((Math.atan2(dx, -dy) * 24) / tau) + 24) % 24 : -1
       }
     })
-    chartEl.addEventListener('pointerleave', () => {
+    scene.on(chartEl, 'pointerleave', () => {
       hoverHour = -1
     })
-    chartEl.addEventListener('pointerup', () => {
+    scene.on(chartEl, 'pointerup', () => {
       drag = false
     })
-    chartEl.addEventListener('pointercancel', () => {
+    scene.on(chartEl, 'pointercancel', () => {
       drag = false
     })
-    chartEl.addEventListener('keydown', (e) => {
-      const map = {
+    scene.on(chartEl, 'keydown', (e) => {
+      const map: Record<string, number | undefined> = {
         Home: 0,
         End: 23,
         ArrowRight: (selected + 1) % 24,
         ArrowLeft: (selected + 23) % 24,
         Enter: peak,
       }
-      if (map[e.key] !== undefined) {
+      const hour = map[e.key]
+      if (hour !== undefined) {
         e.preventDefault()
         if (time < duration) finish()
-        selectHour(map[e.key])
+        selectHour(hour)
       }
     })
 
-    peakBtnEl.addEventListener('click', () => {
+    scene.on(peakBtnEl, 'click', () => {
       if (time < duration) finish()
       selectHour(peak)
     })
     /* toggleBtn removed */
-    replayBtn.addEventListener('click', play)
-    __win.addEventListener('keydown', (e) => {
+    scene.on(replayBtn, 'click', play)
+    scene.on(window, 'keydown', (e) => {
       if (e.key === 'Escape' && busiestOpen) setBusiestOpen(false)
     })
-    __win.addEventListener('hashchange', () => {
+    scene.on(window, 'hashchange', () => {
       if (!ready) return
-      story = selectedStory()
       buildStoryDOM()
       layout()
       play()
     })
-    __win.addEventListener('resize', () => {
+    scene.on(window, 'resize', () => {
       if (!ready) return
       layout()
-      compose(motion.matches ? duration : max(time, duration), motion.matches ? 0 : idleClock)
+      compose(scene.reducedMotion ? duration : max(time, duration), scene.reducedMotion ? 0 : idleClock)
     })
-    motion.addEventListener('change', () => {
+    function onMotionChange() {
       if (!ready) return
-      replayBtn.hidden = motion.matches
+      replayBtn.hidden = scene.reducedMotion
       finish()
-    })
+    }
 
     Promise.all([
       ...[400, 600].map((w) => document.fonts.load(w + ' 26px "Glow Sans SC Extended"')),
       ...[500, 600].map((w) => document.fonts.load(w + ' 20px "Archivo Expanded"')),
     ]).then(() => {
+      if (scene.disposed) return
       buildInkAtlas()
       buildStoryDOM()
       layout()
       ready = true
-      replayBtn.hidden = motion.matches
+      replayBtn.hidden = scene.reducedMotion
       play()
     })
 
-    __ctrl.registerActions({
+    return {
+      onMotionChange,
       redraw: () => {
         if (ready && typeof compose === 'function')
-          compose(motion.matches ? duration : max(time, duration), idleClock)
+          compose(scene.reducedMotion ? duration : max(time, duration), idleClock)
       },
       getState: () => ({ ready, time, selected, peak }),
-    })
+    }
   },
 }

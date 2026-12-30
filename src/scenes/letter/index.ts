@@ -1,58 +1,46 @@
-// @ts-nocheck
-import type { CompiledSceneDef } from '../../core/SceneRunner'
+import type { SceneDefinition } from '../../core/SceneTypes'
 import html from './template.html?raw'
 import css from './style.css?raw'
 
-export const letterScene: CompiledSceneDef = {
+interface LetterBlock {
+  kind: 'rule' | 'quote' | 'strong' | 'body'
+  text: string
+  emphasis?: string
+}
+
+type StyledLine = Array<{ ch: string; isEm: boolean; w: number }>
+
+export const letterScene: SceneDefinition<'09'> = {
   id: '09',
   initialPhase: '',
   css,
   html,
-  run(
-    __win: any,
-    document: any,
-    __ctrl: any,
-    requestAnimationFrame: any,
-    cancelAnimationFrame: any,
-    setTimeout: any,
-    clearTimeout: any,
-    setInterval: any,
-    clearInterval: any,
-  ) {
+  mount(scene) {
+    const { requestAnimationFrame, cancelAnimationFrame, query: $, story: COPY } = scene
+    const postscript = COPY.ps ?? ''
+    const hasPs = postscript.trim().length > 0
     const CAP_PATH =
       'M-240 -229 A230 209 0 0 0 -240 189 H-48 C157 189 157 12 58 12 H-78 A32 32 0 0 1 -78 -52 H74 C240 -52 240 -229 42 -229Z'
-    const COPY = __ctrl.getStory('09') || {
-      heading: '写给你的一封信',
-      salut: '你，',
-      paragraphs: ['这一年的对话，都已经安安静静收进这里了。'],
-      emphasis: [],
-      sign: '— Capsule',
-      date: '2026.12.31',
-      to: '你',
-      year: '2026',
-    }
-
     const tau = Math.PI * 2,
       { sin, cos, abs, floor, round, min, max, sqrt, pow, PI } = Math
-    const clamp = (x, a = 0, b = 1) => max(a, min(b, x)),
-      lerp = (a, b, t) => a + (b - a) * t
-    function ease(a, b, t) {
+    const clamp = (x: number, a = 0, b = 1) => max(a, min(b, x)),
+      lerp = (a: number, b: number, t: number) => a + (b - a) * t
+    function ease(a: number, b: number, t: number) {
       const f = clamp((t - a) / (b - a))
       return f * f * (3 - 2 * f)
     }
-    function easeIO(t) {
+    function easeIO(t: number) {
       t = clamp(t)
       return t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2
     }
-    function hash(i) {
+    function hash(i: number) {
       i = Math.imul(i ^ (i >>> 16), 0x7feb352d)
       i = Math.imul(i ^ (i >>> 15), 0x846ca68b)
       return ((i ^ (i >>> 16)) >>> 0) / 4294967296
     }
 
-    const $ = (s) => document.querySelector(s)
-    const paper = $('#paper').getContext('2d')
-    const sky = $('#sky').getContext('2d')
+    const paper = $<HTMLCanvasElement>('#paper').getContext('2d')!
+    const sky = $<HTMLCanvasElement>('#sky').getContext('2d')!
     const sheet = $('#sheet'),
       noteWrap = $('#note-wrap'),
       noteEl = $('#note'),
@@ -79,37 +67,38 @@ export const letterScene: CompiledSceneDef = {
       comp = 0
 
     // Shared articulated ASCII bird
-    const masks = [document.createElement('canvas').getContext('2d', { willReadFrequently: true })]
-    let pen
+    const masks = [document.createElement('canvas').getContext('2d', { willReadFrequently: true })!]
+    let pen: CanvasRenderingContext2D
     const letters = ".'`:~-_^!i/|=+?sxokfHLX0125689@&#%"
     const scramblePool = '~:/+=xo0fHLX#?sk'
-    const atlas = __win.__SHARED_BIRD_ATLAS__,
+    const atlas = scene.atlas,
       AW = 22,
       AH = 30
 
-    function mark(index, band, x, y, w, h, a) {
+    function mark(index: number, band: number, x: number, y: number, w: number, h: number, a: number) {
       sky.globalAlpha = min(1, a)
       sky.drawImage(atlas, index * AW, band * AH, AW, AH, x - w * 0.5, y - h * 0.5, w, h)
     }
-    function silhouette(d, k) {
+    function silhouette(d: string, k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.fill(new Path2D(d))
     }
-    function curve(p, k) {
+    function curve(p: number[][], k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.beginPath()
-      pen.moveTo(...p[0])
+      pen.moveTo(p[0][0], p[0][1])
       for (let j = 1; j < p.length; j++) {
-        if (p[j].length === 6) pen.bezierCurveTo(...p[j])
-        else if (p[j].length === 4) pen.quadraticCurveTo(...p[j])
-        else pen.lineTo(...p[j])
+        const [x, y, x2, y2, x3, y3] = p[j]
+        if (p[j].length === 6) pen.bezierCurveTo(x, y, x2, y2, x3, y3)
+        else if (p[j].length === 4) pen.quadraticCurveTo(x, y, x2, y2)
+        else pen.lineTo(x, y)
       }
       pen.closePath()
       pen.fill()
     }
-    function wing(sign, flex, tipFlex, bank) {
+    function wing(sign: number, flex: number, tipFlex: number, bank: number) {
       const side = sign === 1 ? 1 : 0
       const z = bank + sign * flex,
         zz = bank + sign * tipFlex
@@ -118,7 +107,7 @@ export const letterScene: CompiledSceneDef = {
       const elbow = span * cos(z),
         tip = span * cos(zz)
       const bend = sin(z) * 11
-      const m = (x, u) => {
+      const m = (x: number, u: number) => {
         let v = clamp((u - 30) / 75),
           g = clamp((u - 40) / 88)
         return [
@@ -126,7 +115,7 @@ export const letterScene: CompiledSceneDef = {
           y + sign * (elbow * u + (tip - elbow) * v * v * (u - 26)) - 0.065 * x * v + sin(z * 2) * 5 * g,
         ]
       }
-      const path = (arr, k) =>
+      const path = (arr: number[][], k: number) =>
         curve(
           arr.map((row) => {
             let pts = []
@@ -262,7 +251,7 @@ export const letterScene: CompiledSceneDef = {
         0.18,
       )
     }
-    function body(twirl, tail) {
+    function body(twirl: number, tail: number) {
       curve(
         [
           [-42, -10],
@@ -301,13 +290,29 @@ export const letterScene: CompiledSceneDef = {
       silhouette('M59 -11 A5.4 5.4 0 1 1 70 -11 A5.4 5.4 0 1 1 59 -11', 0.06)
       silhouette('M62 -11 A3 3 0 1 1 68 -11 A3 3 0 1 1 62 -11', 1)
     }
-    function bird(cx, cy, scale, angle, t, alphaMul = 1, flipY = false) {
-      const adjT = t + __ctrl.wingOffset
-      if (!flipY && alphaMul > 0.02) __ctrl.reportBird(cx, cy, scale, angle, adjT, alphaMul, false)
-      if (__ctrl.suppressBird && !flipY) return
+    function bird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      t: number,
+      alphaMul = 1,
+      flipY = false,
+    ) {
+      const adjT = t + scene.wingOffset
+      if (!flipY && alphaMul > 0.02) scene.reportBird(cx, cy, scale, angle, adjT, alphaMul, false)
+      if (scene.suppressBird && !flipY) return
       return __rawBird(cx, cy, scale, angle, adjT, alphaMul, flipY)
     }
-    function __rawBird(cx, cy, scale, angle, t, alphaMul = 1, flipY = false) {
+    function __rawBird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      t: number,
+      alphaMul = 1,
+      flipY = false,
+    ) {
       pen = masks[0]
       const sample = pen.canvas
       const side = cos(angle),
@@ -362,8 +367,7 @@ export const letterScene: CompiledSceneDef = {
       sky.globalAlpha = 1
     }
 
-    const motion = matchMedia('(prefers-reduced-motion: reduce)')
-    const params = new URLSearchParams(__win.location.search)
+    const params = new URLSearchParams(location.search)
     const forceStatic = params.get('static') === '1'
     const DURATION = 3.15
     const BIRD_DOCK_T = 1.35
@@ -380,29 +384,29 @@ export const letterScene: CompiledSceneDef = {
     let dividerRect = { x: 52, y: 560, w: 292 }
     let perchRect = { x: 316, y: 524, w: 34, h: 26 }
     let lastWaveTick = -1
-    let cacheKeys = {}
-    let paraBlocks = []
-    let paraEls = []
+    let cacheKeys: Record<string, string> = {}
+    let paraBlocks: LetterBlock[] = []
+    let paraEls: HTMLElement[] = []
 
-    const idxOf = (ch) => letters.indexOf(ch)
-    function markChar(ch, band, x, y, w, h, a) {
+    const idxOf = (ch: string) => letters.indexOf(ch)
+    function markChar(ch: string, band: number, x: number, y: number, w: number, h: number, a: number) {
       const i = idxOf(ch)
       if (i < 0 || a <= 0.01) return
       mark(i, band, x, y, w, h, a)
     }
-    function escapeHtml(s) {
+    function escapeHtml(s: string) {
       return String(s ?? '').replace(
         /[&<>"']/g,
-        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c,
       )
     }
-    function nlToBr(s) {
+    function nlToBr(s: string) {
       return escapeHtml(s).replace(/\n/g, '<br>')
     }
 
-    function parseBlocks(paragraphs, emphasisList) {
+    function parseBlocks(paragraphs: string[], emphasisList: string[] | undefined): LetterBlock[] {
       const list = Array.isArray(paragraphs) && paragraphs.length ? paragraphs : ['']
-      const marks = new Map()
+      const marks = new Map<number, string>()
       for (const em of emphasisList || []) {
         if (!em || /[\r\n]/.test(em)) continue
         const idx = list.findIndex((p) => typeof p === 'string' && p.includes(em))
@@ -420,7 +424,7 @@ export const letterScene: CompiledSceneDef = {
       })
     }
 
-    function renderBlockHtml(b, settled = true) {
+    function renderBlockHtml(b: LetterBlock, settled = true) {
       if (b.kind === 'rule') return '· · ·'
       if (b.kind !== 'body' || !b.emphasis || !b.text.includes(b.emphasis)) {
         return nlToBr(b.text)
@@ -431,7 +435,7 @@ export const letterScene: CompiledSceneDef = {
       return `${nlToBr(pre)}<span class="blue-mark${settled ? ' is-lit' : ''}">${escapeHtml(b.emphasis)}</span>${nlToBr(post)}`
     }
 
-    function renderScrambleString(target, progress, tickSeed) {
+    function renderScrambleString(target: string, progress: number, tickSeed: number) {
       const chars = [...target]
       const punct = /[，。！？、：「」『』《》·—\s]/
       const n = max(1, chars.length)
@@ -455,7 +459,7 @@ export const letterScene: CompiledSceneDef = {
       return html
     }
 
-    function renderSegmentedScramble(b, progress, tickSeed) {
+    function renderSegmentedScramble(b: LetterBlock, progress: number, tickSeed: number) {
       if (!b.emphasis || !b.text.includes(b.emphasis)) return renderScrambleString(b.text, progress, tickSeed)
       const idx = b.text.indexOf(b.emphasis)
       const parts = [
@@ -494,7 +498,7 @@ export const letterScene: CompiledSceneDef = {
       return out
     }
 
-    function setHtml(key, el, html) {
+    function setHtml(key: string, el: HTMLElement, html: string) {
       if (cacheKeys[key] !== html) {
         el.innerHTML = html
         cacheKeys[key] = html
@@ -568,11 +572,10 @@ export const letterScene: CompiledSceneDef = {
         paraEls.push(el)
       })
 
-      const hasPs = Boolean(COPY.ps && COPY.ps.trim())
       dividerSlot.hidden = !hasPs
       pPs.hidden = !hasPs
       if (hasPs) {
-        pPs.innerHTML = `<span class="ps-label">P.S.</span>${nlToBr(COPY.ps)}`
+        pPs.innerHTML = `<span class="ps-label">P.S.</span>${nlToBr(postscript)}`
       } else {
         pPs.innerHTML = ''
       }
@@ -583,15 +586,15 @@ export const letterScene: CompiledSceneDef = {
         COPY.salut,
         ...paraBlocks.filter((b) => b.kind !== 'rule').map((b) => b.text.replace(/\n/g, '')),
         COPY.sign,
-        hasPs ? `P.S. ${COPY.ps}` : '',
+        hasPs ? `P.S. ${postscript}` : '',
       ]
         .filter(Boolean)
         .join(' ')
     }
 
     function layout() {
-      const w = __win.innerWidth,
-        h = __win.innerHeight
+      const w = scene.width,
+        h = scene.height
       ratio = min(w / 390, h / (w / h > 2 / 3 ? 844 : 670))
       height = min(925, h / ratio)
       comp = clamp((844 - height) / 174)
@@ -657,7 +660,7 @@ export const letterScene: CompiledSceneDef = {
       measureSlots()
     }
 
-    function drawDivider(clock, alpha = 1) {
+    function drawDivider(clock: number, alpha = 1) {
       if (alpha <= 0.01 || dividerSlot.hidden) return
       if (dividerRect.y < bodyClipRect.y - 4 || dividerRect.y > bodyClipRect.y + bodyClipRect.h + 4) return
       sky.save()
@@ -679,7 +682,7 @@ export const letterScene: CompiledSceneDef = {
       sky.globalAlpha = 1
     }
 
-    function drawPerchedBird(t, alpha = 1) {
+    function drawPerchedBird(t: number, alpha = 1) {
       if (alpha <= 0.01) return
       const cx = perchRect.x + perchRect.w * 0.52
       const cy = perchRect.y + perchRect.h * 0.48 + sin(t * 2.1) * 0.9
@@ -692,7 +695,7 @@ export const letterScene: CompiledSceneDef = {
       sky.restore()
     }
 
-    function birdPosOnCurve(u) {
+    function birdPosOnCurve(u: number) {
       const targetY = clamp(
         perchRect.y + perchRect.h * 0.48,
         bodyClipRect.y + 26,
@@ -710,7 +713,7 @@ export const letterScene: CompiledSceneDef = {
       return { x, y, ang: Math.atan2(dy, dx) * 0.38 }
     }
 
-    function updateHeaderWave(t, isReduced) {
+    function updateHeaderWave(t: number, isReduced: boolean) {
       const tick = isReduced ? 0 : floor(t * 3.2)
       if (tick !== lastWaveTick) {
         lastWaveTick = tick
@@ -721,10 +724,9 @@ export const letterScene: CompiledSceneDef = {
       cursorSq.style.opacity = isReduced ? '.85' : sin(t * 4.6) > -0.15 ? '0.88' : '0.16'
     }
 
-    function updateTimelineDom(sec, clock, isReduced) {
+    function updateTimelineDom(sec: number, clock: number, isReduced: boolean) {
       const settled = isReduced || sec >= DURATION
       const tickSeed = floor(clock * 13)
-      const hasPs = Boolean(COPY.ps && COPY.ps.trim())
 
       if (settled) {
         setHtml('salut', pSalut, escapeHtml(COPY.salut))
@@ -735,7 +737,7 @@ export const letterScene: CompiledSceneDef = {
           setHtml('p' + i, el, renderBlockHtml(b, true))
         })
         setHtml('sign', signText, escapeHtml(COPY.sign))
-        if (hasPs) setHtml('ps', pPs, `<span class="ps-label">P.S.</span>${nlToBr(COPY.ps)}`)
+        if (hasPs) setHtml('ps', pPs, `<span class="ps-label">P.S.</span>${nlToBr(postscript)}`)
         skipBtn.hidden = true
         exportBtn.hidden = false
         return
@@ -804,15 +806,15 @@ export const letterScene: CompiledSceneDef = {
           pP <= 0
             ? ''
             : pP >= 1
-              ? `<span class="ps-label">P.S.</span>${nlToBr(COPY.ps)}`
-              : `<span class="ps-label" style="opacity:${min(0.82, pP * 2).toFixed(2)}">P.S.</span>${renderScrambleString(COPY.ps, pP, tickSeed + 41)}`,
+              ? `<span class="ps-label">P.S.</span>${nlToBr(postscript)}`
+              : `<span class="ps-label" style="opacity:${min(0.82, pP * 2).toFixed(2)}">P.S.</span>${renderScrambleString(postscript, pP, tickSeed + 41)}`,
         )
       }
     }
 
-    function compose(sec, dt = 0) {
+    function compose(sec: number, dt = 0) {
       introTime = sec
-      const isReduced = motion.matches || forceStatic
+      const isReduced = scene.reducedMotion || forceStatic
       if (!isReduced) live += dt
       const clock = isReduced ? 0 : live
 
@@ -838,7 +840,7 @@ export const letterScene: CompiledSceneDef = {
     function tickLoop() {
       cancelAnimationFrame(raf)
       lastNow = performance.now()
-      function frame(now) {
+      function frame(now: number) {
         const dt = clamp((now - lastNow) / 1000, 0.001, 0.05)
         lastNow = now
         compose(max(0, (now - start) / 1000), dt)
@@ -859,7 +861,7 @@ export const letterScene: CompiledSceneDef = {
       live = 0
       lastWaveTick = -1
       cacheKeys = {}
-      if (motion.matches || forceStatic) {
+      if (scene.reducedMotion || forceStatic) {
         cancelAnimationFrame(raf)
         compose(DURATION, 0)
         return
@@ -868,7 +870,14 @@ export const letterScene: CompiledSceneDef = {
       tickLoop()
     }
 
-    function drawCapsulePath(ctx, cx, cy, scale, color, lw) {
+    function drawCapsulePath(
+      ctx: CanvasRenderingContext2D,
+      cx: number,
+      cy: number,
+      scale: number,
+      color: string,
+      lw: number,
+    ) {
       ctx.save()
       ctx.translate(cx, cy)
       ctx.scale(scale, scale)
@@ -887,12 +896,12 @@ export const letterScene: CompiledSceneDef = {
     }
 
     // Wrap styled segments cleanly for arbitrary-length 1080px letter PNG export
-    function layoutStyledLines(ctx, text, emphasis, maxW) {
+    function layoutStyledLines(ctx: CanvasRenderingContext2D, text: string, emphasis: string, maxW: number) {
       const noLineStart = /[，。！？、》」』）】.,;:!?]/
       const emIdx = emphasis && text.includes(emphasis) ? text.indexOf(emphasis) : -1
       const emEnd = emIdx >= 0 ? emIdx + emphasis.length : -1
       const lines = []
-      let cur = []
+      let cur: StyledLine = []
       let curW = 0
       let gPos = 0
       const chars = [...text]
@@ -930,10 +939,9 @@ export const letterScene: CompiledSceneDef = {
       const lhBody = 66,
         lhQuote = 58,
         lhPs = 52
-      const hasPs = Boolean(COPY.ps && COPY.ps.trim())
 
       // Pass 1: measure total card height dynamically
-      const probe = document.createElement('canvas').getContext('2d')
+      const probe = document.createElement('canvas').getContext('2d')!
       let contentH = 134 // draft header + top padding + salutation
       contentH += 68 // salutation spacing
 
@@ -961,10 +969,10 @@ export const letterScene: CompiledSceneDef = {
       })
 
       contentH += 76 // signature row
-      let psLines = []
+      let psLines: StyledLine[] = []
       if (hasPs) {
         probe.font = '400 28px "Glow Sans SC Extended",sans-serif'
-        psLines = layoutStyledLines(probe, COPY.ps, '', tw - 86)
+        psLines = layoutStyledLines(probe, postscript, '', tw - 86)
         contentH += 54 + psLines.length * lhPs + 30
       }
       contentH += 44 // bottom padding
@@ -975,7 +983,7 @@ export const letterScene: CompiledSceneDef = {
       const c = document.createElement('canvas')
       c.width = W
       c.height = H
-      const ctx = c.getContext('2d')
+      const ctx = c.getContext('2d')!
 
       // Outer dotted paper
       ctx.fillStyle = '#fafaf6'
@@ -1137,39 +1145,12 @@ export const letterScene: CompiledSceneDef = {
     function exportLetterPng() {
       const yr = COPY.year || '2026'
       const c = buildExportCanvas()
-      const a = document.createElement('a')
-      a.download = `agent-capsule-${yr}-letter.png`
-      a.href = c.toDataURL('image/png')
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
+      scene.savePng(c.toDataURL('image/png'), `agent-capsule-${yr}-letter.png`)
       $('#live').textContent = `已保存 ${c.width}×${c.height} 信件长图`
     }
 
-    __win.__qaApi = {
-      setTime(sec) {
-        cancelAnimationFrame(raf)
-        compose(sec, 0)
-      },
-      getState() {
-        return {
-          introTime,
-          duration: DURATION,
-          ready,
-          settled: introTime >= DURATION || motion.matches || forceStatic,
-          paragraphCount: paraBlocks.length,
-          scrollHeight: noteBody.scrollHeight,
-          clientHeight: noteBody.clientHeight,
-          scrollTop: noteBody.scrollTop,
-        }
-      },
-      getExportSize() {
-        const c = buildExportCanvas()
-        return { w: c.width, h: c.height, dataUrlLen: c.toDataURL('image/png').length }
-      },
-    }
-
-    noteBody.addEventListener(
+    scene.on(
+      noteBody,
       'scroll',
       () => {
         measureSlots()
@@ -1177,45 +1158,47 @@ export const letterScene: CompiledSceneDef = {
       },
       { passive: true },
     )
-    replayBtn.addEventListener('click', play)
-    skipBtn.addEventListener('click', skipToEnd)
-    exportBtn.addEventListener('click', exportLetterPng)
-    __win.addEventListener('keydown', (e) => {
+    scene.on(replayBtn, 'click', play)
+    scene.on(skipBtn, 'click', skipToEnd)
+    scene.on(exportBtn, 'click', exportLetterPng)
+    scene.on(window, 'keydown', (e) => {
       if (e.key === 'r' || e.key === 'R') play()
       else if (
         (e.key === 'Escape' || e.key === ' ') &&
         introTime < DURATION &&
-        !motion.matches &&
+        !scene.reducedMotion &&
         !forceStatic
       ) {
-        if (e.target.tagName !== 'BUTTON') skipToEnd()
+        if (!(e.target instanceof HTMLButtonElement)) skipToEnd()
       }
     })
-    __win.addEventListener('resize', () => {
+    scene.on(window, 'resize', () => {
       if (ready) {
         layout()
         compose(introTime, 0)
       }
     })
-    motion.addEventListener('change', () => {
+    function onMotionChange() {
       if (ready) {
-        replayBtn.hidden = motion.matches || forceStatic
+        replayBtn.hidden = scene.reducedMotion || forceStatic
         compose(DURATION, 0)
       }
-    })
+    }
 
     Promise.all([
       ...[400, 600].map((w) => document.fonts.load(w + ' 26px "Glow Sans SC Extended"')),
       ...[500, 600].map((w) => document.fonts.load(w + ' 12px "Archivo Expanded"')),
     ]).then(() => {
+      if (scene.disposed) return
       seedDom()
       layout()
       ready = true
-      replayBtn.hidden = motion.matches || forceStatic
+      replayBtn.hidden = scene.reducedMotion || forceStatic
       play()
     })
 
-    __ctrl.registerActions({
+    return {
+      onMotionChange,
       redraw: () => {
         if (ready && typeof compose === 'function') compose(introTime, 0)
       },
@@ -1227,6 +1210,6 @@ export const letterScene: CompiledSceneDef = {
         scrollable: noteBody.scrollHeight > noteBody.clientHeight + 1,
         scrollTop: noteBody.scrollTop,
       }),
-    })
+    }
   },
 }

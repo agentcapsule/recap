@@ -1,113 +1,76 @@
-// @ts-nocheck
-import type { CompiledSceneDef } from '../../core/SceneRunner'
+import type { SceneDefinition } from '../../core/SceneTypes'
 import html from './template.html?raw'
 import css from './style.css?raw'
 
-export const shiftScene: CompiledSceneDef = {
+interface RevealConfig {
+  bedStart: number
+  bedEnd: number
+  start: number
+  span: number
+  charDur: number
+  baseColor?: string
+  litColor?: string
+}
+
+export const shiftScene: SceneDefinition<'07'> = {
   id: '07',
   initialPhase: '',
   css,
   html,
-  run(
-    __win: any,
-    document: any,
-    __ctrl: any,
-    requestAnimationFrame: any,
-    cancelAnimationFrame: any,
-    setTimeout: any,
-    clearTimeout: any,
-    setInterval: any,
-    clearInterval: any,
-  ) {
-    // Each sample is an independent recap. Open #azhou for the second example.
+  mount(scene) {
+    const { story, requestAnimationFrame, cancelAnimationFrame } = scene
     const headingLines = ['年初的你，', '和现在不一样了']
-    const stories = {
-      xiaoman: {
-        before: {
-          period: '春天',
-          code: '03—04',
-          lines: ['常常讲着讲着，', '就停下来问我：', '「会不会是我想多了？」'],
-          echo: '会不会是我想多了',
-        },
-        after: {
-          period: '秋天',
-          code: '10—11',
-          lines: ['哪怕我说两段声音差不多，', '你也能很自然地接一句：', '「可我听着不一样。」'],
-          highlight: '可我听着不一样',
-          echo: '可我听着不一样',
-        },
-        headline: ['你越来越愿意，', '相信自己的感受了。'],
-        reflection: ['我很喜欢那个「可」字。', '好像你终于肯给自己的耳朵也留一票了。'],
-      },
-      azhou: {
-        before: {
-          period: '一季度',
-          code: 'Q1',
-          lines: ['每次开新坑，都要先让我', '画完三套架构图，怕漏掉', '任何一个未来的扩展点。'],
-          echo: '先画完三套架构图',
-        },
-        after: {
-          period: '四季度',
-          code: 'Q4',
-          lines: ['你会直接说：', '「先留个最笨的接口，', '等真有人用再说。」'],
-          highlight: '先留个最笨的接口',
-          echo: '先留个最笨的接口',
-        },
-        headline: ['你从「怎么把一切做对」，', '变成了「先让它在场上跑起来」。'],
-        reflection: ['你没有变草率，只是终于不把', '力气花在还没发生的问题上了。'],
-      },
-    }
-
     const tau = Math.PI * 2,
       { sin, cos, abs, floor, round, min, max, sqrt, exp, pow, PI } = Math
-    const clamp = (x, a = 0, b = 1) => max(a, min(b, x)),
-      lerp = (a, b, t) => a + (b - a) * t
-    function ease(a, b, t) {
+    const clamp = (x: number, a = 0, b = 1) => max(a, min(b, x)),
+      lerp = (a: number, b: number, t: number) => a + (b - a) * t
+    function ease(a: number, b: number, t: number) {
       const f = clamp((t - a) / (b - a))
       return f * f * (3 - 2 * f)
     }
-    function hash(i) {
+    function hash(i: number) {
       i = Math.imul(i ^ (i >>> 16), 0x7feb352d)
       i = Math.imul(i ^ (i >>> 15), 0x846ca68b)
       return ((i ^ (i >>> 16)) >>> 0) / 4294967296
     }
 
-    const $ = (s) => document.querySelector(s),
-      sky = $('#sky').getContext('2d')
+    const $ = scene.query,
+      sky = $<HTMLCanvasElement>('#sky').getContext('2d')!
     let height = 844
     // Authentic 04 bird atlas & articulated ASCII rasteriser
     const masks = Array.from({ length: 1 }, () =>
-      document.createElement('canvas').getContext('2d', { willReadFrequently: true }),
+      document.createElement('canvas').getContext('2d', { willReadFrequently: true })!,
     )
-    let pen
+    let pen: CanvasRenderingContext2D
     const letters = ".'`:~-_^!i/|=+?sxokfHLX0125689@&#%"
-    const atlas = __win.__SHARED_BIRD_ATLAS__,
+    const atlas = scene.atlas,
       AW = 22,
       AH = 30
 
-    function mark(index, band, x, y, w, h, a) {
+    function mark(index: number, band: number, x: number, y: number, w: number, h: number, a: number) {
       sky.globalAlpha = min(1, a)
       sky.drawImage(atlas, index * AW, band * AH, AW, AH, x - w * 0.5, y - h * 0.5, w, h)
     }
-    function silhouette(d, k) {
+    function silhouette(d: string, k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.fill(new Path2D(d))
     }
-    function curve(p, k) {
+    function curve(p: number[][], k: number) {
       const v = round(k * 255)
       pen.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'
       pen.beginPath()
-      pen.moveTo(...p[0])
+      pen.moveTo(p[0][0], p[0][1])
       for (let j = 1; j < p.length; j++) {
-        if (p[j].length === 6) pen.bezierCurveTo(...p[j])
-        else if (p[j].length === 4) pen.quadraticCurveTo(...p[j])
-        else pen.lineTo(...p[j])
+        const [x, y, a, b, c, d] = p[j]
+        if (p[j].length === 6) pen.bezierCurveTo(x, y, a, b, c, d)
+        else if (p[j].length === 4) pen.quadraticCurveTo(x, y, a, b)
+        else pen.lineTo(x, y)
       }
       pen.closePath()
       pen.fill()
     }
-    function wing(sign, flex, tipFlex, bank) {
+    function wing(sign: number, flex: number, tipFlex: number, bank: number) {
       const side = sign === 1 ? 1 : 0
       const z = bank + sign * flex,
         zz = bank + sign * tipFlex
@@ -116,7 +79,7 @@ export const shiftScene: CompiledSceneDef = {
       const elbow = span * cos(z),
         tip = span * cos(zz)
       const bend = sin(z) * 11
-      const m = (x, u) => {
+      const m = (x: number, u: number) => {
         let v = clamp((u - 30) / 75),
           g = clamp((u - 40) / 88)
         return [
@@ -124,7 +87,7 @@ export const shiftScene: CompiledSceneDef = {
           y + sign * (elbow * u + (tip - elbow) * v * v * (u - 26)) - 0.065 * x * v + sin(z * 2) * 5 * g,
         ]
       }
-      const path = (arr, k) =>
+      const path = (arr: number[][], k: number) =>
         curve(
           arr.map((row) => {
             let pts = []
@@ -260,7 +223,7 @@ export const shiftScene: CompiledSceneDef = {
         0.18,
       )
     }
-    function body(twirl, tail) {
+    function body(twirl: number, tail: number) {
       curve(
         [
           [-42, -10],
@@ -299,13 +262,29 @@ export const shiftScene: CompiledSceneDef = {
       silhouette('M59 -11 A5.4 5.4 0 1 1 70 -11 A5.4 5.4 0 1 1 59 -11', 0.06)
       silhouette('M62 -11 A3 3 0 1 1 68 -11 A3 3 0 1 1 62 -11', 1)
     }
-    function bird(cx, cy, scale, angle, t, alphaMul = 1, flipY = false) {
-      const adjT = t + __ctrl.wingOffset
-      if (!flipY && alphaMul > 0.02) __ctrl.reportBird(cx, cy, scale, angle, adjT, alphaMul, false)
-      if (__ctrl.suppressBird && !flipY) return
+    function bird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      t: number,
+      alphaMul = 1,
+      flipY = false,
+    ) {
+      const adjT = t + scene.wingOffset
+      if (!flipY && alphaMul > 0.02) scene.reportBird(cx, cy, scale, angle, adjT, alphaMul, false)
+      if (scene.suppressBird && !flipY) return
       return __rawBird(cx, cy, scale, angle, adjT, alphaMul, flipY)
     }
-    function __rawBird(cx, cy, scale, angle, t, alphaMul = 1, flipY = false) {
+    function __rawBird(
+      cx: number,
+      cy: number,
+      scale: number,
+      angle: number,
+      t: number,
+      alphaMul = 1,
+      flipY = false,
+    ) {
       pen = masks[0]
       const sample = pen.canvas
       const side = cos(angle),
@@ -363,19 +342,15 @@ export const shiftScene: CompiledSceneDef = {
     const ink = '#181a20',
       muted = '#414854',
       blue = '#244fff'
-    const motion = matchMedia('(prefers-reduced-motion: reduce)')
-    const params = new URLSearchParams(__win.location.search)
+    const params = new URLSearchParams(location.search)
     const forceStatic = params.get('static') === '1'
     const forcePop = params.get('pop') === '1'
-    const forceDecrypt = params.has('decrypt') ? clamp(parseFloat(params.get('decrypt')) || 0, 0, 1) : -1
-    const forceBird = params.has('bird') ? clamp(parseFloat(params.get('bird')) || 0, 0, 1) : -1
+    const forceDecrypt = params.has('decrypt') ? clamp(parseFloat(params.get('decrypt')!) || 0, 0, 1) : -1
+    const forceBird = params.has('bird') ? clamp(parseFloat(params.get('bird')!) || 0, 0, 1) : -1
     const recordMode = params.get('record') === '1'
-    const selectedStory = () => (__win.location.hash === '#azhou' ? stories.azhou : stories.xiaoman)
-    let story = __ctrl.getStory('07') || selectedStory()
 
-    const paper = $('#paper').getContext('2d')
+    const paper = $<HTMLCanvasElement>('#paper').getContext('2d')!
     const skip = $('#skip'),
-      swapBtn = null,
       replay = $('#replay'),
       bubbleHit = $('#bubble-hit')
     const duration = 4.8
@@ -398,16 +373,34 @@ export const shiftScene: CompiledSceneDef = {
       lastNow = 0,
       raf = 0,
       time = 0
-    let active = 'later' // 'later' | 'early'
-    let swapAnim = { active: false, t: 0, dur: 1.05, from: 'later', to: 'later', popped: true }
+    type Period = 'early' | 'later'
+    let active: Period = 'later'
+    let swapAnim: { active: boolean; t: number; dur: number; from: Period; to: Period; popped: boolean } = {
+      active: false,
+      t: 0,
+      dur: 1.05,
+      from: 'later',
+      to: 'later',
+      popped: true,
+    }
     let introBirdSplash = false
     let waveBoost = 0,
       ambientTimer = 0,
       trailTimer = 0
-    let bubbles = [],
-      splashes = [],
-      popSparks = []
-    const idxOf = (ch) => letters.indexOf(ch)
+    interface Particle {
+      x: number
+      y: number
+      vx: number
+      vy: number
+      sz: number
+      key: number
+      band: number
+      life: number
+    }
+    let bubbles: Array<Particle & { phase: number }> = [],
+      splashes: Array<{ x: number; age: number; power: number }> = [],
+      popSparks: Particle[] = []
+    const idxOf = (ch: string) => letters.indexOf(ch)
     const bubbleGlyphs = ['.', ':', '`', '+', '*', '0', 'o'].map(idxOf).filter((i) => i >= 0)
     const litGlyphs = ['0', 'o', '+', '=', '*', 'x'].map(idxOf).filter((i) => i >= 0)
     const softGlyphs = ['.', ':', '~', '-', "'", '`', '^', '/'].map(idxOf).filter((i) => i >= 0)
@@ -420,13 +413,14 @@ export const shiftScene: CompiledSceneDef = {
     const row2Glyphs = ['-', '~', '=', ':', '.'].map(idxOf).filter((i) => i >= 0)
     const row3Glyphs = [':', '.', '~', "'"].map(idxOf).filter((i) => i >= 0)
 
-    const textFont = (size, bold) =>
+    const textFont = (size: number, bold: boolean) =>
       (bold ? '600 ' : '400 ') +
       (size * 0.91).toFixed(1) +
       'px "Glow Sans SC Extended","PingFang SC",sans-serif'
+    type Label = ReturnType<typeof label>
     function label(
-      lines,
-      y,
+      lines: string[],
+      y: number,
       size = 28,
       step = size * 1.24,
       bold = true,
@@ -456,7 +450,15 @@ export const shiftScene: CompiledSceneDef = {
       }
       return { glyphs, size, bold, x, y, width, step, height: lines.length * step, rowCount: lines.length }
     }
-    function print(ctx, obj, opacity = 1, color = ink, offsetX = 0, offsetY = 0, litColor = blue) {
+    function print(
+      ctx: CanvasRenderingContext2D,
+      obj: Label,
+      opacity = 1,
+      color = ink,
+      offsetX = 0,
+      offsetY = 0,
+      litColor = blue,
+    ) {
       if (opacity <= 0.001) return
       ctx.globalAlpha = min(1, opacity)
       ctx.font = textFont(obj.size, obj.bold)
@@ -468,7 +470,15 @@ export const shiftScene: CompiledSceneDef = {
       }
       ctx.globalAlpha = 1
     }
-    function printBuoyant(ctx, obj, u, fromY, live, color = ink, litColor = blue) {
+    function printBuoyant(
+      ctx: CanvasRenderingContext2D,
+      obj: Label,
+      u: number,
+      fromY: number,
+      live: number,
+      color = ink,
+      litColor = blue,
+    ) {
       // Each line floats straight upward out of the waterline burst AND crystallizes from ASCII into Glow Sans SC Extended
       ctx.font = textFont(obj.size, obj.bold)
       ctx.textBaseline = 'middle'
@@ -500,12 +510,18 @@ export const shiftScene: CompiledSceneDef = {
       }
       ctx.globalAlpha = 1
     }
-    function printScrambleReveal(ctx, obj, tEff, live, cfg) {
+    function printScrambleReveal(
+      ctx: CanvasRenderingContext2D,
+      obj: Label,
+      tEff: number,
+      live: number,
+      cfg: RevealConfig,
+    ) {
       // Generalised living electric-blue ASCII scramble -> crisp Glow Sans SC Extended crystallization
       const baseColor = cfg.baseColor || ink
       const litColor = cfg.litColor || blue
       if (forceBird >= 0) return
-      if ((motion.matches || forceStatic) && forceDecrypt < 0) {
+      if ((scene.reducedMotion || forceStatic) && forceDecrypt < 0) {
         print(ctx, obj, 1, baseColor, 0, 0, litColor)
         return
       }
@@ -553,9 +569,9 @@ export const shiftScene: CompiledSceneDef = {
     const reflCanvas = document.createElement('canvas')
     reflCanvas.width = 340
     reflCanvas.height = 72
-    const reflCtx = reflCanvas.getContext('2d')
+    const reflCtx = reflCanvas.getContext('2d')!
     let lastReflKey = ''
-    function drawScanlineReflection(text, live, color, alpha) {
+    function drawScanlineReflection(text: string, live: number, color: string, alpha: number) {
       if (alpha <= 0.01) return
       const key = text + '|' + color
       if (key !== lastReflKey) {
@@ -590,12 +606,18 @@ export const shiftScene: CompiledSceneDef = {
       sky.globalAlpha = 1
     }
 
-    let heading, earlyTag, laterTag, earlyQuote, laterQuote, headlineObj, reflObj
-    let earlyTagB, laterTagB
+    let heading: Label,
+      earlyTag: Label,
+      laterTag: Label,
+      earlyQuote: Label,
+      laterQuote: Label,
+      headlineObj: Label,
+      reflObj: Label
+    let earlyTagB: Label, laterTagB: Label
 
     function layout() {
-      const w = __win.innerWidth,
-        h = __win.innerHeight
+      const w = scene.width,
+        h = scene.height
       ratio = min(w / 390, h / (w / h > 2 / 3 ? 844 : 670))
       height = min(925, h / ratio)
       c = clamp((844 - height) / 174)
@@ -620,7 +642,7 @@ export const shiftScene: CompiledSceneDef = {
       const headSize = 28 - 2 * c,
         headStep = 34 - 4 * c
       surfaceY = headY + headStep * 2 + 22 - 8 * c
-      const fitLineSize = (lines, baseSize, bold, maxW) => {
+      const fitLineSize = (lines: string[], baseSize: number, bold: boolean, maxW: number) => {
         let sz = baseSize
         const track = bold ? 0.025 : 0.045
         while (sz > 13.5) {
@@ -744,44 +766,9 @@ export const shiftScene: CompiledSceneDef = {
       earlyTagB = label([story.before.period], 0, 17 - 1.5 * c, 24, true, '', 0, 0.04)
       laterTagB = label([story.after.period], 0, 17 - 1.5 * c, 24, true, '', 0, 0.04)
       lastReflKey = ''
-
-      __win.__layoutMetrics = {
-        viewport: [w, h],
-        ratio,
-        height,
-        c,
-        heading: {
-          left: heading.x,
-          top: heading.y,
-          right: heading.x + heading.width,
-          bottom: heading.y + heading.height,
-        },
-        replay: { left: 390 - 16 - 46, top: headY - 6, right: 390 - 16, bottom: headY - 6 + 46 },
-        surfaceText: {
-          left: 29,
-          top: surfaceY,
-          right: 29 + max(earlyQuote.width, laterQuote.width),
-          bottom: quoteTop + bStep * 3,
-        },
-        waterY,
-        bubble: { cx: bubbleX, cy: bubbleY, r: bubbleR, top: bubbleY - bubbleR, bottom: bubbleY + bubbleR },
-        headline: {
-          left: headlineObj.x,
-          top: headlineObj.y,
-          right: headlineObj.x + headlineObj.width,
-          bottom: headlineObj.y + headlineObj.height,
-        },
-        reflection: {
-          left: reflObj.x,
-          top: reflObj.y,
-          right: reflObj.x + reflObj.width,
-          bottom: reflObj.y + reflObj.height,
-        },
-        bottomBtn: { left: 20, top: btnTop, right: 140, bottom: btnTop + 48 },
-      }
     }
 
-    function splashAt(x, live, power) {
+    function splashAt(x: number, live: number, power: number) {
       let total = 0
       for (const sp of splashes) {
         const dist = abs(x - sp.x)
@@ -791,7 +778,7 @@ export const shiftScene: CompiledSceneDef = {
       return total
     }
 
-    function drawWaterline(live) {
+    function drawWaterline(live: number) {
       // Full-height underwater blue gradient: 上浅下微深 (sunlit surface -> calm deeper blue at bottom)
       const grad = sky.createLinearGradient(0, waterY, 0, height)
       grad.addColorStop(0, 'rgba(36,79,255,.085)')
@@ -907,17 +894,17 @@ export const shiftScene: CompiledSceneDef = {
     }
 
     function drawAsciiBubble(
-      cx,
-      cy,
-      r,
-      sx,
-      sy,
-      isBlue,
-      live,
-      alpha,
-      labelObj,
-      codeText,
-      cueText,
+      cx: number,
+      cy: number,
+      r: number,
+      sx: number,
+      sy: number,
+      isBlue: boolean,
+      live: number,
+      alpha: number,
+      labelObj: Label,
+      codeText: string,
+      cueText: string,
       showText = true,
     ) {
       if (alpha <= 0.02 || r < 14) return
@@ -1022,8 +1009,8 @@ export const shiftScene: CompiledSceneDef = {
       sky.restore()
     }
 
-    function spawnPopSparks(x, y, isBlue = true) {
-      if (motion.matches || (forceStatic && !forcePop)) return
+    function spawnPopSparks(x: number, y: number, isBlue = true) {
+      if (scene.reducedMotion || (forceStatic && !forcePop)) return
       for (let i = 0; i < 32; i++) {
         const ang = (i / 32) * tau + (hash(i * 19) - 0.5) * 0.16
         const spd = 90 + hash(i * 31 + 7) * 120
@@ -1040,8 +1027,8 @@ export const shiftScene: CompiledSceneDef = {
       }
     }
 
-    function spawnBubbles(x, y, count, spread = 48, power = 1, isBlue = true) {
-      if (motion.matches || forceStatic) return
+    function spawnBubbles(x: number, y: number, count: number, spread = 48, power = 1, isBlue = true) {
+      if (scene.reducedMotion || forceStatic) return
       for (let i = 0; i < count; i++) {
         const ang = hash(floor(performance.now()) + i * 31) * tau
         const dist = hash(i * 19 + floor(performance.now() * 0.1)) * spread
@@ -1058,14 +1045,14 @@ export const shiftScene: CompiledSceneDef = {
         })
       }
     }
-    function addSplash(x, power = 10) {
-      if (motion.matches || forceStatic) return
+    function addSplash(x: number, power = 10) {
+      if (scene.reducedMotion || forceStatic) return
       splashes.push({ x, age: 0, power })
       waveBoost = min(1.15, waveBoost + 0.45)
     }
 
-    function triggerSwap(target, instant = false) {
-      if (instant || motion.matches || forceStatic) {
+    function triggerSwap(target: Period, instant = false) {
+      if (instant || scene.reducedMotion || forceStatic) {
         active = target
         swapAnim = { active: false, t: 0, dur: 1.05, from: active, to: active, popped: true }
         bubbles = []
@@ -1082,13 +1069,13 @@ export const shiftScene: CompiledSceneDef = {
       spawnBubbles(bubbleX, bubbleY, 10, 40, 0.95, target === 'later')
     }
 
-    function compose(seconds, dt = 0) {
+    function compose(seconds: number, dt = 0) {
       time = seconds
       const intro = min(seconds, duration)
-      const live = motion.matches || forceStatic ? duration : seconds
+      const live = scene.reducedMotion || forceStatic ? duration : seconds
 
       // Clean intro: bird flies cleanly across dry air first (NO auto-swap!), then quote & bubble appear calmly
-      if (!forceStatic && !motion.matches && intro < duration) {
+      if (!forceStatic && !scene.reducedMotion && intro < duration) {
         if (!introBirdSplash && intro >= 0.85) {
           introBirdSplash = true
           addSplash(195, 8)
@@ -1096,7 +1083,7 @@ export const shiftScene: CompiledSceneDef = {
       }
 
       // Advance unified upward buoyancy swap: rise straight up -> pop at waterY -> new text floats UP out of water -> next bubble rises UP from below!
-      if (dt > 0 && !motion.matches && !forceStatic) {
+      if (dt > 0 && !scene.reducedMotion && !forceStatic) {
         if (swapAnim.active) {
           swapAnim.t += dt
           const u = clamp(swapAnim.t / swapAnim.dur)
@@ -1166,7 +1153,8 @@ export const shiftScene: CompiledSceneDef = {
       sky.clearRect(0, 0, 390, height)
 
       // 1) Rich 4-row ASCII waterline + scanline mirror echo (appears with surface quote after bird clears)
-      const surfaceIntroA = motion.matches || forceStatic ? (forceBird >= 0 ? 0 : 1) : ease(1.65, 2.25, intro)
+      const surfaceIntroA =
+        scene.reducedMotion || forceStatic ? (forceBird >= 0 ? 0 : 1) : ease(1.65, 2.25, intro)
       drawWaterline(live)
       const activeObj = active === 'later' ? story.after : story.before
       const reflFade = swapAnim.active
@@ -1182,7 +1170,7 @@ export const shiftScene: CompiledSceneDef = {
       )
 
       // Subtle static micro-bubbles for reduced-motion / static snapshot previews
-      if ((motion.matches || forceStatic) && forceBird < 0) {
+      if ((scene.reducedMotion || forceStatic) && forceBird < 0) {
         const snapBubbles = [
           [bubbleX - bubbleR - 14, bubbleY - 28, 11, 2, 0.55],
           [bubbleX + bubbleR + 16, bubbleY - 52, 9.5, 2, 0.45],
@@ -1200,10 +1188,11 @@ export const shiftScene: CompiledSceneDef = {
       print(sky, heading, 1, ink)
 
       // 3) Surface quote (after bird clears) & pure vertical rise-pop-replace bubble (user-triggered only!)
-      const bubbleIntroA = motion.matches || forceStatic ? (forceBird >= 0 ? 0 : 1) : ease(1.7, 2.35, intro)
-      const floatY = motion.matches || forceStatic ? 0 : sin(live * 1.85) * 3.2
+      const bubbleIntroA =
+        scene.reducedMotion || forceStatic ? (forceBird >= 0 ? 0 : 1) : ease(1.7, 2.35, intro)
+      const floatY = scene.reducedMotion || forceStatic ? 0 : sin(live * 1.85) * 3.2
 
-      const drawSurfaceState = (which, alpha, yOff) => {
+      const drawSurfaceState = (which: Period, alpha: number, yOff: number) => {
         if (alpha <= 0.01) return
         if (which === 'later') {
           print(sky, laterTag, alpha, blue, 0, yOff)
@@ -1214,7 +1203,16 @@ export const shiftScene: CompiledSceneDef = {
         }
       }
 
-      const drawSubState = (which, cx, cy, r, sx, sy, alpha, showText = true) => {
+      const drawSubState = (
+        which: Period,
+        cx: number,
+        cy: number,
+        r: number,
+        sx: number,
+        sy: number,
+        alpha: number,
+        showText = true,
+      ) => {
         if (alpha <= 0.01) return
         if (which === 'later') {
           drawAsciiBubble(
@@ -1250,7 +1248,7 @@ export const shiftScene: CompiledSceneDef = {
       }
 
       if (!swapAnim.active) {
-        if (intro < duration && !motion.matches && !forceStatic && forceBird < 0 && forceDecrypt < 0) {
+        if (intro < duration && !scene.reducedMotion && !forceStatic && forceBird < 0 && forceDecrypt < 0) {
           printScrambleReveal(sky, laterTag, intro, live, {
             bedStart: 1.5,
             bedEnd: 1.76,
@@ -1272,7 +1270,7 @@ export const shiftScene: CompiledSceneDef = {
         } else {
           drawSurfaceState(active, surfaceIntroA, 0)
         }
-        const bIntroA = motion.matches || forceStatic ? (forceBird >= 0 ? 0 : 1) : ease(1.65, 2.3, intro)
+        const bIntroA = scene.reducedMotion || forceStatic ? (forceBird >= 0 ? 0 : 1) : ease(1.65, 2.3, intro)
         drawSubState(
           active === 'later' ? 'early' : 'later',
           bubbleX,
@@ -1321,7 +1319,7 @@ export const shiftScene: CompiledSceneDef = {
       }
 
       // 4) Rising micro-bubbles (pop tiny ripples when hitting waterline)
-      if (!motion.matches && !forceStatic) {
+      if (!scene.reducedMotion && !forceStatic) {
         for (let i = bubbles.length - 1; i >= 0; i--) {
           const b = bubbles[i]
           if (dt > 0) {
@@ -1350,7 +1348,7 @@ export const shiftScene: CompiledSceneDef = {
       sky.globalAlpha = 1
 
       // 6) Authentic 04 ASCII Bird flies cleanly in the open sky corridor above the waterline (zero wing overlap!)
-      if ((!forceStatic && !motion.matches && intro > 0.05 && intro < 1.8) || forceBird >= 0) {
+      if ((!forceStatic && !scene.reducedMotion && intro > 0.05 && intro < 1.8) || forceBird >= 0) {
         const bu = forceBird >= 0 ? forceBird : ease(0.05, 1.75, intro)
         const bx = lerp(-44, 436, bu)
         const by = waterY - 90 + 20 * c + sin(bu * PI * 3.0) * 5
@@ -1384,8 +1382,7 @@ export const shiftScene: CompiledSceneDef = {
 
       // Controls visibility
       const settled = intro >= duration
-      skip.hidden = settled || motion.matches || forceStatic
-      /* swapBtn removed; tap bubble directly */
+      skip.hidden = settled || scene.reducedMotion || forceStatic
       bubbleHit.hidden = !settled
     }
 
@@ -1398,7 +1395,6 @@ export const shiftScene: CompiledSceneDef = {
         ...story.headline,
         ...story.reflection,
       ].join('')
-      /* swapBtn caption removed */
       bubbleHit.setAttribute(
         'aria-label',
         active === 'later'
@@ -1410,7 +1406,7 @@ export const shiftScene: CompiledSceneDef = {
     function tickLoop() {
       cancelAnimationFrame(raf)
       lastNow = performance.now()
-      function frame(now) {
+      function frame(now: number) {
         const dt = clamp((now - lastNow) / 1000, 0.001, 0.05)
         lastNow = now
         compose(max(0, (now - start) / 1000), dt)
@@ -1425,7 +1421,7 @@ export const shiftScene: CompiledSceneDef = {
       introBirdSplash = true
       caption()
       swapAnim = { active: false, t: 0, dur: 1.05, from: 'later', to: 'later', popped: true }
-      if (motion.matches || forceStatic) {
+      if (scene.reducedMotion || forceStatic) {
         cancelAnimationFrame(raf)
         bubbles = []
         splashes = []
@@ -1447,7 +1443,7 @@ export const shiftScene: CompiledSceneDef = {
       popSparks = []
       waveBoost = 0.25
       introBirdSplash = false
-      if (motion.matches || forceStatic) {
+      if (scene.reducedMotion || forceStatic) {
         const target = params.get('state') === 'early' ? 'early' : 'later'
         active = target
         swapAnim = { active: false, t: 0, dur: 1.05, from: target, to: target, popped: true }
@@ -1472,23 +1468,13 @@ export const shiftScene: CompiledSceneDef = {
       tickLoop()
     }
 
-    __win.__stepFrame = (tSec, dtSec) => compose(tSec, dtSec)
-    __win.__triggerSwap = (target) => triggerSwap(target, false)
-
-    replay.onclick = play
-    skip.onclick = finish
-    /* swapBtn removed */
-    bubbleHit.onclick = () => {
+    scene.on(replay, 'click', play)
+    scene.on(skip, 'click', finish)
+    scene.on(bubbleHit, 'click', () => {
       if (time < duration) finish()
       triggerSwap(active === 'later' ? 'early' : 'later')
-    }
-    __win.addEventListener('hashchange', () => {
-      if (!ready) return
-      story = selectedStory()
-      layout()
-      play()
     })
-    __win.addEventListener('keydown', (e) => {
+    scene.on(window, 'keydown', (e) => {
       if (!ready) return
       if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
         if (time < duration) finish()
@@ -1498,36 +1484,43 @@ export const shiftScene: CompiledSceneDef = {
         triggerSwap('later')
       }
     })
-    __win.addEventListener('resize', () => {
+    scene.on(window, 'hashchange', () => {
+      if (!ready) return
+      layout()
+      play()
+    })
+    scene.on(window, 'resize', () => {
       if (ready) {
         layout()
         compose(time, 0)
       }
     })
-    motion.addEventListener('change', () => {
+    function onMotionChange() {
       if (ready) {
-        replay.hidden = motion.matches
+        replay.hidden = scene.reducedMotion
         finish()
       }
-    })
+    }
 
     Promise.all([...[400, 600].map((w) => document.fonts.load(w + ' 26px "Glow Sans SC Extended"'))]).then(
       () => {
+        if (scene.disposed) return
         layout()
         ready = true
-        replay.hidden = motion.matches || forceStatic
+        replay.hidden = scene.reducedMotion || forceStatic
         play()
       },
     )
 
-    __ctrl.registerActions({
+    return {
+      onMotionChange,
       redraw: () => {
-        if (ready && typeof compose === 'function') compose(time, 0)
+        if (ready) compose(time, 0)
       },
       autoplayStep: () => {
-        if (typeof triggerSwap === 'function') triggerSwap(active === 'later' ? 'early' : 'later')
+        triggerSwap(active === 'later' ? 'early' : 'later')
       },
       getState: () => ({ ready, time, active, waterY, bubbleY }),
-    })
+    }
   },
 }

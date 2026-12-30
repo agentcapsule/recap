@@ -1,25 +1,7 @@
 import type { SceneId } from '../data/adapter';
 import type { RecapReportV3 } from '../data/schema';
 import { mapReportToSceneStory } from './StoryMapper';
-import type { SurfaceMode } from './SceneTypes';
-
-export interface CompiledSceneDef {
-  id: string;
-  initialPhase: string;
-  css: string;
-  html: string;
-  run: (
-    __win: unknown,
-    document: unknown,
-    __ctrl: unknown,
-    requestAnimationFrame: typeof window.requestAnimationFrame,
-    cancelAnimationFrame: typeof window.cancelAnimationFrame,
-    setTimeout: typeof window.setTimeout,
-    clearTimeout: typeof window.clearTimeout,
-    setInterval: typeof window.setInterval,
-    clearInterval: typeof window.clearInterval
-  ) => void;
-}
+import type { SceneActions, SceneContext, SceneDefinition, SurfaceMode } from './SceneTypes';
 
 export interface LiveBirdSnapshot {
   stageX: number;
@@ -34,6 +16,7 @@ export interface LiveBirdSnapshot {
 
 export interface SceneRunnerHooks {
   report: RecapReportV3;
+  reducedMotion: boolean;
   sharedBirdAtlas: HTMLImageElement | HTMLCanvasElement;
   stackEl: HTMLElement;
   wingOffset: number;
@@ -41,45 +24,35 @@ export interface SceneRunnerHooks {
   onPhaseChange?: (phase: string) => void;
   onRequestNav: (dir: 1 | -1) => void;
   onSavePng: (dataUrl: string, filename: string) => void;
-  onUserInteract: () => void;
 }
 
-const injectedStyles = new Set<string>();
-
-function ensureSceneStyle(def: CompiledSceneDef): void {
-  if (injectedStyles.has(def.id)) return;
-  injectedStyles.add(def.id);
-  const st = document.createElement('style');
-  st.id = `compiled-scene-css-${def.id}`;
-  st.textContent = def.css;
-  document.head.appendChild(st);
+function ensureSceneStyle(def: SceneDefinition<SceneId>): void {
+  const id = `scene-css-${def.id}`;
+  if (document.getElementById(id)) return;
+  const style = document.createElement('style');
+  style.id = id;
+  style.textContent = def.css;
+  document.head.appendChild(style);
 }
 
-export class SceneRunner {
-  readonly id: SceneId;
+export class SceneRunner<Id extends SceneId = SceneId> {
+  readonly id: Id;
   readonly hostEl: HTMLElement;
-  private hooks: SceneRunnerHooks;
-  private disposed = false;
-  private exiting = false;
-
-  private rafIds = new Set<number>();
-  private timeoutIds = new Set<number>();
-  private intervalIds = new Set<number>();
-  private winListeners: Array<{ type: string; fn: EventListenerOrEventListenerObject; opts?: boolean | AddEventListenerOptions }> = [];
-  private docListeners: Array<{ type: string; fn: EventListenerOrEventListenerObject; opts?: boolean | AddEventListenerOptions }> = [];
+  private readonly events = new AbortController();
+  private readonly rafIds = new Set<number>();
+  private readonly timeoutIds = new Set<number>();
   private phaseObserver: MutationObserver | null = null;
-
+  private disposed = false;
+  private reducedMotion: boolean;
   private suppressBird = false;
   private lastBird: LiveBirdSnapshot | null = null;
-  private actions: {
-    redraw?: () => void;
-    autoplayStep?: () => void;
-    getState?: () => Record<string, unknown>;
-  } = {};
+  private readonly actions: SceneActions;
 
-  constructor(def: CompiledSceneDef, parentEl: HTMLElement, hooks: SceneRunnerHooks) {
-    this.id = def.id as SceneId;
-    this.hooks = hooks;
+  constructor(def: SceneDefinition<Id>, parentEl: HTMLElement, hooks: SceneRunnerHooks) {
+    this.id = def.id;
+    this.reducedMotion = hooks.reducedMotion;
+    const story = mapReportToSceneStory(def.id, hooks.report);
+    if (!story) throw new Error(`Missing data for scene ${def.id}`);
     ensureSceneStyle(def);
 
     const host = document.createElement('div');
@@ -92,213 +65,82 @@ export class SceneRunner {
     parentEl.appendChild(host);
     this.hostEl = host;
 
-    // Keep paper-white surface unified across all 10 screens while still reporting data-phase
+    hooks.onSurfaceChange('paper');
+    hooks.onPhaseChange?.(def.initialPhase);
     if (def.id === '01' || def.id === '10') {
-      const syncPhase = () => {
-        if (this.disposed || this.exiting) return;
-        const p = host.getAttribute('data-phase') || '';
+      this.phaseObserver = new MutationObserver(() => {
+        if (this.events.signal.aborted) return;
         hooks.onSurfaceChange('paper');
-        hooks.onPhaseChange?.(p);
-      };
-      syncPhase();
-      this.phaseObserver = new MutationObserver(syncPhase);
+        hooks.onPhaseChange?.(host.dataset.phase ?? '');
+      });
       this.phaseObserver.observe(host, { attributes: true, attributeFilter: ['data-phase'] });
-    } else if (!this.exiting) {
-      hooks.onSurfaceChange('paper');
-      hooks.onPhaseChange?.('');
     }
 
-    this.bootScript(def);
+    try {
+      this.actions = def.mount(this.context(hooks, story));
+    } catch (error) {
+      this.unmount();
+      throw error;
+    }
   }
 
-  private bootScript(def: CompiledSceneDef): void {
-    const host = this.hostEl;
-    const hooks = this.hooks;
+  private context(hooks: SceneRunnerHooks, story: SceneContext<Id>['story']): SceneContext<Id> {
     const self = this;
-
-    const trackedRaf = ((cb: FrameRequestCallback): number => {
-      if (self.disposed) return 0;
-      const id = window.requestAnimationFrame(now => {
-        self.rafIds.delete(id);
-        if (!self.disposed) cb(now);
-      });
-      self.rafIds.add(id);
-      return id;
-    }) as typeof window.requestAnimationFrame;
-
-    const trackedCancelRaf = ((id: number): void => {
-      self.rafIds.delete(id);
-      window.cancelAnimationFrame(id);
-    }) as typeof window.cancelAnimationFrame;
-
-    const trackedSetTimeout = ((fn: TimerHandler, ms?: number, ...args: unknown[]): number => {
-      if (self.disposed) return 0;
-      const id = window.setTimeout(() => {
-        self.timeoutIds.delete(id);
-        if (!self.disposed && typeof fn === 'function') fn(...args);
-      }, ms);
-      self.timeoutIds.add(id);
-      return id;
-    }) as typeof window.setTimeout;
-
-    const trackedClearTimeout = ((id?: number): void => {
-      if (id !== undefined) {
-        self.timeoutIds.delete(id);
-        window.clearTimeout(id);
-      }
-    }) as typeof window.clearTimeout;
-
-    const trackedSetInterval = ((fn: TimerHandler, ms?: number, ...args: unknown[]): number => {
-      if (self.disposed) return 0;
-      const id = window.setInterval(() => {
-        if (!self.disposed && typeof fn === 'function') fn(...args);
-      }, ms);
-      self.intervalIds.add(id);
-      return id;
-    }) as typeof window.setInterval;
-
-    const trackedClearInterval = ((id?: number): void => {
-      if (id !== undefined) {
-        self.intervalIds.delete(id);
-        window.clearInterval(id);
-      }
-    }) as typeof window.clearInterval;
-
-    // Virtual location reflecting persona so any internal hash check stays consistent
-    const virtualHash = hooks.report.id === 'azhou' ? '#azhou' : '';
-    const virtualLocation = {
-      get search() { return window.location.search; },
-      get hash() { return virtualHash; },
-      get href() { return window.location.href; },
-      set href(_v: string) {
-        if (!self.disposed && !self.exiting) hooks.onRequestNav(1);
+    const host = this.hostEl;
+    const { signal } = this.events;
+    return {
+      story,
+      personaId: hooks.report.id,
+      root: host,
+      signal,
+      get reducedMotion() { return self.reducedMotion; },
+      atlas: hooks.sharedBirdAtlas,
+      wingOffset: hooks.wingOffset,
+      get disposed() { return self.disposed; },
+      get suppressBird() { return self.suppressBird; },
+      get width() { return host.clientWidth || hooks.stackEl.clientWidth || 390; },
+      get height() { return host.clientHeight || hooks.stackEl.clientHeight || 844; },
+      query<T extends Element>(selector: string) {
+        const element = host.querySelector<T>(selector);
+        if (!element) throw new Error(`Scene ${self.id}: missing element ${selector}`);
+        return element;
       },
-    };
-
-    // Scoped document proxy: queries stay strictly inside host; createElement('a') intercepts PNG downloads!
-    const docProxy = new Proxy(document, {
-      get(target, prop) {
-        if (prop === 'body' || prop === 'documentElement') return host;
-        if (prop === 'querySelector') {
-          return (sel: string) => {
-            if (sel === 'body' || sel === 'html') return host;
-            if (sel === '#meta-theme' || sel === 'meta[name="theme-color"]') {
-              return document.querySelector('meta[name="theme-color"]') || document.createElement('meta');
-            }
-            return host.querySelector(sel);
-          };
-        }
-        if (prop === 'querySelectorAll') {
-          return (sel: string) => host.querySelectorAll(sel);
-        }
-        if (prop === 'getElementById') {
-          return (id: string) => host.querySelector(`#${CSS.escape(id)}`);
-        }
-        if (prop === 'createElement') {
-          return (tag: string, options?: ElementCreationOptions) => {
-            const el = target.createElement(tag, options);
-            if (tag.toLowerCase() === 'a') {
-              const anchor = el as HTMLAnchorElement;
-              const origClick = anchor.click.bind(anchor);
-              anchor.click = () => {
-                if (anchor.download && anchor.href.startsWith('data:image/png')) {
-                  hooks.onSavePng(anchor.href, anchor.download);
-                  return;
-                }
-                origClick();
-              };
-            }
-            return el;
-          };
-        }
-        if (prop === 'addEventListener') {
-          return (type: string, fn: EventListenerOrEventListenerObject, opts?: boolean | AddEventListenerOptions) => {
-            const wrapped: EventListener = evt => {
-              if (self.disposed || self.exiting) return;
-              if (typeof fn === 'function') fn(evt);
-              else fn.handleEvent(evt);
-            };
-            self.docListeners.push({ type, fn: wrapped, opts });
-            target.addEventListener(type, wrapped, opts);
-          };
-        }
-        if (prop === 'removeEventListener') {
-          return (type: string, fn: EventListenerOrEventListenerObject, opts?: boolean | EventListenerOptions) => {
-            target.removeEventListener(type, fn, opts);
-          };
-        }
-        const val = Reflect.get(target, prop);
-        return typeof val === 'function' ? val.bind(target) : val;
+      on(target, type, listener, options) {
+        const opts = typeof options === 'boolean' ? { capture: options } : options;
+        target.addEventListener(type, listener as EventListener, { ...opts, signal });
       },
-    });
-
-    // Scoped window proxy: innerWidth / innerHeight reflect the safe-area-padded #viewport-stack!
-    const localWinBag: Record<string | symbol, unknown> = {
-      __SHARED_BIRD_ATLAS__: hooks.sharedBirdAtlas,
-    };
-
-    const winProxy = new Proxy(window, {
-      get(target, prop) {
-        if (prop in localWinBag) return localWinBag[prop];
-        if (prop === 'innerWidth') return host.clientWidth || hooks.stackEl.clientWidth || 390;
-        if (prop === 'innerHeight') return host.clientHeight || hooks.stackEl.clientHeight || 844;
-        if (prop === 'location') return virtualLocation;
-        if (prop === 'document') return docProxy;
-        if (prop === 'requestAnimationFrame') return trackedRaf;
-        if (prop === 'cancelAnimationFrame') return trackedCancelRaf;
-        if (prop === 'setTimeout') return trackedSetTimeout;
-        if (prop === 'clearTimeout') return trackedClearTimeout;
-        if (prop === 'setInterval') return trackedSetInterval;
-        if (prop === 'clearInterval') return trackedClearInterval;
-        if (prop === 'addEventListener') {
-          return (type: string, fn: EventListenerOrEventListenerObject, opts?: boolean | AddEventListenerOptions) => {
-            // Do NOT attach scene global keydown directly onto window if Director routes keys, OR guard when disposed
-            const wrapped: EventListener = evt => {
-              if (self.disposed || self.exiting) return;
-              if (typeof fn === 'function') fn(evt);
-              else fn.handleEvent(evt);
-            };
-            self.winListeners.push({ type, fn: wrapped, opts });
-            target.addEventListener(type, wrapped, opts);
-          };
-        }
-        if (prop === 'removeEventListener') {
-          return (type: string, fn: EventListenerOrEventListenerObject, opts?: boolean | EventListenerOptions) => {
-            target.removeEventListener(type, fn, opts);
-          };
-        }
-        const val = Reflect.get(target, prop);
-        return typeof val === 'function' ? val.bind(target) : val;
+      requestAnimationFrame(cb) {
+        if (self.disposed) return 0;
+        const id = window.requestAnimationFrame(now => {
+          self.rafIds.delete(id);
+          if (!self.disposed) cb(now);
+        });
+        self.rafIds.add(id);
+        return id;
       },
-      set(_target, prop, value) {
-        localWinBag[prop] = value;
-        return true;
+      cancelAnimationFrame(id) {
+        if (self.rafIds.delete(id)) window.cancelAnimationFrame(id);
       },
-      defineProperty(_target, prop, descriptor) {
-        Object.defineProperty(localWinBag, prop, { ...descriptor, configurable: true });
-        return true;
+      setTimeout(cb, delay) {
+        if (self.disposed) return 0;
+        const id = window.setTimeout(() => {
+          self.timeoutIds.delete(id);
+          if (!self.disposed) cb();
+        }, delay);
+        self.timeoutIds.add(id);
+        return id;
       },
-      has(target, prop) {
-        return prop in localWinBag || prop in target;
+      clearTimeout(id) {
+        if (self.timeoutIds.delete(id)) window.clearTimeout(id);
       },
-    });
-
-    const ctrl = {
-      get wingOffset() {
-        return hooks.wingOffset;
+      navigate(dir) {
+        if (!signal.aborted) hooks.onRequestNav(dir);
       },
-      get suppressBird() {
-        return self.suppressBird;
+      savePng(dataUrl, filename) {
+        if (!signal.aborted) hooks.onSavePng(dataUrl, filename);
       },
-      getStory: (sid: SceneId) => mapReportToSceneStory(sid, hooks.report),
-      requestNav: (dir: 1 | -1) => {
-        if (!self.disposed && !self.exiting) hooks.onRequestNav(dir);
-      },
-      registerActions: (acts: typeof self.actions) => {
-        self.actions = acts;
-      },
-      reportBird: (cx: number, cy: number, scale: number, angle: number, adjT: number, alpha: number, useWhite: boolean) => {
-        if (self.disposed || self.exiting) return;
+      reportBird(cx, cy, scale, angle, adjT, alpha, useWhite) {
+        if (signal.aborted) return;
         const skyEl = host.querySelector<HTMLCanvasElement>('#sky');
         const stackRect = hooks.stackEl.getBoundingClientRect();
         if (!skyEl || stackRect.width < 10) return;
@@ -322,18 +164,6 @@ export class SceneRunner {
         };
       },
     };
-
-    def.run(
-      winProxy,
-      docProxy,
-      ctrl,
-      trackedRaf,
-      trackedCancelRaf,
-      trackedSetTimeout,
-      trackedClearTimeout,
-      trackedSetInterval,
-      trackedClearInterval
-    );
   }
 
   /** Return live on-screen bird if it was actively drawn within the last 220ms and sits inside the frame. */
@@ -341,8 +171,7 @@ export class SceneRunner {
     const b = this.lastBird;
     if (!b) return null;
     const age = performance.now() - b.timestamp;
-    const isReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!isReduced && age > 220) return null;
+    if (!this.reducedMotion && age > 220) return null;
     if (b.alpha <= 0.06) return null;
     // Ignore bird if it already naturally exited off-screen right/left (e.g., 03/04/05/06/07 settled!)
     if (b.stageX < -24 || b.stageX > 410) return null;
@@ -354,9 +183,15 @@ export class SceneRunner {
     return b;
   }
 
+  setReducedMotion(reduced: boolean): void {
+    if (this.events.signal.aborted) return;
+    this.reducedMotion = reduced;
+    this.actions.onMotionChange?.();
+  }
+
   /** Mark this scene as exiting so listeners and callbacks cannot interfere during cross-dissolve. */
   beginExit(): void {
-    this.exiting = true;
+    this.events.abort();
     this.hostEl.style.pointerEvents = 'none';
   }
 
@@ -383,18 +218,13 @@ export class SceneRunner {
   unmount(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.events.abort();
     this.phaseObserver?.disconnect();
     this.phaseObserver = null;
     for (const id of this.rafIds) window.cancelAnimationFrame(id);
     this.rafIds.clear();
     for (const id of this.timeoutIds) window.clearTimeout(id);
     this.timeoutIds.clear();
-    for (const id of this.intervalIds) window.clearInterval(id);
-    this.intervalIds.clear();
-    for (const l of this.winListeners) window.removeEventListener(l.type, l.fn, l.opts);
-    this.winListeners = [];
-    for (const l of this.docListeners) document.removeEventListener(l.type, l.fn, l.opts);
-    this.docListeners = [];
     this.hostEl.remove();
   }
 }

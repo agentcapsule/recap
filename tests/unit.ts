@@ -253,9 +253,13 @@ test('hydrator resolves all 10 screens for sample/azhou and skips omitted option
   assert.deepEqual(resolveSceneIds(additive), ['01', '06', '09', '10'])
 
   // StoryMapper passes dynamic year and clean fields to every scene
-  const s08 = mapReportToSceneStory('08', full) as Record<string, unknown>
+  const s08 = mapReportToSceneStory('08', full)
+  assert.ok(s08)
   assert.equal(s08.year, '2026')
-  const s10 = mapReportToSceneStory('10', minimal) as Record<string, unknown>
+  assert.deepEqual(s08.tags, full.portrait?.tags)
+  assert.equal(mapReportToSceneStory('08', minimal), null)
+  assert.equal(mapReportToSceneStory('09', minimal), minimal.letter)
+  const s10 = mapReportToSceneStory('10', minimal)
   assert.equal(s10.year, '2027')
 })
 
