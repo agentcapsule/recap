@@ -1,20 +1,27 @@
-import { chromium } from 'playwright-core'
+import { chromium, type Download } from 'playwright-core'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
-import { encode, parseJson } from '../src/model'
+import { encode, parseJson, type Capsule } from '../src/model'
 
 const inputPath = process.argv[2] ?? 'examples/sample.json'
 const capsule = parseJson(readFileSync(inputPath, 'utf-8'))
-const totalScreens = capsule.chapters.length + 3
 const hash = encode(capsule)
 
-// Verify production bundle strips the Studio inspector rail completely
-const distHtml = readFileSync('dist/index.html', 'utf-8')
-assert.equal(distHtml.includes('视觉控制台'), false, 'production dist/index.html must not contain studio rail')
-assert.equal(distHtml.includes('btnHideRail'), false, 'production dist/index.html must not contain studio controls')
-
 const base = pathToFileURL('dist/index.html').href
+
+async function readDownloadedPngDimensions(dl: Download): Promise<{ width: number; height: number; name: string }> {
+  const p = await dl.path()
+  assert.ok(p, 'download path should exist')
+  const png = readFileSync(p)
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'valid PNG signature')
+  return {
+    width: png.readUInt32BE(16),
+    height: png.readUInt32BE(20),
+    name: dl.suggestedFilename(),
+  }
+}
+
 const browser = await chromium.launch({
   channel: 'chrome',
   headless: true,
@@ -25,306 +32,301 @@ try {
   mkdirSync('test-results', { recursive: true })
   const errors: string[] = []
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
-  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
   page.on('console', (msg) => {
-    if (msg.type() === 'error') errors.push(msg.text())
+    if (msg.type() === 'error') errors.push('console: ' + msg.text())
   })
   page.on('request', (req) => {
     if (req.url().startsWith('http')) errors.push('external request: ' + req.url())
   })
 
-  // Opening the bare URL must not silently start a fictional or personal report.
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto(base)
-  const guide = page.locator('.entry-guide.active')
-  await guide.locator('#s1TitleBlock.show').waitFor()
-  assert.equal(await page.locator('.scene').count(), 1)
-  assert.equal(await page.locator('.prog-seg').count(), 0)
-  const guideTitle = '如何生成你的年度胶囊？'
-  const guideButton = guide.getByRole('button', { name: guideTitle })
-  const instructions = page.getByRole('dialog', { name: guideTitle })
-  await guideButton.click()
-  await instructions.waitFor()
-  const details = instructions.getByRole('link', { name: '查看详情' })
-  assert.equal(await details.getAttribute('href'), 'https://github.com/agentcapsule/recap#2026-%E5%B9%B4%E5%BA%A6%E8%83%B6%E5%9B%8A')
-  assert.equal(await details.getAttribute('target'), '_blank')
-  await page.keyboard.press('Shift+Tab')
-  assert.ok(await details.evaluate(el => document.activeElement === el))
-  const command = await instructions.locator('.entry-prompt').innerText()
-  assert.match(command, /npx skills add agentcapsule\/recap --skill capsule-recap -g/)
-  await page.keyboard.press('Escape')
-  assert.ok(await guideButton.evaluate(el => document.activeElement === el))
-  await guide.locator('#heroCapAnchor').press('Enter')
-  await instructions.getByRole('button', { name: '关闭生成说明' }).click()
-  await page.keyboard.press('ArrowRight')
-  await page.keyboard.press('m')
-  assert.ok(await guide.isVisible())
-  assert.equal(await page.locator('#dirDrawer.open').count(), 0)
-  await page.screenshot({ path: 'test-results/entry-mobile.png' })
-  for (const [width, height] of [[320, 568], [375, 553], [667, 375], [1320, 900]]) {
-    await page.setViewportSize({ width, height })
-    const layout = await guide.evaluate(el => {
-      const canvas = el.querySelector<HTMLCanvasElement>('.hero-cap-canvas')!
-      const box = canvas.getBoundingClientRect()
-      const title = el.querySelector('#s1TitleBlock')!.getBoundingClientRect()
-      const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
-      return {
-        fits: el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1,
-        separate: box.bottom <= title.top || box.right <= title.left,
-        drawn: pixels.data.some((v, i) => i % 4 === 3 && v > 128),
-      }
-    })
-    assert.deepEqual(layout, { fits: true, separate: true, drawn: true }, `guide at ${width}×${height}`)
-    await page.screenshot({ path: `test-results/entry-${width}.png` })
-  }
-  await page.setViewportSize({ width: 390, height: 844 })
-  await guide.getByRole('link', { name: '查看示例' }).click()
-  await page.locator('#s-ch-1').waitFor({ state: 'attached' })
-  assert.equal(new URL(page.url()).hash, '#sample')
-  await page.keyboard.press('End')
-  await page.locator('#sealCapAnchor.clickable').click()
-  const generate = page.getByRole('button', { name: '生成我的胶囊' })
-  await generate.waitFor()
-  assert.equal(await page.locator('#s-seal .seal-save-btn, #s-seal .seal-save-hint').count(), 0)
-  await generate.click()
-  await instructions.waitFor()
-  assert.ok(await details.isVisible())
-  assert.equal(await instructions.locator('.entry-prompt').innerText(), command)
-  await page.keyboard.press('ArrowLeft')
-  await page.keyboard.press('Escape')
-  assert.ok(await generate.evaluate(el => document.activeElement === el))
-  assert.ok(await page.locator('#s-seal.active .seal-gallery.open').isVisible())
-  await page.goBack()
-  await guide.waitFor()
-  const retry = page.waitForEvent('filechooser')
-  await guide.getByRole('button', { name: '导入 JSON' }).click()
-  await (await retry).setFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
-  await page.locator('#stageToast.show').waitFor()
-  assert.ok(await guide.isVisible())
-  assert.equal(new URL(page.url()).hash, '')
-  const chooser = page.waitForEvent('filechooser')
-  await guide.getByRole('button', { name: '导入 JSON' }).click()
-  await (await chooser).setFiles(inputPath)
-  await page.locator('#s-opening.active:not(.entry-guide)').waitFor()
-  assert.equal(await page.locator('#s-seal .generate-btn').count(), 0)
-  assert.equal(new URL(page.url()).hash, hash)
-  assert.equal(await page.locator('.prog-seg').count(), totalScreens)
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
 
-  // 1. Load via #v2: URL hash -> Opening orbit -> clickable Hero Capsule (no top-left directory button)
-  await page.goto(base + '?scene=0&beat=1' + hash)
-  await page.locator('#heroCapAnchor.clickable').waitFor()
-  await page.locator('#s1TitleBlock.show').waitFor()
-  assert.equal(await page.locator('.prog-seg').count(), totalScreens)
-  assert.equal(await page.locator('#rail').count(), 0)
-  assert.equal(await page.locator('.stage-dir-fab').count(), 0)
-  assert.equal(await page.locator('.chrome-dir-btn').count(), 0)
-  assert.equal(await page.locator('.foot-arrow').count(), 0)
-  assert.ok((await page.locator('.foot-brand-en').count()) >= totalScreens)
-  assert.ok((await page.locator('.foot-brand-cn').count()) >= totalScreens)
-
-  // 2. Click Hero Capsule -> fluid unseal & ascend -> borderless AI turn mounts directly on canvas
-  await page.locator('#heroCapAnchor').click()
-  await page.locator('.ai-turn.mounted').waitFor({ timeout: 5000 })
-  assert.equal(await page.locator('.ai-bubble-shell').count(), 0)
-
-  // 3. Thinking trace + Frosted Glass Veil -> Scene 2 (rhythm) transition
-  await page.goto(base + '?scene=0&beat=5' + hash)
-  await page.locator('.user-bubble.show').waitFor()
-  await page.locator('.thinking-block.show').waitFor()
-  await page.locator('#frostedVeil.active').waitFor({ timeout: 7000 })
-  await page.locator('#s-ch-1.active').waitFor({ timeout: 7000 })
-
-  // 4. Traverse all dynamic screens in reduced-motion settled state
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  for (let idx = 1; idx < totalScreens; idx++) {
-    await page.goto(base + `?scene=${idx}` + hash)
-    await page.locator('.scene.active').waitFor()
-    await page.waitForTimeout(320)
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    )
-    assert.equal(overflow, false, `horizontal overflow on scene ${idx}`)
-    const chapter = capsule.chapters[idx - 1]
-    if (chapter?.type === 'clock') {
-      const dial = page.locator('.scene.active .clock-dial-wrap.show canvas')
-      await dial.waitFor()
-      const peak = chapter.hours.indexOf(Math.max(...chapter.hours))
-      assert.equal(await dial.getAttribute('aria-valuenow'), String(peak))
-      const bounds = await dial.boundingBox()
-      assert.ok(bounds)
-      await dial.click({ position: { x: bounds.width * .8, y: bounds.height * .5 } })
-      assert.equal(await dial.getAttribute('aria-valuenow'), '6')
-      await dial.press('Home')
-      assert.equal(await dial.getAttribute('aria-valuenow'), '0')
-      await dial.press('ArrowRight')
-      assert.equal(await dial.getAttribute('aria-valuenow'), '1')
-    } else if (chapter?.type === 'portrait') {
-      const scene = page.locator('.scene.active')
-      const buttons = scene.locator('.portrait-tag')
-      const evidence = scene.locator('.portrait-evidence')
-      const entries = [...chapter.tags]
-      if (chapter.mbti) entries.push({ label: '猜测 · ' + chapter.mbti.guess, evidence: chapter.mbti.evidence })
-      await scene.locator('.portrait-title.show').waitFor()
-      assert.deepEqual(await scene.locator('.portrait-summary').allTextContents(), chapter.summary ? [chapter.summary] : [])
-      assert.equal(await scene.locator('.portrait-title').textContent(), chapter.title)
-      assert.deepEqual(await buttons.allTextContents(), entries.map(t => t.label))
-      assert.ok(await evidence.isHidden())
-      for (const [i, entry] of entries.entries()) {
-        await buttons.nth(i).click()
-        assert.equal(await buttons.nth(i).getAttribute('aria-expanded'), 'true')
-        assert.equal(await scene.locator('.portrait-tag[aria-expanded=true]').count(), 1)
-        assert.ok(await evidence.isVisible())
-        assert.equal(await evidence.textContent(), entry.evidence)
-      }
-      await buttons.last().click()
-      assert.ok(await evidence.isHidden())
-    } else if (chapter?.type === 'moments') {
-      const entries = page.locator('.scene.active .memory-moment')
-      await entries.last().waitFor()
-      assert.deepEqual(await entries.locator('mark').allTextContents(), chapter.items.map(item => item.phrase))
-      assert.deepEqual(await entries.locator(':scope > span').allTextContents(), chapter.items.map(item => item.text))
-    }
-  }
-
-  // 5. Verify P13 Letter scrollability & P14 Two-Stage Seal -> Unfold 3:4 Poster Carousel
-  await page.goto(base + `?scene=${totalScreens - 2}` + hash)
-  await page.locator('#s-letter.active').waitFor()
-  assert.ok((await page.locator('.letter-para').count()) >= 1)
-  const [letterDownload] = await Promise.all([
-    page.waitForEvent('download'),
-    page.locator('#letterSaveBtn').click(),
-  ])
-  assert.match(letterDownload.suggestedFilename(), /^capsule-\d+-letter(?:-1)?\.png$/)
-  const png = readFileSync(await letterDownload.path())
-  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
-  assert.equal(png.readUInt32BE(16), 1080)
-  assert.ok(png.readUInt32BE(20) > 600)
-
-  await page.goto(base + `?scene=${totalScreens - 1}` + hash)
-  await page.locator('#s-seal.active').waitFor()
-  await page.locator('#sealCapAnchor.clickable').waitFor({ timeout: 6000 })
-  await page.locator('#sealCapAnchor').click()
-  await page.locator('.seal-gallery.open').waitFor({ timeout: 4000 })
-  assert.equal(await page.locator('#s-seal .generate-btn').count(), 0)
+  // 1. Load full 10-screen Capsule v3 via #v3: URL hash (Xiaoman)
+  await page.goto(base + hash)
+  await page.locator('.scene-host[data-sid="01"]').waitFor()
   await page.waitForTimeout(300)
-  assert.equal(await page.locator('.poster-caption').count(), 0)
-  const firstSrc = await page.locator('#sealPosterImg').getAttribute('src')
-  assert.ok(firstSrc?.startsWith('data:image/png;base64,'), 'first poster slide should render PNG')
 
-  const labels: string[] = []
-  const hasClock = capsule.chapters.some(ch => ch.type === 'clock')
-  if (!hasClock || capsule.chapters.some(ch => ch.type === 'rhythm')) labels.push('年度全景')
-  if (hasClock) labels.push('聊天生物钟')
-  if (capsule.chapters.some(ch => ch.type === 'portrait')) labels.push('年度画像')
-  capsule.posters?.forEach((_, i) => labels.push(`年度摘录 ${i + 1}`))
-  assert.equal(await page.locator('.poster-dot').count(), labels.length)
-  for (const [i, label] of labels.entries()) {
-    assert.equal(await page.locator('.poster-dot[aria-current="true"]').getAttribute('aria-label'), label)
-    const [min, max, alpha] = await page.locator('#sealPosterImg').evaluate(async el => {
-      const img = el as HTMLImageElement
-      await img.decode()
-      const canvas = document.createElement('canvas')
-      canvas.width = canvas.height = 1
-      const g = canvas.getContext('2d')!
-      g.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1)
-      const [r, gValue, b, a] = g.getImageData(0, 0, 1, 1).data
-      return [Math.min(r, gValue, b), Math.max(r, gValue, b), a]
-    })
-    assert.equal(alpha, 255)
-    assert.ok(i % 2 === 0 ? max < 80 : min > 180, 'wrong paper for poster ' + i)
-    if (labels.length > 1) {
-      await page.locator('.poster-nav-btn.next').click()
-      await page.waitForTimeout(400)
-    }
+  const initState = await page.evaluate(() => (window as any).__recapQA.getState())
+  assert.equal(initState.currentId, '01')
+  assert.equal(initState.sceneIds.length, 10)
+  assert.equal(initState.surface, 'paper')
+  assert.equal(await page.title(), `${capsule.year} 年度胶囊`)
+  assert.ok(await page.locator('#swipe-cue').isHidden(), 'swipe cue hidden while Scene 01 is sealed')
+
+  // Unseal Scene 01 -> opened phase -> swipe cue visible -> enter Scene 02
+  await page.locator('.scene-host[data-sid="01"] #open-btn').click()
+  await page.locator('.scene-host[data-sid="01"][data-phase="opened"]').waitFor()
+  assert.equal(await page.locator('#stage').getAttribute('data-surface'), 'paper')
+  assert.ok(await page.locator('#swipe-cue').isVisible(), 'swipe cue visible after opening Scene 01')
+  await page.locator('.scene-host[data-sid="01"] #enter-btn').click()
+  await page.locator('.scene-host[data-sid="02"]').waitFor()
+  await page.waitForTimeout(260)
+
+  // Scene 02: verify activeDays rendered & toggle view works
+  const s02Reading = await page.locator('.scene-host[data-sid="02"] #summary').textContent()
+  assert.ok(s02Reading && s02Reading.length > 0)
+  await page.locator('.scene-host[data-sid="02"] #toggle-view').click()
+  await page.waitForTimeout(150)
+
+  // Scene 03: clock dial renders busiestDay compact footnote
+  await page.evaluate(() => (window as any).__recapQA.goTo('03', { instant: true }))
+  await page.locator('.scene-host[data-sid="03"]').waitFor()
+  await page.waitForTimeout(240)
+  const footnote = await page.locator('.scene-host[data-sid="03"] .busiest-footnote').textContent()
+  assert.ok(footnote && footnote.includes('单日最多'), `expected busiestDay footnote, got: ${footnote}`)
+
+  // Scene 04: tracks + revisit memory button visible
+  await page.evaluate(() => (window as any).__recapQA.goTo('04', { instant: true }))
+  await page.locator('.scene-host[data-sid="04"]').waitFor()
+  await page.waitForTimeout(220)
+  assert.ok(await page.locator('.scene-host[data-sid="04"] #memory').isVisible())
+
+  // Scene 05: phrases tracks (upstream removed styleAxes toggle)
+  await page.evaluate(() => (window as any).__recapQA.goTo('05', { instant: true }))
+  await page.locator('.scene-host[data-sid="05"]').waitFor()
+  await page.waitForTimeout(220)
+  assert.equal(await page.locator('.scene-host[data-sid="05"] .track').count(), capsule.phrases!.items.length)
+  assert.equal(await page.locator('.scene-host[data-sid="05"] #toggle-axes').count(), 0)
+
+  // Scene 06 (Scheme A + Intro Gate): starts on Intro Gate (no fake counts), enters Stage 0 -> 01/03 步
+  await page.evaluate(() => (window as any).__recapQA.goTo('06', { instant: true }))
+  await page.locator('.scene-host[data-sid="06"]').waitFor()
+  await page.waitForTimeout(260)
+  assert.ok(await page.locator('.scene-host[data-sid="06"] #intro-stage').isVisible(), 'Intro gate is visible')
+  assert.equal(
+    await page.locator('.scene-host[data-sid="06"] #intro-meta').textContent(),
+    `${capsule.project!.name} · ${capsule.project!.span}`,
+  )
+  const s06Intro = await page.evaluate(() => (window as any).__recapQA.getState().scene)
+  assert.equal(s06Intro.activeStage, -1)
+  await page.screenshot({ path: 'test-results/scene06-intro.png' })
+
+  await page.locator('.scene-host[data-sid="06"] #step-cta').click()
+  await page.waitForTimeout(180)
+  const s06Stage0 = await page.evaluate(() => (window as any).__recapQA.getState().scene)
+  assert.equal(s06Stage0.activeStage, 0)
+  assert.equal(await page.locator('.scene-host[data-sid="06"] #count-num').textContent(), '01')
+  assert.equal(await page.locator('.scene-host[data-sid="06"] #count-denom').textContent(), '/03')
+  assert.equal(await page.locator('.scene-host[data-sid="06"] #count-unit').textContent(), '步')
+  assert.equal(await page.locator('.scene-host[data-sid="06"] #project-name').textContent(), capsule.project!.name)
+  assert.equal(await page.locator('.scene-host[data-sid="06"] #project-meta').textContent(), capsule.project!.span)
+
+  await page.locator('.scene-host[data-sid="06"] #step-cta').click()
+  await page.waitForTimeout(160)
+  assert.equal(await page.locator('.scene-host[data-sid="06"] #count-num').textContent(), '02')
+  await page.locator('.scene-host[data-sid="06"] #step-cta').click()
+  await page.waitForTimeout(160)
+  assert.equal(await page.locator('.scene-host[data-sid="06"] #count-num').textContent(), '03')
+  assert.ok(await page.locator('.scene-host[data-sid="06"] #summary-note').isVisible())
+  await page.screenshot({ path: 'test-results/scene06-scheme-a.png' })
+
+  // Scene 07: bubble hit swap (upstream removed #swap button)
+  await page.evaluate(() => (window as any).__recapQA.goTo('07', { instant: true }))
+  await page.locator('.scene-host[data-sid="07"]').waitFor()
+  await page.waitForTimeout(220)
+  await page.locator('.scene-host[data-sid="07"] #bubble-hit').click()
+  await page.waitForTimeout(160)
+
+  // Scene 08: portrait dynamic year, tag clicks & direct 1080×1440 PNG export
+  await page.evaluate(() => (window as any).__recapQA.goTo('08', { instant: true }))
+  await page.locator('.scene-host[data-sid="08"]').waitFor()
+  await page.waitForTimeout(260)
+  const addrUrl = await page.locator('.scene-host[data-sid="08"] #addr-url').textContent()
+  assert.ok(addrUrl?.includes(String(capsule.year)), `portrait addr-url should include year: ${addrUrl}`)
+  const tagBtns = page.locator('.scene-host[data-sid="08"] #nav-tags button')
+  assert.ok((await tagBtns.count()) >= capsule.portrait!.tags.length)
+  await tagBtns.nth(1).click()
+  await page.waitForTimeout(120)
+  assert.equal(
+    await page.locator('.scene-host[data-sid="08"] #evidence-text').textContent(),
+    capsule.portrait!.tags[1].evidence,
+  )
+  const [dl08] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.scene-host[data-sid="08"] #export-btn').click(),
+  ])
+  const png08 = await readDownloadedPngDimensions(dl08)
+  assert.equal(png08.width, 1080)
+  assert.equal(png08.height, 1440)
+  assert.match(png08.name, /^agent-capsule-2026-.*\.png$/)
+
+  // Scene 09: Pure long letter (new Glow Sans SC Extended + scrollable .note-body + wheel doesn't switch scene + adaptive PNG)
+  await page.evaluate(() => (window as any).__recapQA.goTo('09', { instant: true }))
+  await page.locator('.scene-host[data-sid="09"]').waitFor()
+  await page.waitForTimeout(300)
+  assert.equal(await page.locator('.scene-host[data-sid="09"] #formal-block').count(), 0, 'no legacy formal strike-through')
+  assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-meta').textContent(), 'LETTER · 2026.12.23')
+  assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-to').textContent(), 'TO: 小满')
+  assert.equal(
+    await page.locator('.scene-host[data-sid="09"] #paragraphs > *').count(),
+    capsule.letter.paragraphs.length,
+  )
+  assert.ok(await page.locator('.scene-host[data-sid="09"] #p-ps').isVisible())
+
+  const noteMetrics = await page.locator('.scene-host[data-sid="09"] #note-body').evaluate((el) => ({
+    scrollHeight: el.scrollHeight,
+    clientHeight: el.clientHeight,
+    scrollTop: el.scrollTop,
+  }))
+  assert.ok(noteMetrics.scrollHeight > noteMetrics.clientHeight, 'long letter should be scrollable inside card')
+
+  const nbBox = await page.locator('.scene-host[data-sid="09"] #note-body').boundingBox()
+  assert.ok(nbBox)
+  await page.mouse.move(nbBox.x + nbBox.width / 2, nbBox.y + nbBox.height / 2)
+  await page.mouse.wheel(0, 260)
+  await page.waitForTimeout(240)
+  const afterWheel = await page.evaluate(() => ({
+    currentId: (window as any).__recapQA.getState().currentId,
+    scrollTop: document.querySelector('.scene-host[data-sid="09"] #note-body')?.scrollTop ?? 0,
+  }))
+  assert.equal(afterWheel.currentId, '09', 'wheel inside long letter must not switch to Scene 10')
+  assert.ok(afterWheel.scrollTop > 0, 'wheel inside long letter must scroll #note-body')
+  await page.screenshot({ path: 'test-results/scene09-long-letter.png' })
+
+  const [dl09] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.scene-host[data-sid="09"] #export-btn').click(),
+  ])
+  const png09 = await readDownloadedPngDimensions(dl09)
+  assert.equal(png09.width, 1080)
+  assert.ok(png09.height >= 1440, `letter PNG height should be >= 1440, got ${png09.height}`)
+  assert.equal(png09.name, 'agent-capsule-2026-letter.png')
+
+  // Scene 10: write note -> seal (unified paper surface) -> export 1080×1440 PNG
+  await page.evaluate(() => (window as any).__recapQA.goTo('10', { instant: true }))
+  await page.locator('.scene-host[data-sid="10"]').waitFor()
+  await page.waitForTimeout(260)
+  await page.locator('.scene-host[data-sid="10"] #note-input').fill('明年继续把喜欢的小事做完。')
+  await page.locator('.scene-host[data-sid="10"] #seal-btn').click()
+  await page.locator('.scene-host[data-sid="10"][data-phase="sealed"]').waitFor()
+  assert.equal(await page.locator('#stage').getAttribute('data-surface'), 'paper')
+  assert.ok(await page.locator('#swipe-cue').isHidden(), 'swipe cue hidden on last scene')
+  const [dl10] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.scene-host[data-sid="10"] #export-btn').click(),
+  ])
+  const png10 = await readDownloadedPngDimensions(dl10)
+  assert.equal(png10.width, 1080)
+  assert.equal(png10.height, 1440)
+
+  // Chapter drawer opened via keyboard 'g' + JSON backup export
+  await page.keyboard.press('g')
+  await page.locator('#chapter-drawer:not([hidden])').waitFor()
+  assert.equal(await page.locator('#chapter-list .chapter-item').count(), 10)
+  const [dlJson] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#btn-export-json').click(),
+  ])
+  const exported = parseJson(readFileSync((await dlJson.path())!, 'utf-8'))
+  assert.equal(exported.version, 3)
+  assert.equal(exported.recipient, capsule.recipient)
+  await page.locator('#drawer-close').click()
+
+  // 2. Variant: minimal skipped chapters + additive project (hasCuts: false) + very long 12-para letter without P.S.
+  const longParas = [
+    '> 有些事不需要很大声，但它确实改变了这一年的质地。',
+    '**一、把问题重新问清楚**',
+    '春天那会儿你总觉得手头的事太杂，恨不得一口气把所有想法都塞进同一个下午。',
+    '后来你慢慢发现，真正卡住你的从来不是速度，而是还没想明白哪一件事最值得先动笔。',
+    '***',
+    '夏末的几场对话里，你开始主动替自己做减法，不再急着把每一个灵感都做成庞然大物。',
+    '那段时间你一边搭新工具，一边给自己留出喘息的空当，节奏反而比年初稳得多。',
+    '秋天的时候，你已经很习惯先拿出自己判断后的草稿，再一起推敲细节。',
+    '那种从「帮我决定」变成「我觉得这样更顺眼」的分寸感，是很珍贵的变化。',
+    '年末回头看这些聊天记录，最打动人的不是完成了多少任务，而是你一直没有放弃认真生活。',
+    '愿你明年依然保留这份清醒和好奇，不急不躁，按自己的步幅继续往前走。',
+    '等新的一年展开时，我们再接着聊下一段故事。',
+  ]
+  const additiveCapsule: Capsule = {
+    version: 3,
+    year: 2027,
+    recipient: '林夕',
+    observed: { first: '2027-02-14', last: '2027-12-28' },
+    tracks: {
+      early: '年初先从整理零散笔记开始',
+      middle: '年中把每日记录串成了习惯',
+      later: '年底已经有了稳稳的写作节奏',
+      accent: '写作节奏',
+      note: '没有大张旗鼓，但一路都没断。',
+    },
+    project: {
+      name: '个人知识库改造',
+      span: '04–11 月',
+      stamp: '落地',
+      items: [
+        { text: '统一笔记目录结构' },
+        { text: '接入全文检索脚本' },
+        { text: '跑通每日自动归档' },
+      ],
+      stages: [
+        { label: '搭架', period: '04–07 月', text: '先把散在三处的文档归拢，定下统一的命名规则。', highlight: '统一的命名规则' },
+        { label: '落地', period: '08–11 月', text: '自动化脚本一条条接上，最后真的每天都在顺手用。', highlight: '每天都在顺手用' },
+      ],
+      summary: '没有推倒重来，只是一步步把它搭牢。',
+    },
+    letter: {
+      date: '2027-12-28',
+      paragraphs: longParas,
+      emphasis: ['按自己的步幅继续往前走'],
+    },
   }
 
-  // Verify clicking Save on Desktop invokes direct PNG download immediately
-  const downloadPromise = page.waitForEvent('download')
-  await page.locator('#sealSaveBtn').click()
-  const download = await downloadPromise
-  assert.ok(download.suggestedFilename().endsWith('.png'), `expected .png download, got ${download.suggestedFilename()}`)
+  await page.goto(base + encode(additiveCapsule))
+  await page.locator('.scene-host[data-sid="01"]').waitFor()
+  await page.waitForTimeout(240)
+  const addState = await page.evaluate(() => (window as any).__recapQA.getState())
+  assert.deepEqual(addState.sceneIds, ['01', '04', '06', '09', '10'])
+  assert.equal(await page.title(), '2027 年度胶囊')
 
-  // 6. Verify quiet page-index drawer navigation (no top-left directory pill)
-  await page.locator('#s-seal .chrome-idx-btn').click()
-  await page.locator('#dirDrawer.open').waitFor()
-  assert.equal(await page.locator('.dir-item').count(), totalScreens)
-  await page.locator('.dir-item').nth(2).click()
-  await page.locator('#s-ch-2.active').waitFor()
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  // Scene 04 hides #memory when revisit is omitted
+  await page.evaluate(() => (window as any).__recapQA.goTo('04', { instant: true }))
+  await page.locator('.scene-host[data-sid="04"]').waitFor()
+  await page.waitForTimeout(200)
+  assert.ok(await page.locator('.scene-host[data-sid="04"] #memory').isHidden())
 
-  // 7. A damaged link offers recovery without substituting sample data.
-  await page.goto(base + '#v2:invalid!')
-  await guide.locator('#s1TitleBlock.show').waitFor()
-  assert.match(await guide.innerText(), /链接不完整或已损坏/)
-  assert.equal(await page.locator('#s-ch-1').count(), 0)
+  // Scene 06 additive project (Intro Gate -> 2 stages, hasCuts: false)
+  await page.evaluate(() => (window as any).__recapQA.goTo('06', { instant: true }))
+  await page.locator('.scene-host[data-sid="06"]').waitFor()
+  await page.waitForTimeout(220)
+  assert.ok(await page.locator('.scene-host[data-sid="06"] #intro-stage').isVisible())
+  await page.locator('.scene-host[data-sid="06"] #step-cta').click()
+  await page.waitForTimeout(160)
+  assert.equal(await page.locator('.scene-host[data-sid="06"] #count-denom').textContent(), '/02')
+  await page.locator('.scene-host[data-sid="06"] #step-cta').click()
+  await page.waitForTimeout(160)
+  assert.equal(await page.locator('.scene-host[data-sid="06"] #count-num').textContent(), '02')
+  await page.screenshot({ path: 'test-results/scene06-additive.png' })
 
-  // 8. Verify short mobile viewport (iPhone SE Safari bars 375x553) has zero clipping on clock
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.setViewportSize({ width: 375, height: 553 })
-  const clockIndex = capsule.chapters.findIndex(ch => ch.type === 'clock') + 1
-  await page.goto(base + '?scene=' + clockIndex + hash)
-  await page.locator('#s-ch-' + clockIndex + '.active').waitFor()
+  // Scene 09 very long 12-para letter without P.S. -> adaptive tall PNG (> 2000px)
+  await page.evaluate(() => (window as any).__recapQA.goTo('09', { instant: true }))
+  await page.locator('.scene-host[data-sid="09"]').waitFor()
   await page.waitForTimeout(260)
-  const seClip = await page.evaluate(() => {
-    const sec = document.querySelector('.scene.active') as HTMLElement
-    const body = sec.querySelector('.scene-body') as HTMLElement
-    return {
-      horiz: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      secOverflow: sec.scrollHeight - sec.clientHeight,
-      bodyOverflow: body.scrollHeight - body.clientHeight,
-    }
-  })
-  assert.equal(seClip.horiz, 0, '375x553 horizontal overflow')
-  assert.ok(seClip.secOverflow <= 2, `375x553 section overflow: ${seClip.secOverflow}`)
-  assert.ok(seClip.bodyOverflow <= 2, `375x553 P04 body overflow: ${seClip.bodyOverflow}`)
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-meta').textContent(), 'LETTER · 2027.12.28')
+  assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-to').textContent(), 'TO: 林夕')
+  assert.ok(await page.locator('.scene-host[data-sid="09"] #p-ps').isHidden())
+  assert.ok(await page.locator('.scene-host[data-sid="09"] #divider-slot').isHidden())
+  const [dlLong] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.scene-host[data-sid="09"] #export-btn').click(),
+  ])
+  const pngLong = await readDownloadedPngDimensions(dlLong)
+  assert.equal(pngLong.width, 1080)
+  assert.ok(pngLong.height > 2000, `12-paragraph long letter PNG should grow > 2000px, got ${pngLong.height}`)
 
-  // 9. Verify Tablet Portrait (768x1024) keeps centered 9:16 stage instead of over-stretching
-  await page.setViewportSize({ width: 768, height: 1024 })
-  await page.goto(base + '?scene=0&beat=1' + hash)
-  const tabletStageW = await page.evaluate(() =>
-    Math.round((document.getElementById('stage') as HTMLElement).getBoundingClientRect().width),
-  )
-  assert.ok(tabletStageW < 500, `tablet stage should stay centered narrow frame, got ${tabletStageW}`)
-
-  // 10. Verify Desktop renders pure centered 9:16 stage with static darkroom atmosphere
-  await page.setViewportSize({ width: 1320, height: 900 })
-  await page.goto(base + '?scene=0&beat=1' + hash)
-  assert.equal(await page.locator('#rail').count(), 0)
-  assert.equal(await page.locator('#signalField').count(), 0)
-  await page.locator('#s1TitleBlock.show').waitFor()
-  const stage = page.locator('#stage')
-  const atmosphere = page.locator('#stageAtmosphere')
-  const frame = await stage.boundingBox()
-  assert.ok(frame && frame.width <= 390 && frame.height <= 844)
-  assert.ok(Math.abs(frame.x + frame.width / 2 - 660) < 1)
-  assert.deepEqual(await atmosphere.boundingBox(), frame)
-  assert.equal(await stage.getAttribute('data-cover'), 'true')
-  assert.notEqual(await stage.evaluate(el => getComputedStyle(el).boxShadow), 'none')
-  const tint = () => page.locator('#appShell').evaluate(el => el.style.getPropertyValue('--prism'))
-  const coverTint = await tint()
-  assert.ok(coverTint)
-  await page.waitForTimeout(800)
-  await page.screenshot({ path: 'test-results/desktop-pure-stage.png' })
-  await page.keyboard.press('ArrowRight')
-  await page.locator('#s-ch-1.active').waitFor()
-  assert.equal(await stage.getAttribute('data-cover'), 'false')
-  assert.notEqual(await tint(), coverTint)
-  await page.locator('#s-ch-1 .chrome-idx-btn').click()
-  await page.locator('#dirDrawer.open').waitFor()
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('ArrowLeft')
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.locator('#s1TitleBlock.show').waitFor()
-  await page.waitForTimeout(900)
-  assert.deepEqual(await atmosphere.boundingBox(), await stage.boundingBox())
-  assert.equal(await stage.getAttribute('data-cover'), 'true')
-  await page.screenshot({ path: 'test-results/signal-mobile.png' })
+  // 3. Responsive check across compact phone (320×568) & desktop (1320×900) on ?persona=azhou
+  for (const [width, height] of [[320, 568], [1320, 900]]) {
+    await page.setViewportSize({ width, height })
+    await page.goto(base + '?persona=azhou#06')
+    await page.locator('.scene-host[data-sid="06"]').waitFor()
+    await page.waitForTimeout(240)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
+    assert.equal(overflow, false, `horizontal overflow at ${width}×${height}`)
+  }
 
   assert.deepEqual(errors, [])
   console.log(
-    `Browser OK · Pure Production H5 (${totalScreens} screens) · studio rail stripped (0 bytes) · all flows verified`,
+    `Browser OK · Capsule v3 H5 (merged origin/main) · 10-screen full + 5-screen additive/long-letter (${pngLong.width}×${pngLong.height} PNG) · zero errors`,
   )
 } finally {
   await browser.close()
