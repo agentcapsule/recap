@@ -6,31 +6,26 @@
 
 如果已克隆本仓库，可以跳过全局安装，直接让 Agent 在仓库根目录阅读 [capsule-recap/SKILL.md](../skills/capsule-recap/SKILL.md)。脚本需要 Node.js 22.13+。
 
-> 请用 `/path/to/export` 中的聊天记录生成我的 2026 年度回顾，按技能说明将成品保存到 `local/2026/report.json`。
+> 请用 `/path/to/export` 中的聊天记录生成我的 2026 年度胶囊，按技能说明将成品保存到 `local/2026/report.json`。
 
-也可以要求 Agent「只重写 phrases，保持其他页不变」。脚本只做本地取证、统计和组装校验，不自动调用模型。采集约定见 [来源与采集](../skills/capsule-recap/references/collection.md)，操作和 JSON 片段见 [输入输出约定](../skills/capsule-recap/references/contract.md)。
+也可以要求 Agent「只重写 `portrait`，保持其他页不变」。脚本只做本地统计聚合、自动注入与组装校验，不自动调用模型。安装升级与 `cap` recall 委派见 [准备与委派说明](../skills/capsule-recap/references/setup.md)，写作约定与长度预算见 [输入输出约定](../skills/capsule-recap/references/contract.md)。
 
-| 板块 | 网页内容 / 独立 Prompt | 主要依据 |
+| 屏号 | 模块 ID / 独立 Prompt | 说明与主要依据 |
 | --- | --- | --- |
-| 一、时间与相处坐标 | [相处刻度与十二个月](../skills/capsule-recap/prompts/rhythm.md) | 活跃日、会话、连续与空档、12 个月柱值 |
-| | [生物钟与深夜时刻](../skills/capsule-recap/prompts/clock.md) | 24 小时分布、深夜、最密集的一天 |
-| 二、协作默契与思维版图 | [注意力光谱](../skills/capsule-recap/prompts/seasons.md) | 3–4 个主题按月交叠与四季简短叙述 |
-| | [你最常跟我说的话](../skills/capsule-recap/prompts/phrases.md) | 模型提炼 2–3 句高频表达与叙述展开 |
-| | [反复推敲的话题](../skills/capsule-recap/prompts/deepest.md) | 同一会话、同一目标的实际跟进次数和分歧 |
-| 三、人的变化与锋芒 | [今年最大的变化](../skills/capsule-recap/prompts/change.md) | 跨时间、跨话题观察思考方式、感受或与人相处的变化 |
-| | [我眼里的你](../skills/capsule-recap/prompts/portrait.md) | 跨会话看兴趣和提问方式，点开形容词看依据，再用一个称呼凝练画像 |
-| | [最想提醒你的话](../skills/capsule-recap/prompts/pushback.md) | 从不同处境里反复出现的取舍，写一句给本人的关心 |
-| 四、给你的一封信 | [信件](../skills/capsule-recap/prompts/letter.md) | 从原始证据独立写信 |
+| 01 | [`opening`](../skills/capsule-recap/prompts/opening.md) | 开封胶囊与年度第一声（`firstDate` 自动注入，Agent 提炼首日引语、高亮词、回声与记忆词片） |
+| 02 | [`rhythm`](../skills/capsule-recap/prompts/rhythm.md) | 聊天节律与十二个月（全部统计数字与 `monthDays` 自动注入，Agent 仅写可选 `note`） |
+| 03 | [`clock`](../skills/capsule-recap/prompts/clock.md) | 生物钟与深夜时刻（`hours` / `night.days` / 最晚时刻 / 最密集日自动注入，Agent 补全深夜短句与分时段注脚） |
+| 04 | [`tracks`](../skills/capsule-recap/prompts/tracks.md) | 这一年，念头的变化（早 / 中 / 后期主线迁移、主线注脚与可选旧念头回访） |
+| 05 | [`phrases`](../skills/capsule-recap/prompts/phrases.md) | 听见你的口头禅（1–3 句口头禅与解释注脚） |
+| 06 | [`project`](../skills/capsule-recap/prompts/project.md) | 今年最在意的项目（方案 A：保留开场引导页，去除天数/场次计数；支持删减型与渐进型项目） |
+| 07 | [`shift`](../skills/capsule-recap/prompts/shift.md) | 年初的你，和现在不一样了（前后气泡对比、主标题与一段收束观察） |
+| 08 | [`portrait`](../skills/capsule-recap/prompts/portrait.md) | 我眼里的你（两行称呼、副标题、2–4 枚跨会话形容词标签及依据、可选 MBTI 猜测） |
+| 09 | [`letter`](../skills/capsule-recap/prompts/letter.md) | 写给你的一封长信（必填；纯长信开场，支持 `> ` 引用、`**加粗**`、`***` 分隔、1–2 处蓝线高亮与可选 `ps`） |
+| 10 | `seal`（通过 `meta.json` 提供） | 封存页占位语 `sampleNote` 与封存卡摘录 `posterQuote`（可省略，前端有默认兜底） |
 
-展示顺序由 [order.json](../skills/capsule-recap/order.json) 指定，模块 ID 与位置无关。各页只消费同一份快照和元信息，互不读取成稿。审校用 `refs` 与 `data` 只留在私有片段中，组装时剥离。用 `node --test tests/recap.mjs` 可在没有前端依赖时单独测试内容工具。
+模块清单定义在 [order.json](../skills/capsule-recap/order.json)。各模块直接输出干净的语义 JSON（**不再使用旧版 `refs` / `data` / `body` 包装**），素材不足的可选模块可输出 `{"skip":"原因"}`，前端会自动跳过对应页面（例如省略 `project` 时总页数自动减 1）。用 `node --test tests/recap.mjs` 可在无前端依赖时单独测试全部 Skill 脚本。
 
-默认 8 个内容章节，加上开场、信件与封存共 11 屏。[年度核心话题](../skills/capsule-recap/prompts/topics.md) 暂停生成；以后把 `topics` 加回顺序文件的目标位置即可。旧版 v2 的 `moments`、`trait`、`wish` 和 `unfinished` 仍可读取。
-
-写作前用 `history.mjs <快照目录> --prepare <私有工作目录>` 一次生成年度统计和会话行号清单。Agent 通过 `cap history` 搜索授权来源的索引，或直接查清单内的 JSONL，按原始行号核对证据。组装时再独立读取快照校验。画像每个判断须能在至少两场独立对话中找到依据。
-
-分享海报依次为年度全景（月度节律）、聊天生物钟（24 小时分布与深夜统计）、人物画像和摘录。生物钟与画像按对应章节生成。画像海报只展示称呼、形容词和可选总述，不展示 MBTI 猜测或标签依据。
-
-整篇生成时，写信前先列一份私有的避重清单，标出前文讲过的故事、引语、判断和引用，包括标签展开后的内容。信件从原始对话另起笔，写相处中的感受，清单只用来检查重复。单独重写信件时可以提供这份清单，也可以直接从快照写。
+写作前运行 `node skills/capsule-recap/scripts/history.mjs <历史目录> --prepare <私有工作目录>` 一次生成 `facts.json` 与 `sessions.jsonl`。脚本原生通过 Node.js 内置 `node:sqlite` 只读查询 `cap@next` 的 `index.sqlite`（自动涵盖本机编码/办公客户端、保留的 SSH 远端记录以及已导入的网页端/ZIP 记录，沿用网页预览/导出配对去重，并区分 `day-only` 与 `undated`），同时向后兼容不含 SQLite 的离线 `manifest.json` 快照。组装时 `assemble.mjs` 会重新核对索引状态/批次与时区，自动注入所有确定性统计字段（如 `observed`、`sources`、`opening.firstDate`、`rhythm` 指标、`clock` 分布与日期、`letter.date` 默认值），同时拦截冲突伪造数字与跨字段规则违规。
 
 ## 开发与构建
 
@@ -44,54 +39,52 @@ pnpm test
 pnpm test:browser
 ```
 
-开发时可在仓库根目录用网页解析器校验本地报告，以下命令不会生成个人链接。
+开发时可在仓库根目录直接用网页解析器校验本地报告：
 
 ```sh
 node --import tsx --input-type=module -e 'import {readFileSync} from "node:fs"; import {parseJson} from "./src/model.ts"; parseJson(readFileSync(process.argv[1], "utf8"))' local/2026/report.json
 ```
 
-已有完整报告时，无需安装前端依赖或构建，直接使用 Skill 自带的脚本。`--reply` 生成三条 Markdown 链接和报告旁的 `link.txt`。换成 `--save` 则输出原始网址并新建 TXT；省略选项只输出网址。
+已有完整 `report.json` 时，无需安装前端依赖或构建，直接使用 Skill 自带脚本：
 
 ```sh
 node skills/capsule-recap/scripts/link.mjs local/2026/report.json --reply
 ```
 
-构建后，`pnpm demo` 会生成离线版 `local/demo.html` 和个人链接 `local/link.txt`。`pnpm encode` 只在终端输出链接。两条命令默认使用 `https://recap.agent-capsule.ai/`，可在文件名后指定其他站点地址。
+构建后，`pnpm demo` 会生成离线单文件 `local/demo.html` 和个人链接 `local/link.txt`；`pnpm encode` 只在终端输出 `#v3:` 链接。两条命令默认使用 `https://recap.agent-capsule.ai/`，可在文件名后指定其他站点地址：
 
 ```sh
 pnpm demo local/2026/report.json
 pnpm encode examples/sample.json
 ```
 
-## 数据接口（Capsule v2）
+## 数据协议（Capsule v3）
 
-以 [examples/sample.json](../examples/sample.json) 为起点，语言为简体中文。`pnpm build` 从 [src/model.ts](../src/model.ts) 生成 [schema/capsule-v2.schema.json](../schema/capsule-v2.schema.json)，同时更新 [Skill 自带的 Schema](../skills/capsule-recap/references/capsule-v2.schema.json)。
+以 [examples/sample.json](../examples/sample.json) 为起点，语言为简体中文。`pnpm build` 从 [src/model.ts](../src/model.ts) 生成 [schema/capsule-v3.schema.json](../schema/capsule-v3.schema.json)，同时同步 [Skill 内置 Schema](../skills/capsule-recap/references/capsule-v3.schema.json)。
 
-`pnpm test` 会逐字节比对两份 Schema，并校验其内容是否与网页模型一致。修改模型后运行 `pnpm build`，将两份生成文件一起提交。JSON Schema 不包含 Zod 的跨字段校验；这类规则写在 [report-rules.mjs](../skills/capsule-recap/scripts/report-rules.mjs)，由网页、组装及链接生成共用，不能依赖前端包或 Node 专用 API。
+`pnpm test` 会逐字节比对两份 Schema，并校验其与 Zod 模型一致。JSON Schema 无法表达的跨字段规则（如 `highlight` / `accent` / `emphasis` 逐字校验、`monthDays` 之和、画像标签去重与禁含 MBTI、长信高亮约束等）统一写在 [report-rules.mjs](../skills/capsule-recap/scripts/report-rules.mjs)，由网页解析器、组装脚本与链接脚本共用，不依赖前端包或 Node 专用 API。
 
-**预设与生成解耦**：开场动画文案、每页引导语、署名（固定 `Capsule`）、视觉主题、峰值月与峰值时段推导均由前端预设，不写入 JSON。
+**数据与表现解耦**：JSON 只承载语义内容；换行拆句（高亮安全断行）、称谓兜底、峰值月/时段推导、像素纸面渲染与图片导出布局由 [src/data/hydrator.ts](../src/data/hydrator.ts) 和各场景模块在前端完成。
 
-| 字段 | 内容 |
-| --- | --- |
-| `version`, `year` | 协议版本 `2` 和四位年份 |
-| `recipient` | 可选，收件人称呼（缺省显示「你」） |
-| `observed` | 可选，`{ first, last }` 记录可见日期边界，供前端自动提示覆盖范围 |
-| `chapters` | 1 至 11 个有序语义章节（类型不可重复，按证据自动增减与排序） |
-| `letter` | 必填：`date`、可选 `salutation`、`paragraphs`（支持 `***`、`> `、`**加粗**`） |
-| `posters` | 可选，最多 6 句，每句最多 88 字，用于封存页摘录海报 |
-
-| `chapters[].type` | 核心字段 |
-| --- | --- |
-| `rhythm` | `activeDays`、`sessions`、可选 `turns`、`streak`、`gap`、`monthDays[12]`、可选 `note` |
-| `clock` | `hours[24]`、`night: { days, latest }`、`busiestDay` |
-| `seasons` | `series`（1–4 项 `{ name, months }`）、`milestones`（1–6 项 `{ label, text }`）、可选 `note` |
-| `phrases` | `phrases`（1–4 句）、`note` |
-| `deepest` | `topic`、可选 `date`、`rounds`、`paragraphs` |
-| `portrait` | 一句整体印象 `summary`（≤90 字，兼容旧版可省略）、`tags`（2–4 项 `{ label, evidence }`）、可选 `mbti: { guess, evidence }`、名词短语 `title` |
-| `change` / `pushback` | `paragraphs`（1–4 段） |
+| 顶层字段 | 必填 | 内容 |
+| --- | --- | --- |
+| `version`, `year` | 是 | 协议版本 `3` 与四位年份 |
+| `recipient` | 否 | 收件人称呼（缺省显示「你」） |
+| `observed` | 否 | `{ first, last }` 可见日期边界（由 `assemble.mjs` 自动注入） |
+| `sources` | 否 | `{ tools, deviceCount }` 工具与设备来源统计（由 `assemble.mjs` 自动注入） |
+| `opening` | 否 | 01 屏首日引语、高亮词、回声与记忆词片 |
+| `rhythm` | 否 | 02 屏活跃天数、会话/条数、连续与空档、12 月天数与注脚 |
+| `clock` | 否 | 03 屏 24 小时分布、深夜与最密集日、分时段注脚 |
+| `tracks` | 否 | 04 屏早/中/后期念头主线、高亮词、注脚与可选旧念头回访 |
+| `phrases` | 否 | 05 屏 1–3 句口头禅与解读注脚 |
+| `project` | 否 | 06 屏项目名称、跨度、印章、3–5 条稿纸条目（`cut` 可选）、2–4 步演进与总结 |
+| `shift` | 否 | 07 屏前后气泡对比、主标题与一段观察 |
+| `portrait` | 否 | 08 屏两行称呼、副标题、2–4 枚形容词标签（含依据）与可选 MBTI |
+| `letter` | 是 | 09 屏长信：`date`、可选 `salutation`、`paragraphs`（1–200 段）、可选 `emphasis`（1–2 处）、可选 `ps` |
+| `seal` | 否 | 10 屏可选 `sampleNote` 与 `posterQuote` |
 
 ## URL 编码与站点部署
 
-URL 结构为 `#v2:<Base64URL(Gzip(UTF-8(JSON)))>`，不带填充等号。限制解压后 256 KiB，解码时校验 Gzip CRC 和数据结构。
+URL 结构为 `#v3:<Base64URL(Gzip(UTF-8(JSON)))>`，不带填充等号。限制解压后 256 KiB，解码时校验 Gzip CRC32 和 Capsule v3 数据结构。
 
-部署时只将 `dist/index.html` 放在站点根路径。构建会内嵌 [examples/sample.json](../examples/sample.json)，请保留虚构示例。不要发布项目根目录、`local/`、`test-results/` 或个人版预览。
+部署时只将 `dist/index.html` 放在站点根路径。构建会内嵌公开虚构示例（`examples/sample.json` 与 `src/data/personas.ts`），请勿发布项目根目录、`local/`、`test-results/` 或个人版预览。
