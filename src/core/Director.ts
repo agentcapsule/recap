@@ -1,6 +1,6 @@
 import birdAtlasUrl from '../assets/bird-atlas.png';
 import { BirdActor } from './BirdActor';
-import { clamp, ease, easeIO } from './AsciiEffects';
+import { clamp, ease, easeIO, easeOutCubic } from './AsciiEffects';
 import { SceneRunner, type CompiledSceneDef, type LiveBirdSnapshot } from './SceneRunner';
 import type { SurfaceMode } from './SceneTypes';
 import { computeMetrics, type StageMetrics } from './Viewport';
@@ -16,16 +16,21 @@ export interface DirectorOptions {
   onImportReport: (report: RecapReportV3) => void;
 }
 
-interface ExitTransition {
+interface SceneTransition {
   targetIdx: number;
   fromId: SceneId;
   toId: SceneId;
   dir: 1 | -1;
-  outgoingRunner: SceneRunner;
-  snapshot: HTMLCanvasElement | null;
+  outgoingRunner: SceneRunner | null;
+  incomingRunner: SceneRunner | null;
+  incomingReadyFrames: number;
+  incomingFadeStart: number | null;
   exitingBird: LiveBirdSnapshot | null;
   elapsed: number;
-  duration: number;
+  fadeOutDur: number;
+  mountAt: number;
+  fadeInDur: number;
+  birdDur: number;
   keepAutoplay: boolean;
 }
 
@@ -59,9 +64,9 @@ export class Director {
   private metrics: StageMetrics | null = null;
   private currentIdx = 0;
   private activeRunner: SceneRunner | null = null;
-  private exitTransition: ExitTransition | null = null;
+  private activeTransition: SceneTransition | null = null;
   private visited = new Set<number>([0]);
-  private currentSurface: SurfaceMode = 'dark';
+  private currentSurface: SurfaceMode = 'paper';
   private currentScenePhase = '';
   private drawerOpen = false;
   private autoplayOn = false;
@@ -228,7 +233,7 @@ export class Director {
 
     // Wheel navigation
     this.stageEl.addEventListener('wheel', e => {
-      if (this.drawerOpen || !this.shareModalEl.hidden || this.exitTransition) return;
+      if (this.drawerOpen || !this.shareModalEl.hidden || this.activeTransition) return;
       const now = performance.now();
       if (now < this.wheelCooldown || Math.abs(e.deltaY) < 44) return;
       this.wheelCooldown = now + 760;
@@ -335,7 +340,7 @@ export class Director {
     const id = this.sceneIds[this.currentIdx] ?? '01';
     const isLast = this.currentIdx >= this.sceneIds.length - 1;
     const hideOnOpening = id === '01' && this.currentScenePhase !== 'opened';
-    const shouldHide = this.exitTransition !== null || this.drawerOpen || !this.shareModalEl.hidden || isLast || hideOnOpening;
+    const shouldHide = this.activeTransition !== null || this.drawerOpen || !this.shareModalEl.hidden || isLast || hideOnOpening;
     this.swipeCueBtn.hidden = shouldHide;
   }
 
@@ -358,8 +363,48 @@ export class Director {
     // Balanced top/bottom buffers (especially bottom space for the floating swipe-up cue)
     const topBuf = m.isPortrait ? Math.max(m.safeTopPx, 10) : 6;
     const bottomBuf = m.isPortrait ? Math.max(m.safeBottomPx, 8) + 34 : 32;
-    this.sceneLayer.style.paddingTop = `${topBuf}px`;
-    this.sceneLayer.style.paddingBottom = `${bottomBuf}px`;
+    this.sceneLayer.style.setProperty('--safe-top-pad', `${topBuf}px`);
+    this.sceneLayer.style.setProperty('--safe-bottom-pad', `${bottomBuf}px`);
+  }
+
+  private createSceneRunner(idx: number): SceneRunner {
+    const id = this.sceneIds[idx] ?? '01';
+    const def = this.scenes[id];
+    const atlas = this.bird.blueAtlas;
+    if (!atlas) throw new Error('Shared bird atlas not loaded');
+
+    let runner: SceneRunner | null = null;
+    runner = new SceneRunner(def, this.sceneLayer, {
+      report: this.report,
+      sharedBirdAtlas: atlas,
+      stackEl: this.sceneLayer,
+      wingOffset: this.globalWingClock,
+      onSurfaceChange: mode => {
+        if (!this.activeTransition || this.activeRunner === runner) {
+          this.setSurface(mode);
+        }
+      },
+      onPhaseChange: phase => {
+        if (!this.activeTransition || this.activeRunner === runner) {
+          this.currentScenePhase = phase;
+          this.syncSwipeCue();
+        }
+      },
+      onRequestNav: dir => {
+        this.stopAutoplay();
+        this.goToIdx(this.currentIdx + dir);
+      },
+      onSavePng: (dataUrl, filename) => {
+        void exportPngDataUrl(dataUrl, filename, '保存纪念图片', {
+          showToast: msg => this.toast(msg),
+          openModal: (url, name, title) => this.openShareModal(url, name, title),
+        });
+      },
+      onUserInteract: () => this.stopAutoplay(),
+    });
+
+    this.liveEl.textContent = `${id} ${getSceneLabel(id, this.report)}`;
+    return runner;
   }
 
   private mountSceneAt(idx: number): void {
@@ -380,46 +425,26 @@ export class Director {
       }
     } catch { /* ignore */ }
 
-    const atlas = this.bird.blueAtlas;
-    if (!atlas) throw new Error('Shared bird atlas not loaded');
-
-    this.activeRunner = new SceneRunner(def, this.sceneLayer, {
-      report: this.report,
-      sharedBirdAtlas: atlas,
-      stackEl: this.sceneLayer,
-      wingOffset: this.globalWingClock,
-      onSurfaceChange: mode => {
-        if (!this.exitTransition) this.setSurface(mode);
-      },
-      onPhaseChange: phase => {
-        this.currentScenePhase = phase;
-        this.syncSwipeCue();
-      },
-      onRequestNav: dir => {
-        this.stopAutoplay();
-        this.goToIdx(this.currentIdx + dir);
-      },
-      onSavePng: (dataUrl, filename) => {
-        void exportPngDataUrl(dataUrl, filename, '保存纪念图片', {
-          showToast: msg => this.toast(msg),
-          openModal: (url, name, title) => this.openShareModal(url, name, title),
-        });
-      },
-      onUserInteract: () => this.stopAutoplay(),
-    });
-
-    this.liveEl.textContent = `${id} ${getSceneLabel(id, this.report)}`;
+    this.activeRunner = this.createSceneRunner(idx);
   }
 
   goToIdx(targetIdx: number, opts: { keepAutoplay?: boolean; instant?: boolean } = {}): void {
     const idx = Math.max(0, Math.min(this.sceneIds.length - 1, targetIdx));
-    if (this.exitTransition) return;
-    if (idx === this.currentIdx) return;
+    if (this.activeTransition && !opts.instant) return;
+    if (idx === this.currentIdx && !this.activeTransition) return;
 
     if (!opts.keepAutoplay) this.stopAutoplay();
     this.closeDrawer();
     this.clearAutoplayTimers();
     try { window.scrollTo(0, 0); } catch { /* ignore */ }
+
+    if (opts.instant && this.activeTransition) {
+      this.activeTransition.outgoingRunner?.unmount();
+      if (this.activeTransition.incomingRunner && this.activeTransition.incomingRunner !== this.activeRunner) {
+        this.activeTransition.incomingRunner.unmount();
+      }
+      this.activeTransition = null;
+    }
 
     const m = this.metrics;
     const outgoing = this.activeRunner;
@@ -437,132 +462,147 @@ export class Director {
       return;
     }
 
-    // 1. Check if Scene A currently has a live visible bird inside the frame!
+    // 1. Keep unified paper-white surface immediately (anti-flash)
+    this.setSurface('paper');
+
+    // 2. Live-bird-only relay: ONLY fly out a bird if Scene A actually has one visible inside the frame!
     const liveBird = outgoing.getVisibleLiveBird();
     if (liveBird) {
-      // Sync wing clock to Scene A's exact live bird beat and suppress Scene A's bird before snapshot!
       this.globalWingClock = liveBird.wingPhase;
       outgoing.suppressBirdAndRedraw();
+    } else {
+      this.bird.state.alpha = 0;
     }
 
-    // 2. Snapshot Scene A's birdless canvases & trigger staggered DOM block slide-fade out!
-    const snapshot = outgoing.captureCanvasSnapshot(m.dpr);
-    outgoing.staggerDomBlocksOut(dir);
-    outgoing.hostEl.style.pointerEvents = 'none';
+    // 3. Freeze outgoing scene on top as a single cohesive GPU layer for soft dissolve
+    outgoing.beginExit();
+    outgoing.hostEl.style.zIndex = '2';
+    outgoing.hostEl.style.opacity = '1';
+    outgoing.hostEl.style.transform = 'scale(1)';
 
-    // Update dock indicators immediately for snappy feedback
+    // Clear FX layer (no matrix grid)
+    this.fxCtx.clearRect(0, 0, 390, m.logicalH);
+
+    // Update dock indicators & hash immediately for snappy feedback (preserve #v2:/#v3: payload hashes)
     this.currentIdx = idx;
+    this.currentScenePhase = this.scenes[toId]?.initialPhase || '';
     this.visited.add(idx);
     this.syncDock();
+    try {
+      const h = window.location.hash || '';
+      if (!h.startsWith('#v2:') && !h.startsWith('#v3:')) {
+        history.replaceState(null, '', `#${toId}`);
+      }
+    } catch { /* ignore */ }
 
-    this.exitTransition = {
+    this.activeTransition = {
       targetIdx: idx,
       fromId,
       toId,
       dir,
       outgoingRunner: outgoing,
-      snapshot,
+      incomingRunner: null,
+      incomingReadyFrames: 0,
+      incomingFadeStart: null,
       exitingBird: liveBird,
       elapsed: 0,
-      duration: liveBird ? 0.48 : 0.42,
+      fadeOutDur: 0.28,
+      mountAt: 0.14,
+      fadeInDur: 0.26,
+      birdDur: 0.48,
       keepAutoplay: !!opts.keepAutoplay,
     };
     this.syncSwipeCue();
   }
 
   /**
-   * Render "逐块滑出淡出 + 鸟向右飞出" (Block-by-Block Slide-Out & Fade-Out + Live Bird Rightward Exit).
+   * Render "底色保持一致 + 整屏柔和淡出交叠 + 有鸟才接力起飞"
+   * (Anti-flash unified paper surface + dual-slot soft cross-dissolve + live-bird-only relay).
    */
-  private renderExitTransition(tr: ExitTransition, dt: number, m: StageMetrics): void {
+  private renderSceneTransition(tr: SceneTransition, dt: number, m: StageMetrics): void {
     tr.elapsed += dt;
-    const u = clamp(tr.elapsed / tr.duration);
-    const ctx = this.fxCtx;
-    ctx.clearRect(0, 0, 390, m.logicalH);
 
-    // Prepare target clean surface color beneath blocks (dark only when heading into sealed 01)
-    if (u >= 0.55) {
-      this.setSurface(tr.toId === '01' ? 'dark' : 'paper');
-    }
-
-    // 1. Modular 5×9 pixel-block grid slide-out & fade-out of Scene A's canvas graphics
-    if (tr.snapshot) {
-      const cols = 5;
-      const rows = 9;
-      const cellW = 390 / cols;
-      const cellH = m.logicalH / rows;
-      const srcW = tr.snapshot.width / cols;
-      const srcH = tr.snapshot.height / rows;
-
-      ctx.save();
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const colOrder = tr.dir === 1 ? c : (cols - 1 - c);
-          const delay = r * 0.032 + colOrder * 0.034;
-          const bu = clamp((u - delay) / 0.54);
-          if (bu >= 1) continue;
-          const easeU = easeIO(bu);
-          const alpha = 1 - easeU;
-          const slideX = tr.dir * easeU * 30;
-          const dstX = c * cellW + slideX;
-          const dstY = r * cellH;
-
-          ctx.globalAlpha = alpha;
-          ctx.drawImage(
-            tr.snapshot,
-            c * srcW,
-            r * srcH,
-            srcW,
-            srcH,
-            dstX,
-            dstY,
-            cellW + 0.4,
-            cellH + 0.4
-          );
-
-          // Crisp 1-bit electric-blue trailing edge tick as each block detaches & slides out
-          if (bu > 0.04 && bu < 0.82) {
-            ctx.globalAlpha = Math.sin(Math.PI * bu) * 0.28;
-            ctx.strokeStyle = '#244fff';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(dstX + 0.5, dstY + 0.5, cellW - 1, cellH - 1);
-          }
-        }
+    // 1. Outgoing soft dissolve (0 .. fadeOutDur)
+    if (tr.outgoingRunner) {
+      const outU = clamp(tr.elapsed / tr.fadeOutDur);
+      const outEase = easeIO(outU);
+      tr.outgoingRunner.hostEl.style.opacity = String(1 - outEase);
+      const sc = 1 - 0.008 * outEase;
+      tr.outgoingRunner.hostEl.style.transform = `scale(${sc.toFixed(4)})`;
+      if (outU >= 1) {
+        tr.outgoingRunner.unmount();
+        tr.outgoingRunner = null;
       }
-      ctx.restore();
     }
 
-    // 2. If Scene A had a bird inside the frame, fly THAT EXACT BIRD smoothly out the right edge!
+    // 2. Pre-mount incoming scene underneath at t >= mountAt + 2-rAF first-frame ready gate
+    if (!tr.incomingRunner && tr.elapsed >= tr.mountAt) {
+      const incoming = this.createSceneRunner(tr.targetIdx);
+      incoming.hostEl.style.zIndex = '1';
+      incoming.hostEl.style.opacity = '0';
+      incoming.hostEl.style.transform = 'translate3d(0, 6px, 0)';
+      incoming.hostEl.style.pointerEvents = 'none';
+      tr.incomingRunner = incoming;
+      this.activeRunner = incoming;
+    } else if (tr.incomingRunner) {
+      if (tr.incomingFadeStart === null) {
+        tr.incomingReadyFrames++;
+        if (tr.incomingReadyFrames >= 2) {
+          tr.incomingFadeStart = tr.elapsed;
+        }
+      } else {
+        const inU = clamp((tr.elapsed - tr.incomingFadeStart) / tr.fadeInDur);
+        const inEase = easeOutCubic(inU);
+        tr.incomingRunner.hostEl.style.opacity = String(inEase);
+        const dy = (1 - inEase) * 6;
+        tr.incomingRunner.hostEl.style.transform = `translate3d(0, ${dy.toFixed(2)}px, 0)`;
+      }
+    }
+
+    // 3. Live-bird-only relay exit (strictly NO fake bird when exitingBird is null)
     if (tr.exitingBird) {
       const b = tr.exitingBird;
-      const eu = u * u * (1.45 - 0.45 * u); // smooth forward acceleration
-      const targetX = tr.dir === 1 ? 462 : -66;
+      const bu = clamp(tr.elapsed / tr.birdDur);
+      const eu = bu * bu * (1.45 - 0.45 * bu);
+      const targetX = tr.dir === 1 ? 458 : -64;
       const bx = b.stageX + (targetX - b.stageX) * eu;
-      const by = b.stageY - Math.sin(Math.PI * u) * 28 - u * 14;
-      // If launching from a tiny perch (08 Throbber 0.085 or 09 signature 0.095), gently open wings larger as it takes flight!
+      const by = b.stageY - Math.sin(Math.PI * bu) * 26 - bu * 12;
       const targetScale = Math.max(b.stageScale, Math.min(0.56, b.stageScale + 0.28));
-      const bsc = b.stageScale + (targetScale - b.stageScale) * ease(0, 0.75, u);
+      const bsc = b.stageScale + (targetScale - b.stageScale) * ease(0, 0.75, bu);
       const targetAng = tr.dir === 1 ? -0.14 : Math.PI + 0.14;
-      const bang = b.angle + (targetAng - b.angle) * ease(0, 0.55, u);
+      const bang = b.angle + (targetAng - b.angle) * ease(0, 0.55, bu);
 
       this.bird.state.x = bx;
       this.bird.state.y = by;
       this.bird.state.scale = bsc;
       this.bird.state.angle = bang;
       this.bird.state.wingPhase = this.globalWingClock;
-      this.bird.state.alpha = b.alpha * (1 - ease(0.82, 1.0, u));
-      this.bird.state.colorMix = b.useWhite ? (1 - ease(0, 0.6, u)) : 0;
+      this.bird.state.alpha = b.alpha * (1 - ease(0.80, 1.0, bu));
+      this.bird.state.colorMix = b.useWhite ? (1 - ease(0, 0.6, bu)) : 0;
     } else {
       this.bird.state.alpha = 0;
     }
 
-    // 3. Complete exit -> cleanly mount Scene B so the SAME bird immediately enters from the left!
-    if (u >= 1) {
-      this.exitTransition = null;
-      ctx.clearRect(0, 0, 390, m.logicalH);
+    // 4. Completion
+    const outDone = tr.outgoingRunner === null;
+    const inDone = tr.incomingRunner !== null
+      && tr.incomingFadeStart !== null
+      && (tr.elapsed - tr.incomingFadeStart) >= tr.fadeInDur;
+    const birdDone = !tr.exitingBird || tr.elapsed >= tr.birdDur;
+
+    if (outDone && inDone && birdDone) {
+      if (tr.incomingRunner) {
+        tr.incomingRunner.hostEl.style.opacity = '';
+        tr.incomingRunner.hostEl.style.transform = '';
+        tr.incomingRunner.hostEl.style.zIndex = '';
+        tr.incomingRunner.hostEl.style.pointerEvents = '';
+      }
+      this.activeTransition = null;
+      this.currentScenePhase = tr.incomingRunner?.hostEl.getAttribute('data-phase') || '';
       this.bird.state.alpha = 0;
       this.birdCtx.clearRect(0, 0, 390, m.logicalH);
       this.transitionCount++;
-      this.mountSceneAt(tr.targetIdx);
+      this.syncSwipeCue();
       if (this.autoplayOn || tr.keepAutoplay) {
         this.scheduleCurrentAutoplay();
       }
@@ -583,8 +623,8 @@ export class Director {
       this.bird.beginFrame(dt);
 
       const m = this.metrics;
-      if (this.exitTransition && m) {
-        this.renderExitTransition(this.exitTransition, dt, m);
+      if (this.activeTransition && m) {
+        this.renderSceneTransition(this.activeTransition, dt, m);
         this.bird.renderGlobal(this.birdCtx);
       } else {
         this.bird.state.alpha = 0;
@@ -711,7 +751,7 @@ export class Director {
         currentIdx: this.currentIdx,
         sceneIds: [...this.sceneIds],
         surface: this.currentSurface,
-        isTransitioning: this.exitTransition !== null,
+        isTransitioning: this.activeTransition !== null,
         transitionCount: this.transitionCount,
         autoplay: this.autoplayOn,
         drawerOpen: this.drawerOpen,
@@ -742,7 +782,11 @@ export class Director {
     cancelAnimationFrame(this.raf);
     this.clearAutoplayTimers();
     this.activeRunner?.unmount();
-    this.exitTransition?.outgoingRunner.unmount();
+    this.activeTransition?.outgoingRunner?.unmount();
+    if (this.activeTransition?.incomingRunner && this.activeTransition.incomingRunner !== this.activeRunner) {
+      this.activeTransition.incomingRunner.unmount();
+    }
+    this.activeTransition = null;
     this.sceneLayer.innerHTML = '';
   }
 }

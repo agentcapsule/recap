@@ -12,7 +12,7 @@ body {
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
-  transition: background-color 360ms ease, color 360ms ease;
+  transition: background-color 420ms cubic-bezier(0.22, 1, 0.36, 1), color 420ms ease;
 }
 
 #stage.is-desktop {
@@ -37,30 +37,22 @@ body {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  --safe-top-pad: 0px;
+  --safe-bottom-pad: 0px;
 }
 
 .scene-host {
-  position: relative;
+  position: absolute;
+  top: var(--safe-top-pad, 0px);
+  left: 0;
+  right: 0;
+  bottom: var(--safe-bottom-pad, 0px);
   width: 100%;
-  flex: 1 1 auto;
+  height: calc(100% - var(--safe-top-pad, 0px) - var(--safe-bottom-pad, 0px)) !important;
+  padding: 0 !important;
   overflow: hidden !important;
-  background: var(--paper) !important;
-  transition: background-color 360ms ease, color 360ms ease;
-}
-
-.scene-host[data-sid="01"] {
-  background: var(--sealed) !important;
-}
-
-.scene-host[data-sid="01"][data-phase="opened"],
-.scene-host[data-sid="01"][data-phase="exiting"] {
-  background: var(--paper) !important;
-}
-
-.scene-host[data-sid="10"][data-phase="sealed"] {
-  background: var(--sealed) !important;
+  background: transparent !important;
+  will-change: opacity, transform;
 }
 
 #transition-fx-layer,
@@ -135,6 +127,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html, body, #stage {
+    transition: none !important;
+  }
   #swipe-cue {
     animation: none;
   }

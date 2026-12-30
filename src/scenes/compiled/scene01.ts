@@ -5,7 +5,7 @@ import type { CompiledSceneDef } from '../../core/SceneRunner';
 export const scene01Def: CompiledSceneDef = {
   id: "01",
   initialPhase: "sealed",
-  css: ".scene-host[data-sid=\"01\"]{--paper:#fafaf6;--ink:#181a20;--muted:#5a606d;--blue:#244fff;--sealed:#14161b;--mono:ui-monospace,\"SF Mono\",Menlo,Monaco,Consolas,monospace}\n.scene-host[data-sid=\"01\"] *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.scene-host[data-sid=\"01\"],.scene-host[data-sid=\"01\"]{height:100%}\n.scene-host[data-sid=\"01\"]{margin:0;overflow:hidden;background:#e3e5e6;color:var(--ink);font:400 18px/1.85 \"Capsule Dot SC\",sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased}\n@media(max-aspect-ratio:2/3){.scene-host[data-sid=\"01\"]{background:var(--sealed)}\n.scene-host[data-sid=\"01\"][data-phase=\"opened\"],.scene-host[data-sid=\"01\"][data-phase=\"exiting\"]{background:var(--paper)}\n}\n.scene-host[data-sid=\"01\"] main{position:relative;margin:auto;background:var(--sealed);overflow:hidden}\n.scene-host[data-sid=\"01\"][data-phase=\"opened\"] main,.scene-host[data-sid=\"01\"][data-phase=\"exiting\"] main{background:var(--paper)}\n.scene-host[data-sid=\"01\"] #sheet{position:absolute;transform-origin:0 0;width:390px}\n.scene-host[data-sid=\"01\"] canvas{display:block;position:absolute;width:390px;inset:0;pointer-events:none}\n.scene-host[data-sid=\"01\"] #bg{z-index:0}\n.scene-host[data-sid=\"01\"] #sky{z-index:10}\n.scene-host[data-sid=\"01\"] button{background:none;padding:0;border:0;cursor:pointer;color:inherit;position:absolute;display:flex;align-items:center;justify-content:center;font:inherit;touch-action:manipulation}\n.scene-host[data-sid=\"01\"] button[hidden]{display:none!important}\n.scene-host[data-sid=\"01\"] button:focus-visible{outline:2px dotted currentColor;outline-offset:2px}\n.scene-host[data-sid=\"01\"] #replay{top:43px;right:16px;width:46px;height:46px;color:#fafaf6;z-index:30;transition:color .28s ease}\n.scene-host[data-sid=\"01\"][data-phase=\"opened\"] #replay,.scene-host[data-sid=\"01\"][data-phase=\"exiting\"] #replay{color:var(--ink)}\n.scene-host[data-sid=\"01\"] #replay:hover,.scene-host[data-sid=\"01\"] #replay:active{color:#7c9bff}\n.scene-host[data-sid=\"01\"][data-phase=\"opened\"] #replay:hover,.scene-host[data-sid=\"01\"][data-phase=\"opened\"] #replay:active{color:var(--blue)}\n.scene-host[data-sid=\"01\"] #replay svg{width:24px;height:24px;shape-rendering:crispEdges;pointer-events:none}\n.scene-host[data-sid=\"01\"] #capsule-hit{border-radius:999px;background:transparent;z-index:20;touch-action:none}\n.scene-host[data-sid=\"01\"] #capsule-hit:focus-visible{outline:2px dotted rgba(250,250,246,.85);outline-offset:6px}\n.scene-host[data-sid=\"01\"] #open-btn{\n left:50%;transform:translateX(-50%);height:48px;padding:0 20px 0 17px;gap:8px;z-index:25;\n border:1px solid rgba(250,250,246,.78);background:rgba(36,79,255,.22);\n color:#fafaf6;font:400 16px/1 \"Capsule Dot SC\",sans-serif;letter-spacing:.05em;\n transition:background .2s ease,opacity .35s ease,transform .2s ease;\n}\n.scene-host[data-sid=\"01\"] #open-btn:hover,.scene-host[data-sid=\"01\"] #open-btn:active{background:rgba(36,79,255,.36)}\n.scene-host[data-sid=\"01\"] #open-btn svg{width:18px;height:18px;shape-rendering:crispEdges;pointer-events:none}\n.scene-host[data-sid=\"01\"] #open-hint{\n position:absolute;left:28px;right:28px;height:24px;display:flex;align-items:center;justify-content:center;text-align:center;\n color:rgba(250,250,246,.62);font:400 13px/1 \"Capsule Dot SC\",sans-serif;letter-spacing:.04em;\n pointer-events:none;z-index:22;transition:opacity .35s ease;white-space:nowrap;\n}\n.scene-host[data-sid=\"01\"] #open-hint[hidden]{display:none!important}\n.scene-host[data-sid=\"01\"] #skip-btn{\n left:50%;transform:translateX(-50%);height:44px;padding:0 10px;z-index:25;\n color:rgba(250,250,246,.68);font:400 14px/1 \"Capsule Dot SC\",sans-serif;letter-spacing:.04em;\n transition:color .18s ease,opacity .25s ease;\n}\n.scene-host[data-sid=\"01\"] #skip-btn:hover,.scene-host[data-sid=\"01\"] #skip-btn:active{color:#fafaf6}\n.scene-host[data-sid=\"01\"] #opened-actions{\n position:absolute;left:28px;right:28px;height:auto;z-index:25;\n display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;\n transition:opacity .35s ease;\n}\n.scene-host[data-sid=\"01\"] #opened-actions[hidden]{display:none!important}\n.scene-host[data-sid=\"01\"] #opened-actions button{position:relative}\n.scene-host[data-sid=\"01\"] #enter-btn{\n height:48px;padding:0 16px 0 16px;gap:6px;\n border:1px solid var(--blue);background:rgba(36,79,255,.055);\n color:var(--blue);font:400 16px/1 \"Capsule Dot SC\",sans-serif;letter-spacing:.045em;\n white-space:nowrap;transition:background .18s ease;\n}\n.scene-host[data-sid=\"01\"] #enter-btn:hover,.scene-host[data-sid=\"01\"] #enter-btn:active{background:rgba(36,79,255,.12)}\n.scene-host[data-sid=\"01\"] #enter-btn .arrow{font:400 18px/1 var(--mono);transform:translateY(-.5px)}\n.scene-host[data-sid=\"01\"] #reseal-btn{\n height:32px;padding:0 10px;color:var(--muted);\n font:400 13px/1 \"Capsule Dot SC\",sans-serif;letter-spacing:.04em;\n white-space:nowrap;transition:color .18s ease;\n}\n.scene-host[data-sid=\"01\"] #reseal-btn::after{content:\"\";position:absolute;inset:-6px -8px}\n.scene-host[data-sid=\"01\"] #reseal-btn:hover,.scene-host[data-sid=\"01\"] #reseal-btn:active{color:var(--blue)}\n.scene-host[data-sid=\"01\"] #reading{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}\n@media(prefers-reduced-motion:reduce){.scene-host[data-sid=\"01\"] #replay{display:none!important}\n}\n",
+  css: ".scene-host[data-sid=\"01\"]{--paper:#fafaf6;--ink:#181a20;--muted:#5a606d;--blue:#244fff;--sealed:#14161b;--mono:ui-monospace,\"SF Mono\",Menlo,Monaco,Consolas,monospace}\n.scene-host[data-sid=\"01\"] *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.scene-host[data-sid=\"01\"],.scene-host[data-sid=\"01\"]{height:100%}\n.scene-host[data-sid=\"01\"]{margin:0;overflow:hidden;background:#e3e5e6;color:var(--ink);font:400 18px/1.85 \"Capsule Dot SC\",sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased}\n@media(max-aspect-ratio:2/3){.scene-host[data-sid=\"01\"]{background:var(--paper)}\n.scene-host[data-sid=\"01\"][data-phase=\"opened\"],.scene-host[data-sid=\"01\"][data-phase=\"exiting\"]{background:var(--paper)}\n}\n.scene-host[data-sid=\"01\"] main{position:relative;margin:auto;background:var(--paper);overflow:hidden}\n.scene-host[data-sid=\"01\"][data-phase=\"opened\"] main,.scene-host[data-sid=\"01\"][data-phase=\"exiting\"] main{background:var(--paper)}\n.scene-host[data-sid=\"01\"] #sheet{position:absolute;transform-origin:0 0;width:390px}\n.scene-host[data-sid=\"01\"] canvas{display:block;position:absolute;width:390px;inset:0;pointer-events:none}\n.scene-host[data-sid=\"01\"] #bg{z-index:0}\n.scene-host[data-sid=\"01\"] #sky{z-index:10}\n.scene-host[data-sid=\"01\"] button{background:none;padding:0;border:0;cursor:pointer;color:inherit;position:absolute;display:flex;align-items:center;justify-content:center;font:inherit;touch-action:manipulation}\n.scene-host[data-sid=\"01\"] button[hidden]{display:none!important}\n.scene-host[data-sid=\"01\"] button:focus-visible{outline:2px dotted currentColor;outline-offset:2px}\n.scene-host[data-sid=\"01\"] #replay{top:43px;right:16px;width:46px;height:46px;color:var(--ink);z-index:30;transition:color .28s ease}\n.scene-host[data-sid=\"01\"][data-phase=\"opened\"] #replay,.scene-host[data-sid=\"01\"][data-phase=\"exiting\"] #replay{color:var(--ink)}\n.scene-host[data-sid=\"01\"] #replay:hover,.scene-host[data-sid=\"01\"] #replay:active{color:var(--blue)}\n.scene-host[data-sid=\"01\"][data-phase=\"opened\"] #replay:hover,.scene-host[data-sid=\"01\"][data-phase=\"opened\"] #replay:active{color:var(--blue)}\n.scene-host[data-sid=\"01\"] #replay svg{width:24px;height:24px;shape-rendering:crispEdges;pointer-events:none}\n.scene-host[data-sid=\"01\"] #capsule-hit{border-radius:999px;background:transparent;z-index:20;touch-action:none}\n.scene-host[data-sid=\"01\"] #capsule-hit:focus-visible{outline:2px dotted var(--blue);outline-offset:6px}\n.scene-host[data-sid=\"01\"] #open-btn{\n left:50%;transform:translateX(-50%);height:48px;padding:0 20px 0 17px;gap:8px;z-index:25;\n border:1px solid var(--blue);background:rgba(36,79,255,.07);\n color:var(--blue);font:400 16px/1 \"Capsule Dot SC\",sans-serif;letter-spacing:.05em;\n transition:background .2s ease,opacity .35s ease,transform .2s ease;\n}\n.scene-host[data-sid=\"01\"] #open-btn:hover,.scene-host[data-sid=\"01\"] #open-btn:active{background:var(--blue);color:var(--paper)}\n.scene-host[data-sid=\"01\"] #open-btn svg{width:18px;height:18px;shape-rendering:crispEdges;pointer-events:none}\n.scene-host[data-sid=\"01\"] #open-hint{\n position:absolute;left:28px;right:28px;height:24px;display:flex;align-items:center;justify-content:center;text-align:center;\n color:var(--muted);font:400 13px/1 \"Capsule Dot SC\",sans-serif;letter-spacing:.04em;\n pointer-events:none;z-index:22;transition:opacity .35s ease;white-space:nowrap;\n}\n.scene-host[data-sid=\"01\"] #open-hint[hidden]{display:none!important}\n.scene-host[data-sid=\"01\"] #skip-btn{\n left:50%;transform:translateX(-50%);height:44px;padding:0 10px;z-index:25;\n color:var(--muted);font:400 14px/1 \"Capsule Dot SC\",sans-serif;letter-spacing:.04em;\n transition:color .18s ease,opacity .25s ease;\n}\n.scene-host[data-sid=\"01\"] #skip-btn:hover,.scene-host[data-sid=\"01\"] #skip-btn:active{color:var(--blue)}\n.scene-host[data-sid=\"01\"] #opened-actions{\n position:absolute;left:28px;right:28px;height:auto;z-index:25;\n display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;\n transition:opacity .35s ease;\n}\n.scene-host[data-sid=\"01\"] #opened-actions[hidden]{display:none!important}\n.scene-host[data-sid=\"01\"] #opened-actions button{position:relative}\n.scene-host[data-sid=\"01\"] #enter-btn{\n height:48px;padding:0 16px 0 16px;gap:6px;\n border:1px solid var(--blue);background:rgba(36,79,255,.055);\n color:var(--blue);font:400 16px/1 \"Capsule Dot SC\",sans-serif;letter-spacing:.045em;\n white-space:nowrap;transition:background .18s ease;\n}\n.scene-host[data-sid=\"01\"] #enter-btn:hover,.scene-host[data-sid=\"01\"] #enter-btn:active{background:rgba(36,79,255,.12)}\n.scene-host[data-sid=\"01\"] #enter-btn .arrow{font:400 18px/1 var(--mono);transform:translateY(-.5px)}\n.scene-host[data-sid=\"01\"] #reseal-btn{\n height:32px;padding:0 10px;color:var(--muted);\n font:400 13px/1 \"Capsule Dot SC\",sans-serif;letter-spacing:.04em;\n white-space:nowrap;transition:color .18s ease;\n}\n.scene-host[data-sid=\"01\"] #reseal-btn::after{content:\"\";position:absolute;inset:-6px -8px}\n.scene-host[data-sid=\"01\"] #reseal-btn:hover,.scene-host[data-sid=\"01\"] #reseal-btn:active{color:var(--blue)}\n.scene-host[data-sid=\"01\"] #reading{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}\n@media(prefers-reduced-motion:reduce){.scene-host[data-sid=\"01\"] #replay{display:none!important}\n}\n",
   html: "<main aria-label=\"01 · 2026 年度胶囊\"><div id=\"sheet\">\n<canvas id=\"bg\" aria-hidden=\"true\"></canvas>\n<canvas id=\"sky\" aria-hidden=\"true\"></canvas>\n<section id=\"reading\" aria-live=\"polite\"></section>\n<button id=\"capsule-hit\" aria-label=\"打开 2026 年度胶囊\"></button>\n<button id=\"open-btn\" hidden>\n <svg viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><path d=\"M11 4h2v2h2v2h2v2h-2V8h-2v10h-2V8H9v2H7V8h2V6h2V4zM6 20h12v2H6v-2z\" fill=\"currentColor\"/></svg>\n <span>打开胶囊</span>\n</button>\n<div id=\"open-hint\" hidden>里面好像有东西在动</div>\n<button id=\"skip-btn\" hidden>跳过收纳 ›</button>\n<div id=\"opened-actions\" hidden>\n <button id=\"enter-btn\"><span id=\"enter-label\">进入 2026 · 126 天</span><span class=\"arrow\" aria-hidden=\"true\">›</span></button>\n <button id=\"reseal-btn\">合上胶囊</button>\n</div>\n<button id=\"replay\" aria-label=\"重播开场胶囊\"><svg data-icon=\"refresh\" aria-hidden=\"true\" focusable=\"false\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M13 20H9V18H13V20ZM19 16H21V18H19V20H17V18H15V16H17V8H19V16ZM9 18H7V16H9V18ZM7 6H9V8H7V16H5V8H3V6H5V4H7V6ZM15 16H13V14H15V16ZM23 16H21V14H23V16ZM3 10H1V8H3V10ZM11 10H9V8H11V10ZM17 8H15V6H17V8ZM15 6H11V4H15V6Z\" fill=\"currentColor\"/>\n</svg></button>\n</div></main>",
   run(__win: any, document: any, __ctrl: any, requestAnimationFrame: any, cancelAnimationFrame: any, setTimeout: any, clearTimeout: any, setInterval: any, clearInterval: any) {
 // P01 · 2026 年度胶囊开场（方向 A：电光蓝反相 3D ASCII 胶囊 → 破壳翻成纸白 → 飞鸟衔出今年的第一声）
@@ -473,11 +473,11 @@ function renderCapsuleBuffers(pose,fillLevel,energy,live,usePaper,alphaMul,lockF
     const cavityLit=clamp(.12+.48*ndl*depthShade+(bIsTop?.06:fillLevel*.26*(1-depthShade*.4)));
     const dithered=clamp(cavityLit+bayer*.20);
     if(usePaper){
-     // Blue/indigo cavity inside paper wave
-     const r=round(lerp(18,78,dithered));
-     const g=round(lerp(36,118,dithered));
-     const b=round(lerp(148,255,dithered));
-     bd[k]=r;bd[k+1]=g;bd[k+2]=b;bd[k+3]=round((bIsTop?210:195)*aScale);
+     // Deep cobalt-blue cavity so white bird & glyphs inside pop with crisp contrast
+     const r=round(lerp(16,66,dithered));
+     const g=round(lerp(34,108,dithered));
+     const b=round(lerp(146,248,dithered));
+     bd[k]=r;bd[k+1]=g;bd[k+2]=b;bd[k+3]=round((bIsTop?226:214)*aScale);
     }else{
      const r=round(lerp(8,30,dithered));
      const g=round(lerp(14,58,dithered));
@@ -509,8 +509,8 @@ function renderCapsuleBuffers(pose,fillLevel,energy,live,usePaper,alphaMul,lockF
       fd[k]=round(lerp(36,195,shade));
       fd[k+1]=round(lerp(79,212,shade));
       fd[k+2]=255;
-      const baseA=fIsTop?(125+95*shade):(45+135*fresnel+110*spec);
-      fd[k+3]=round(clamp(baseA,30,228)*aScale);
+      const baseA=fIsTop?(74+78*shade):(32+114*fresnel+96*spec);
+      fd[k+3]=round(clamp(baseA,24,192)*aScale);
      }
     }else{
      if(isRim){
@@ -646,7 +646,7 @@ function drawCapsuleAssembly(cx,cy,sc,tSealed,live,openSep,openT,openAlpha,dragL
  const fillLevel=phase==='sealed'?ease(CHAOS_END+.88,PACK_END+.15,tSealed):1;
  const procEnergy=phase==='sealed'?ease(CLOSE_END-.3,PROC_END,tSealed):1;
  const pose=getCapPose(tSealed,live,openSep,openT,dragLift);
- const drawSz=round(268*sc*lerp(.72,1.0,easeOutCubic(appearU)));
+ const drawSz=round(282*sc*lerp(.72,1.0,easeOutCubic(appearU)));
 
  // Ambient halo removed for crisp 1-bit print aesthetic
 
@@ -664,15 +664,15 @@ function drawCapsuleAssembly(cx,cy,sc,tSealed,live,openSep,openT,openAlpha,dragL
  sky.restore();
 
  // --- LAYER 2: TRUE OCCLUDED INTERIOR (falling items + rising ASCII scramble + stirring bird!) ---
- if(!usePaper&&capA>.15&&(fillLevel>.02||procEnergy>.05)){
+ if(capA>.15&&(fillLevel>.02||procEnergy>.05)){
   const isClosed=phase==='opening'||(phase==='sealed'&&tSealed>=CLOSE_END-.12);
   // Render interior onto offscreen clipped layer so it sits strictly BETWEEN back wall and front glass
   sky.save();
   traceCapsuleInterior(sky,cxB,cyB,drawSz,viewSpan,pose,!isClosed);
   sky.clip();
 
-  // 2a. Rising boiling ASCII scramble filling the hollow capsule
-  const denseCount=round(lerp(18,74,fillLevel)*(isClosed?1.08:.85));
+  // 2a. Rising boiling ASCII scramble filling the hollow capsule (softer so bird stands out)
+  const denseCount=round(lerp(12,42,fillLevel)*(isClosed?1.0:.80));
   const fillTop=lerp(cyB+92*sc,cyB-86*sc,fillLevel);
   const tickB=floor(live*(6.5+procEnergy*5.0));
   for(let i=0;i<denseCount;i++){
@@ -681,24 +681,24 @@ function drawCapsuleAssembly(cx,cy,sc,tSealed,live,openSep,openT,openAlpha,dragL
    const p=hash(i*71+tickB*11);
    const gIdx=scrambleGlyphs[floor(p*scrambleGlyphs.length)]||6;
    const band=p>.62?2:p>.28?1:0;
-   const a=clamp((.38+.54*p)*fillLevel*(1-openSep*.85))*capA;
-   markWhite(gIdx,band,gx,gy,(8.5+p*4)*sc,(10.5+p*4.5)*sc,a);
+   const a=clamp((.24+.38*p)*fillLevel*(1-openSep*.85))*capA;
+   markWhite(gIdx,band,gx,gy,(8.0+p*3.5)*sc,(9.8+p*4.0)*sc,a);
   }
 
-  // 2b. Living winged creature stirring & flapping INSIDE the charged capsule!
+  // 2b. Living winged creature stirring & flapping INSIDE the charged capsule (enlarged 1.5x!)
   if(procEnergy>.08&&openSep<.35){
    const bStir=procEnergy*(1-openSep*2.5)*capA;
-   const bx=cxB+sin(live*1.65)*13*sc;
-   const by=cyB+cos(live*1.25)*10*sc-4*sc;
-   const bRot=-0.52+sin(live*2.1)*.28;
-   const bScale=0.44*sc*(1+.08*sin(live*3.2));
+   const bx=cxB+sin(live*1.65)*8*sc;
+   const by=cyB+cos(live*1.25)*7*sc-2*sc;
+   const bRot=-0.46+sin(live*2.1)*.22;
+   const bScale=0.66*sc*(1+.06*sin(live*3.2));
    bird(bx,by,bScale,bRot,live*1.35,min(1,bStir*1.0),true,sky);
   }
   sky.restore();
  }
 
  // 2c. Fragments that have ALREADY crossed the rim and are falling inside Layer 2
- if(phase==='sealed'&&!usePaper){
+ if(phase==='sealed'){
   drawFragmentsLayer(tSealed,live,mouthX,mouthY,true);
  }
 
@@ -709,7 +709,7 @@ function drawCapsuleAssembly(cx,cy,sc,tSealed,live,openSep,openT,openAlpha,dragL
  sky.restore();
 
  // 3b. Charged outer ASCII shimmer wrapping across the closed full capsule (visually distinct from empty!)
- if(!usePaper&&procEnergy>.15&&openSep<.22&&capA>.1){
+ if(procEnergy>.15&&openSep<.22&&capA>.1){
   const tickO=floor(live*7.5);
   const shN=round(34*procEnergy);
   const {M_mid}=pose;
@@ -728,17 +728,17 @@ function drawCapsuleAssembly(cx,cy,sc,tSealed,live,openSep,openT,openAlpha,dragL
  }
 
  // 3c. Lock-in seam pulse ring when halves latch shut
- if(lockFlash>.01&&!usePaper){
+ if(lockFlash>.01){
   const ringR=(72+(1-lockFlash)*48)*sc;
   const n=32;
   for(let i=0;i<n;i++){
    const th=(i/n)*tau+lockFlash*.35;
-   markWhite(idxOf(i%3===0?'+':'.'),2,cxB+cos(th)*ringR,cyB+sin(th)*ringR,7.5*sc,9.5*sc,lockFlash*.75);
+   mark(idxOf(i%3===0?'+':'.'),2,cxB+cos(th)*ringR,cyB+sin(th)*ringR,7.5*sc,9.5*sc,lockFlash*.72);
   }
  }
 
  // 3d. Fragments still OUTSIDE approaching the mouth (drawn IN FRONT of the cup!)
- if(phase==='sealed'&&!usePaper){
+ if(phase==='sealed'){
   drawFragmentsLayer(tSealed,live,mouthX,mouthY,false);
  }
  sky.globalAlpha=1;
@@ -866,35 +866,11 @@ function buildDotPatterns(){
  paperDotPattern=mk(mutedColor,.26);
 }
 
-function drawBackground(waveR,waveAlpha,inPaper){
+function drawBackground(_waveR,_waveAlpha,inPaper){
  bg.save();
- // Base layer
- if(inPaper&&waveAlpha>=1){
-  bg.fillStyle=paperColor;
-  bg.fillRect(0,0,390,height);
-  if(paperDotPattern){bg.fillStyle=paperDotPattern;bg.fillRect(0,0,390,height)}
- }else{
-  bg.fillStyle=sealedColor;
-  bg.fillRect(0,0,390,height);
-  if(blueDotPattern){bg.fillStyle=blueDotPattern;bg.fillRect(0,0,390,height)}
-  // Halo removed for crisp dot-matrix print consistency
-
-  if(waveR>1){
-   bg.save();
-   bg.beginPath();
-   bg.arc(capX,capY,waveR,0,tau);
-   bg.clip();
-   bg.fillStyle=paperColor;
-   bg.fillRect(0,0,390,height);
-   if(paperDotPattern){bg.fillStyle=paperDotPattern;bg.fillRect(0,0,390,height)}
-   bg.globalAlpha=.68;
-   bg.fillStyle=paperColor;
-   bg.fillRect(18,dateY-18,354,echoY-dateY+96);
-   bg.globalAlpha=1;
-   bg.restore();
-  }
- }
- // Soft paper mist behind typography in settled opened state (matches 02-08)
+ bg.fillStyle=paperColor;
+ bg.fillRect(0,0,390,height);
+ if(paperDotPattern){bg.fillStyle=paperDotPattern;bg.fillRect(0,0,390,height)}
  if(inPaper){
   bg.globalAlpha=.68;
   bg.fillStyle=paperColor;
@@ -1022,7 +998,7 @@ let maxWaveR=980;
 function updateBodyPhase(){
  const p=(phase==='opening'&&openT>=.42)?'opened':phase;
  document.body.dataset.phase=p;
- metaTheme.setAttribute('content',(p==='opened'||p==='exiting')?paperColor:sealedColor);
+ metaTheme.setAttribute('content',paperColor);
  const isStatic=motion.matches||forceStatic;
  const showSkip=(phase==='sealed')&&!isStatic&&gatherT<CLOSE_END;
  skipBtn.hidden=!showSkip;
@@ -1091,13 +1067,14 @@ function drawFragmentsLayer(t,live,mouthX,mouthY,behindFront){
    sky.save();
    sky.translate(px,py);sky.rotate(w.rot*(1-eu));
    sky.globalAlpha=a;
-   sky.strokeStyle='rgba(116,150,255,.72)';sky.lineWidth=1;
-   sky.fillStyle='rgba(36,79,255,.16)';
+   sky.strokeStyle=behindFront?'rgba(250,250,246,.78)':'rgba(36,79,255,.62)';sky.lineWidth=1;
+   sky.fillStyle=behindFront?'rgba(250,250,246,.22)':'rgba(36,79,255,.10)';
    const rw=w.w*sc,rh=7*sc;
    sky.beginPath();sky.roundRect(-rw/2,-rh/2,rw,rh,3.5*sc);sky.fill();sky.stroke();
    sky.restore();
   }else{
-   markWhite(w.gIdx,u>.45?2:1,px,py,(7+w.sz*4)*sc,(9+w.sz*4.5)*sc,a);
+   if(behindFront)markWhite(w.gIdx,u>.45?2:1,px,py,(7+w.sz*4)*sc,(9+w.sz*4.5)*sc,a);
+   else mark(w.gIdx,u>.45?2:0,px,py,(7+w.sz*4)*sc,(9+w.sz*4.5)*sc,a);
   }
  }
 
@@ -1124,7 +1101,7 @@ function drawFragmentsLayer(t,live,mouthX,mouthY,behindFront){
   sky.save();
   sky.translate(px,py);sky.scale(sc,sc);
   sky.globalAlpha=a;
-  sky.fillStyle=u>.4?'#fafaf6':'#c6d4f5';
+  sky.fillStyle=behindFront?'#fafaf6':(u>.4?blueColor:inkColor);
   sky.fillText(frags[i%frags.length],0,0);
   sky.restore();
  }
@@ -1138,7 +1115,7 @@ function drawFragmentsLayer(t,live,mouthX,mouthY,behindFront){
    const r=(96+hash(i*53+9)*42)*capScale;
    const px=capX+cos(ang)*r,py=capY+sin(ang)*r*.95+sin(live*1.5+i)*4;
    const a=idleA*(.26+.34*sin(live*2.4+i*1.7));
-   markWhite(i%3===0?idxOf('+'):idxOf('.'),i%2?1:0,px,py,6.5*capScale,8*capScale,a);
+   mark(i%3===0?idxOf('+'):idxOf('.'),i%2?2:0,px,py,6.5*capScale,8*capScale,a);
   }
  }
 }
@@ -1239,7 +1216,7 @@ function compose(){
   const gT=isStatic?PROC_END+.2:gatherT;
   const lockFlash=isStatic?0:max(0,1-abs(gT-CLOSE_END)/.28)*(gT>=CLOSE_END-.08?1:0);
   // Header + live phase status immediately visible at t = 0
-  print(sky,sealedHeadObj,1,paperColor,0,0,paperColor);
+  print(sky,sealedHeadObj,1,inkColor,0,0,inkColor);
   const spinChars=['|','/','-','\\'];
   const spin=spinChars[floor(liveT*8)%4];
   let statusText=story.metaRight+'已封存';
@@ -1253,19 +1230,19 @@ function compose(){
   }
   sky.save();
   sky.font='400 11.5px Silkscreen,monospace';sky.textBaseline='middle';sky.textAlign='left';
-  sky.fillStyle='#7c9bff';
+  sky.fillStyle=blueColor;
   sky.fillText(story.range,29,subY);
   const rangeW=sky.measureText(story.range).width;
-  sky.fillStyle=gT>=CLOSE_END&&gT<PROC_END?'#fafaf6':'rgba(250,250,246,.62)';
+  sky.fillStyle=gT>=CLOSE_END&&gT<PROC_END?inkColor:mutedColor;
   sky.font='400 12px "Capsule Dot SC",sans-serif';
   sky.fillText(' · '+statusText,29+rangeW+4,subY);
   sky.restore();
 
-  drawCapsuleAssembly(capX,capY,capScale,gT,isStatic?1.2:liveT,0,0,1,dragLift,lockFlash,false);
+  drawCapsuleAssembly(capX,capY,capScale,gT,isStatic?1.2:liveT,0,0,1,dragLift,lockFlash,true);
 
   printScrambleReveal(sky,gatherNoteObj,gT,isStatic?0:liveT,{
    bedStart:CLOSE_END+.12,bedEnd:CLOSE_END+.42,start:CLOSE_END+.36,span:.58,charDur:.40,
-   white:true,baseColor:paperColor,litColor:paperColor
+   white:false,baseColor:inkColor,litColor:blueColor
   });
   updateBodyPhase();
   return;
@@ -1279,7 +1256,7 @@ function compose(){
    sky.rect(0,0,390,height);
    if(waveR>1)sky.arc(capX,capY,waveR,0,tau,true);
    sky.clip('evenodd');
-   print(sky,sealedHeadObj,1,paperColor,0,0,paperColor);
+   print(sky,sealedHeadObj,1,inkColor,0,0,inkColor);
    sky.restore();
   }
   if(waveR>1){
@@ -1297,7 +1274,7 @@ function compose(){
   const capFade=clamp(1-ease(.54,1.02,openT));
   const flare=openT<.24?ease(0,.20,openT):clamp(1-(openT-.20)/.30);
   if(waveR<12){
-   drawCapsuleAssembly(capX+tremor,capY,capScale,PROC_END+.2,liveT,openSep,openT,capFade,0,flare,false);
+   drawCapsuleAssembly(capX+tremor,capY,capScale,PROC_END+.2,liveT,openSep,openT,capFade,0,flare,true);
   }else{
    sky.save();
    sky.beginPath();sky.arc(capX,capY,waveR,0,tau);sky.clip();

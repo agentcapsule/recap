@@ -60,6 +60,7 @@ export class SceneRunner {
   readonly hostEl: HTMLElement;
   private hooks: SceneRunnerHooks;
   private disposed = false;
+  private exiting = false;
 
   private rafIds = new Set<number>();
   private timeoutIds = new Set<number>();
@@ -91,18 +92,18 @@ export class SceneRunner {
     parentEl.appendChild(host);
     this.hostEl = host;
 
-    // Watch data-phase on 01 & 10 to sync dark obsidian vs paper white dock/stage surface!
+    // Keep paper-white surface unified across all 10 screens while still reporting data-phase
     if (def.id === '01' || def.id === '10') {
       const syncPhase = () => {
-        if (this.disposed) return;
+        if (this.disposed || this.exiting) return;
         const p = host.getAttribute('data-phase') || '';
-        hooks.onSurfaceChange(p === 'sealed' ? 'dark' : 'paper');
+        hooks.onSurfaceChange('paper');
         hooks.onPhaseChange?.(p);
       };
       syncPhase();
       this.phaseObserver = new MutationObserver(syncPhase);
       this.phaseObserver.observe(host, { attributes: true, attributeFilter: ['data-phase'] });
-    } else {
+    } else if (!this.exiting) {
       hooks.onSurfaceChange('paper');
       hooks.onPhaseChange?.('');
     }
@@ -169,7 +170,9 @@ export class SceneRunner {
       get search() { return window.location.search; },
       get hash() { return virtualHash; },
       get href() { return window.location.href; },
-      set href(_v: string) { hooks.onRequestNav(1); },
+      set href(_v: string) {
+        if (!self.disposed && !self.exiting) hooks.onRequestNav(1);
+      },
     };
 
     // Scoped document proxy: queries stay strictly inside host; createElement('a') intercepts PNG downloads!
@@ -210,8 +213,13 @@ export class SceneRunner {
         }
         if (prop === 'addEventListener') {
           return (type: string, fn: EventListenerOrEventListenerObject, opts?: boolean | AddEventListenerOptions) => {
-            self.docListeners.push({ type, fn, opts });
-            target.addEventListener(type, fn, opts);
+            const wrapped: EventListener = evt => {
+              if (self.disposed || self.exiting) return;
+              if (typeof fn === 'function') fn(evt);
+              else fn.handleEvent(evt);
+            };
+            self.docListeners.push({ type, fn: wrapped, opts });
+            target.addEventListener(type, wrapped, opts);
           };
         }
         if (prop === 'removeEventListener') {
@@ -246,7 +254,7 @@ export class SceneRunner {
           return (type: string, fn: EventListenerOrEventListenerObject, opts?: boolean | AddEventListenerOptions) => {
             // Do NOT attach scene global keydown directly onto window if Director routes keys, OR guard when disposed
             const wrapped: EventListener = evt => {
-              if (self.disposed) return;
+              if (self.disposed || self.exiting) return;
               if (typeof fn === 'function') fn(evt);
               else fn.handleEvent(evt);
             };
@@ -283,12 +291,14 @@ export class SceneRunner {
         return self.suppressBird;
       },
       getStory: (sid: SceneId) => mapReportToSceneStory(sid, hooks.report),
-      requestNav: (dir: 1 | -1) => hooks.onRequestNav(dir),
+      requestNav: (dir: 1 | -1) => {
+        if (!self.disposed && !self.exiting) hooks.onRequestNav(dir);
+      },
       registerActions: (acts: typeof self.actions) => {
         self.actions = acts;
       },
       reportBird: (cx: number, cy: number, scale: number, angle: number, adjT: number, alpha: number, useWhite: boolean) => {
-        if (self.disposed) return;
+        if (self.disposed || self.exiting) return;
         const skyEl = host.querySelector<HTMLCanvasElement>('#sky');
         const stackRect = hooks.stackEl.getBoundingClientRect();
         if (!skyEl || stackRect.width < 10) return;
@@ -344,69 +354,18 @@ export class SceneRunner {
     return b;
   }
 
-  /** Suppress internal bird drawing and force 1 synchronous redraw so snapshot has ZERO bird ghosting! */
+  /** Mark this scene as exiting so listeners and callbacks cannot interfere during cross-dissolve. */
+  beginExit(): void {
+    this.exiting = true;
+    this.hostEl.style.pointerEvents = 'none';
+  }
+
+  /** Suppress internal bird drawing and force 1 synchronous redraw so exit overlay has ZERO bird ghosting! */
   suppressBirdAndRedraw(): void {
     this.suppressBird = true;
     try {
       this.actions.redraw?.();
     } catch { /* ignore */ }
-  }
-
-  /** Composite all visible <canvas> elements of this scene into a stage-sized offscreen bitmap for Block Slide-Fade! */
-  captureCanvasSnapshot(dpr: number): HTMLCanvasElement | null {
-    const stackRect = this.hooks.stackEl.getBoundingClientRect();
-    if (stackRect.width < 10 || stackRect.height < 10) return null;
-    const snap = document.createElement('canvas');
-    snap.width = Math.max(1, Math.round(stackRect.width * dpr));
-    snap.height = Math.max(1, Math.round(stackRect.height * dpr));
-    const ctx = snap.getContext('2d');
-    if (!ctx) return null;
-
-    const canvases = Array.from(this.hostEl.querySelectorAll('canvas'));
-    for (const cv of canvases) {
-      if (cv.width === 0 || cv.height === 0) continue;
-      const r = cv.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2) continue;
-      const dx = (r.left - stackRect.left) * dpr;
-      const dy = (r.top - stackRect.top) * dpr;
-      const dw = r.width * dpr;
-      const dh = r.height * dpr;
-      ctx.drawImage(cv, dx, dy, dw, dh);
-      // Hide live canvas once captured so block-wipe cleanly replaces it!
-      cv.style.opacity = '0';
-    }
-    return snap;
-  }
-
-  /** Stagger all top-level visible semantic DOM blocks to slide & fade out block-by-block! */
-  staggerDomBlocksOut(dir: 1 | -1): void {
-    const candidates = Array.from(
-      this.hostEl.querySelectorAll<HTMLElement>(
-        'h1, header, #browser-wrap, #note-wrap, #intro-stage, #project-bar, #deck, #axes, #chart, #clock-hint, #readout, #memory-box, #progress-wrap, #story-zone, #action-bar, #composer, #write-actions, #sealed-actions, #note-summary, #reading, #opened-actions, #open-btn, #open-hint, section, article, .unit, #actions, #toggle-view, #replay-unified, #replay'
-      )
-    );
-    // Filter to distinct visible leaf-ish semantic blocks (don't double-animate parent AND child if parent is in list)
-    const set = new Set(candidates);
-    const filtered = candidates.filter(el => {
-      if (el.hidden || getComputedStyle(el).display === 'none') return false;
-      let p = el.parentElement;
-      while (p && p !== this.hostEl) {
-        if (set.has(p)) return false;
-        p = p.parentElement;
-      }
-      return true;
-    });
-
-    // Sort top-to-bottom so blocks peel away sequentially from top to bottom
-    filtered.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
-
-    const slidePx = dir * 28;
-    filtered.forEach((el, idx) => {
-      const delayMs = Math.min(200, idx * 34);
-      el.style.transition = `transform 250ms cubic-bezier(0.32, 0, 0.67, 0) ${delayMs}ms, opacity 240ms ease-out ${delayMs}ms`;
-      el.style.transform = `translateX(${slidePx}px)`;
-      el.style.opacity = '0';
-    });
   }
 
   triggerAutoplayStep(): void {
