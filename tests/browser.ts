@@ -52,8 +52,7 @@ try {
   assert.equal(initState.sceneIds.length, 10)
   assert.equal(initState.surface, 'paper')
   assert.equal(await page.title(), `${capsule.year} 年度胶囊`)
-  assert.equal((await page.locator('.report-brand').textContent())?.trim(), '年度胶囊')
-  assert.equal(await page.locator('#report-edition').textContent(), `${capsule.year} CAPSULE`)
+  assert.ok(await page.locator('#report-header').isHidden(), 'header hidden on opening')
   // 1-3, 6: Swipe cue visible right on Page 01; #open-btn and #skip-btn removed; #open-hint sits below capsule
   assert.ok(await page.locator('#swipe-cue').isVisible(), 'swipe cue visible right on Scene 01 sealed')
   assert.equal(await page.locator('.scene-host[data-sid="01"] #open-btn').count(), 0)
@@ -74,6 +73,9 @@ try {
   assert.equal(await page.locator('.scene-host[data-sid="02"] #toggle-view').count(), 0)
   const s02Init = await page.evaluate(() => (window as any).__recapQA.getState().scene)
   assert.equal(s02Init.phaseMode, 'settled-year')
+  assert.ok(await page.locator('#report-header').isVisible(), 'header visible on second scene')
+  assert.equal((await page.locator('.report-brand').textContent())?.trim(), '年度胶囊')
+  assert.equal(await page.locator('#report-edition').textContent(), `${capsule.year} CAPSULE`)
   await page.screenshot({ path: 'test-results/scene02-year.png' })
   await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.waitForTimeout(160)
@@ -286,6 +288,7 @@ try {
   await page.locator('.scene-host[data-sid="10"][data-phase="sealed"]').waitFor()
   assert.equal(await page.locator('#stage').getAttribute('data-surface'), 'paper')
   assert.ok(await page.locator('#swipe-cue').isHidden(), 'swipe cue hidden on last scene')
+  assert.ok(await page.locator('#report-header').isHidden(), 'header hidden on finale')
   assert.ok(await page.locator('.scene-host[data-sid="10"] #unseal-btn').isVisible())
   assert.ok(await page.locator('.scene-host[data-sid="10"] #export-btn').isVisible())
   const [dl10] = await Promise.all([

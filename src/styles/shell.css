@@ -60,6 +60,12 @@ body {
   height: var(--mark-size);
 }
 
+#stage:not([data-scene]) #report-header,
+#stage[data-scene="01"] #report-header,
+#stage[data-scene="10"] #report-header {
+  display: none;
+}
+
 #stage:has(> #toast.is-show) #report-header {
   opacity: 0;
 }
@@ -77,6 +83,11 @@ body {
   overflow: hidden;
   --safe-top-pad: calc(var(--header-top) + var(--mark-size));
   --safe-bottom-pad: 0px;
+}
+
+/* Keep each scene's own inset while the opening or finale is cross-fading. */
+.scene-host:is([data-sid="01"], [data-sid="10"]) {
+  --safe-top-pad: var(--cover-top);
 }
 
 .scene-host {

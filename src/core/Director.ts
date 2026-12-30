@@ -377,6 +377,7 @@ export class Director {
     const topBuf = m.stackH < 680 ? 10 : 18;
     const bottomBuf = m.isPortrait ? Math.max(m.safeBottomPx, 8) + 34 : 32;
     this.stackEl.style.setProperty('--header-top', `${m.isPortrait ? Math.max(m.safeTopPx + 6, topBuf) : topBuf}px`);
+    this.sceneLayer.style.setProperty('--cover-top', `${m.isPortrait ? Math.max(m.safeTopPx, 10) : 6}px`);
     this.sceneLayer.style.setProperty('--safe-bottom-pad', `${bottomBuf}px`);
   }
 
