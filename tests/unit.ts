@@ -307,12 +307,33 @@ test('hydrator resolves all 10 screens for sample/azhou and skips omitted option
   assert.equal(s10.year, '2027')
 })
 
-test('splitTwoLines and splitProseLines keep highlight substrings unbroken on a single line', () => {
+test('splitTwoLines and splitProseLines keep highlight substrings unbroken and never create orphan punctuation or runaway lines', () => {
   const [l1, l2] = splitTwoLines('你后来开始更相信自己的节奏感了', 10, '自己的节奏感')
   assert.ok(l1.includes('自己的节奏感') || l2.includes('自己的节奏感'))
 
   const lines = splitProseLines('其实你每次都在认真确认细节，直到找到顺眼的版本才停下。', 14, 4, '顺眼的版本')
   assert.ok(lines.some(l => l.includes('顺眼的版本')))
+
+  // Real-world case 1: long multi-clause note must not pile all remaining text onto line 4
+  const longNote =
+    '十二月十六日，你在给一篇介绍文章改小标题。那天下午，我收到一句很直白的批注「三个小标题能不能也再换得更像人话一点，别总像宣传册一样端着」。'
+  const noteLines = splitProseLines(longNote, 16, 4)
+  assert.ok(noteLines.length >= 4)
+  for (const ln of noteLines) {
+    assert.ok(ln.length <= 20, `line too long: ${ln}`)
+    assert.doesNotMatch(ln, /^[，。？！；：、》」』）】]/, `orphan leading punctuation: ${ln}`)
+  }
+
+  // Real-world case 2: space-separated quote with no Chinese commas ending in 。」 must wrap cleanly without lone 」
+  const spaceQuote =
+    '「我们还有两天时间 我感觉现在的不管是分发流程还是代码架构都还有点发散 得立刻收口把最核心的先跑通。」'
+  const quoteLines = splitProseLines(spaceQuote, 15, 4, '立刻收口')
+  assert.ok(quoteLines.length >= 3)
+  assert.ok(quoteLines.some(l => l.includes('立刻收口')))
+  for (const ln of quoteLines) {
+    assert.ok(ln.length <= 18, `quote line too long: ${ln}`)
+    assert.doesNotMatch(ln, /^[，。？！；：、》」』）】]/, `orphan leading punctuation: ${ln}`)
+  }
 })
 
 test('frontend presets format dynamic stats cleanly without jargon', () => {

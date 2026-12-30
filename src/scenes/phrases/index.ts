@@ -244,16 +244,31 @@ export const phrasesScene: SceneDefinition<'05'> = {
         if (qbox) {
           let qSize = round(31 - 4 * c)
           const qLines = [...qbox.querySelectorAll<HTMLElement>('.q-line')]
-          for (const ln of qLines) ln.style.fontSize = qSize + 'px'
-          const maxW = 332
-          while (qSize > 19 && qLines.some((ln) => ln.scrollWidth > maxW)) {
+          for (const ln of qLines) {
+            ln.style.whiteSpace = 'nowrap'
+            ln.style.fontSize = qSize + 'px'
+          }
+          const lineOverflows = () =>
+            qLines.some((ln) => {
+              const avail = ln.clientWidth || 334
+              return ln.scrollWidth > avail + 1
+            })
+          while (qSize > 17 && lineOverflows()) {
             qSize -= 1
             for (const ln of qLines) ln.style.fontSize = qSize + 'px'
           }
-          const qh = qbox.offsetHeight || 90
           const safeTop = 44 - 8 * c,
-            safeBot = g.height - 28 + 6 * c
-          qbox.style.top = round(safeTop + (safeBot - safeTop - qh) / 2) + 'px'
+            safeBot = g.height - 22 + 4 * c,
+            maxBoxH = max(72, safeBot - safeTop)
+          if (lineOverflows()) {
+            for (const ln of qLines) ln.style.whiteSpace = 'normal'
+            while (qSize > 14 && (qbox.offsetHeight > maxBoxH || lineOverflows())) {
+              qSize = max(14, qSize - 0.5)
+              for (const ln of qLines) ln.style.fontSize = qSize + 'px'
+            }
+          }
+          const qh = qbox.offsetHeight || 90
+          qbox.style.top = round(max(safeTop - 4, safeTop + (safeBot - safeTop - qh) / 2)) + 'px'
         }
       }
     }
@@ -520,10 +535,17 @@ export const phrasesScene: SceneDefinition<'05'> = {
       deckH = expH + cmpH * max(0, story.phrases.length - 1)
       bottomTop = deckTop + deckH + round(48 - 18 * c)
 
-      const noteSize = 18 - 1.5 * c,
+      let noteSize = 18 - 1.5 * c,
         noteLH = 1.85 - 0.22 * c
       noteEl.style.cssText =
         'top:' + bottomTop + 'px;font-size:' + noteSize.toFixed(1) + 'px;line-height:' + noteLH.toFixed(2)
+      const maxNoteH = max(64, height - bottomTop - 38)
+      while (noteEl.scrollHeight > maxNoteH && noteSize > 12) {
+        noteSize = max(12, noteSize - 0.5)
+        noteLH = max(1.48, noteLH - 0.05)
+        noteEl.style.fontSize = noteSize.toFixed(1) + 'px'
+        noteEl.style.lineHeight = noteLH.toFixed(2)
+      }
       btnTop = height - 28
 
       targetGeoms = trackGeomsFor(activeIdx)

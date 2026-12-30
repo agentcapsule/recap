@@ -332,7 +332,7 @@ export const openingScene: SceneDefinition<'01'> = {
     }
 
     // ---------- Typography & Scramble Reveal (07/08 Shared Language) ----------
-    const { textFont, label } = createCanvasText(sky, 0.92)
+    const { textFont, label, fitLines } = createCanvasText(sky, 0.92)
 
     function print(
       ctx: CanvasRenderingContext2D,
@@ -523,12 +523,13 @@ export const openingScene: SceneDefinition<'01'> = {
 
       // --- Sealed layout ---
       capScale = clamp((height - 290) / 460, 0.78, 1.06)
-      const noteSize = round((18 - 1.4 * c) * 10) / 10
+      const noteFit = fitLines(story.gatherNote, round((18 - 1.4 * c) * 10) / 10, 13.5, false, 334, 2, 0.045, '', true)
+      const noteSize = noteFit.size
       const noteStep = noteSize * 1.76
-      const noteH = noteStep * 2
+      const noteH = noteStep * noteFit.lines.length
       gatherNoteY = height - noteH - (44 - 12 * c)
-      // Reserve room beneath capsule for "里面好像有东西在动" and optional tools row.
-      const reserveTools = story.tools.length ? 26 : 0
+      // Reserve room beneath capsule for "里面好像有东西在动" and optional tools rows.
+      const reserveTools = story.tools.length > 4 ? 42 : story.tools.length ? 26 : 0
       const reserveHint = 38
       const capAvailTop = subY + 26
       const capAvailBottom = gatherNoteY - reserveTools - reserveHint - 12
@@ -553,21 +554,35 @@ export const openingScene: SceneDefinition<'01'> = {
       openHint.style.top = round(capY + 114 * capScale) + 'px'
 
       // --- Opened layout ---
-      // Fit quote cleanly inside 334px safe width (28..362)
-      let qSize = round((22 - 1.8 * c) * 10) / 10
-      while (qSize > 17.5) {
-        sky.font = textFont(qSize, true)
-        const wMax = max(
-          ...story.quoteLines.map((l) => sky.measureText(l).width + [...l].length * qSize * 0.025),
-        )
-        if (wMax <= 334) break
-        qSize -= 0.5
-      }
+      // Fit quote & echo cleanly inside 334px safe width (28..362) with automatic wrapping
+      const quoteFit = fitLines(
+        story.quoteLines,
+        round((22 - 1.8 * c) * 10) / 10,
+        15,
+        true,
+        334,
+        3,
+        0.025,
+        story.highlight,
+        true,
+      )
+      const qSize = quoteFit.size
       const qStep = qSize * 1.58
-      const qH = qStep * story.quoteLines.length
-      const eSize = round((18 - 1.4 * c) * 10) / 10
+      const qH = qStep * quoteFit.lines.length
+      const echoFit = fitLines(
+        story.echoLines,
+        round((18 - 1.4 * c) * 10) / 10,
+        13.5,
+        false,
+        334,
+        3,
+        0.045,
+        '',
+        true,
+      )
+      const eSize = echoFit.size
       const eStep = eSize * 1.82
-      const eH = eStep * story.echoLines.length
+      const eH = eStep * echoFit.lines.length
       const topPad = headY + headStep + 16
       // Place opened block gracefully with generous upper bird sky
       const actionsBlockH = 86
@@ -577,7 +592,7 @@ export const openingScene: SceneDefinition<'01'> = {
       dividerY = quoteY - (26 - 6 * c)
       dateY = dividerY - (24 - 4 * c)
       // Ensure bird sky has ample room even on short viewports
-      const minSkyH = 156
+      const minSkyH = 140
       if (dateY - 20 - topPad < minSkyH) {
         const shift = minSkyH - (dateY - 20 - topPad)
         dateY += shift * 0.55
@@ -596,9 +611,9 @@ export const openingScene: SceneDefinition<'01'> = {
       // Build typography glyph objects
       sealedHeadObj = label([story.sealedTitle], headY, headSize, headStep, true, '', 28, 0.025)
       openedHeadObj = label([story.openedTitle], headY, headSize, headStep, true, '', 28, 0.025)
-      gatherNoteObj = label(story.gatherNote, gatherNoteY, noteSize, noteStep, false, '', 28, 0.045)
-      quoteObj = label(story.quoteLines, quoteY, qSize, qStep, true, story.highlight, 28, 0.025)
-      echoObj = label(story.echoLines, echoY, eSize, eStep, false, '', 28, 0.045)
+      gatherNoteObj = label(noteFit.lines, gatherNoteY, noteSize, noteStep, false, '', 28, 0.045)
+      quoteObj = label(quoteFit.lines, quoteY, qSize, qStep, true, story.highlight, 28, 0.025)
+      echoObj = label(echoFit.lines, echoY, eSize, eStep, false, '', 28, 0.045)
 
       // Keep reading mirror synced
       syncAria()
@@ -673,27 +688,49 @@ export const openingScene: SceneDefinition<'01'> = {
       mouthY: number,
       behindFront: boolean,
     ) {
-      // Draw multi-tool source labels on the front pass.
+      // Draw multi-tool source labels on the front pass (wraps cleanly across rows for 1..12 tools).
       if (!behindFront && story.tools.length && phase === 'sealed') {
         const toolsA = ease(0.12, 0.6, t) * (t >= PACK_END ? clamp(1 - (t - PACK_END) / 0.4) : 1)
         if (toolsA > 0.01) {
           sky.save()
           sky.font = '400 10.5px "SF Mono",Menlo,monospace'
           sky.textBaseline = 'middle'
-          sky.textAlign = 'center'
-          const totalW = 270,
-            xStart = 195 - totalW / 2
-          const yTools = gatherNoteY - 18
-          for (let i = 0; i < story.tools.length; i++) {
-            const tx = xStart + (i / (story.tools.length - 1)) * totalW
-            sky.globalAlpha = toolsA * 0.85
-            sky.fillStyle = '#5c82ff'
-            sky.beginPath()
-            sky.arc(tx - sky.measureText(story.tools[i]).width / 2 - 7, yTools, 2.2, 0, tau)
-            sky.fill()
-            sky.globalAlpha = toolsA * 0.74
-            sky.fillText(story.tools[i], tx + 2, yTools)
+          sky.textAlign = 'left'
+          const gap = 16
+          const dotW = 10
+          const maxRowW = 330
+          const rows: Array<Array<{ label: string; w: number }>> = []
+          let curRow: Array<{ label: string; w: number }> = []
+          let curW = 0
+          for (const tool of story.tools) {
+            const w = dotW + sky.measureText(tool).width
+            if (curRow.length > 0 && curW + gap + w > maxRowW) {
+              rows.push(curRow)
+              curRow = [{ label: tool, w }]
+              curW = w
+            } else {
+              curW += (curRow.length > 0 ? gap : 0) + w
+              curRow.push({ label: tool, w })
+            }
           }
+          if (curRow.length) rows.push(curRow)
+          const rowStep = 16
+          const baseRowY = gatherNoteY - 18 - (rows.length - 1) * rowStep
+          rows.forEach((row, ri) => {
+            const rowW = row.reduce((s, it) => s + it.w, 0) + gap * (row.length - 1)
+            let ux = 195 - rowW / 2
+            const yTools = baseRowY + ri * rowStep
+            for (const it of row) {
+              sky.globalAlpha = toolsA * 0.85
+              sky.fillStyle = '#5c82ff'
+              sky.beginPath()
+              sky.arc(ux + 2.2, yTools, 2.2, 0, tau)
+              sky.fill()
+              sky.globalAlpha = toolsA * 0.74
+              sky.fillText(it.label, ux + dotW, yTools)
+              ux += it.w + gap
+            }
+          })
           sky.restore()
         }
       }

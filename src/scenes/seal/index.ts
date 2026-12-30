@@ -1,4 +1,4 @@
-import { createCanvasText } from '../shared/canvasText'
+import { createCanvasText, wrapCanvasLine } from '../shared/canvasText'
 import {
   clamp,
   ease,
@@ -94,7 +94,7 @@ export const sealScene: SceneDefinition<'10'> = {
     const drawBackground = createPaperBackground(bg, paperColor, mutedColor)
 
     // Typography helpers (identical to 01-开场胶囊)
-    const { textFont, label } = createCanvasText(sky, 0.92)
+    const { textFont, label, fitLines } = createCanvasText(sky, 0.92)
 
     function print(
       ctx: CanvasRenderingContext2D,
@@ -677,7 +677,8 @@ export const sealScene: SceneDefinition<'10'> = {
       writeHeadObj = label([story.writeTitle], headY, headSize, headStep, true, '', 28, 0.025)
       sealedHeadObj = label([story.sealedTitle], headY, headSize, headStep, true, '', 28, 0.025)
       const closeLines = sealedNote.length > 0 ? story.closingWithNote : story.closingPlain
-      closingObj = label(closeLines, closingY, noteSize, noteStep, false, '', 28, 0.045)
+      const closeFit = fitLines(closeLines, noteSize, 13.5, false, 334, 2, 0.045, '', true)
+      closingObj = label(closeFit.lines, closingY, closeFit.size, closeFit.size * 1.76, false, '', 28, 0.045)
     }
 
     function updateInputUi() {
@@ -1065,20 +1066,48 @@ export const sealScene: SceneDefinition<'10'> = {
         908,
       )
 
-      // Archetype title + public quote
-      ctx.font = '600 48px "Glow Sans SC Extended",sans-serif'
+      // Archetype title + public quote (auto-shrink and wrap cleanly inside 900px safe width)
+      const cardSafeW = 900
+      let archSz = 48
       ctx.fillStyle = '#181a20'
-      ctx.fillText(story.archetype, W / 2, 1022)
-      ctx.font = '400 28px "Glow Sans SC Extended",sans-serif'
+      ctx.textAlign = 'center'
+      ctx.font = `600 ${archSz}px "Glow Sans SC Extended",sans-serif`
+      while (archSz > 36 && ctx.measureText(story.archetype).width > cardSafeW) {
+        archSz -= 2
+        ctx.font = `600 ${archSz}px "Glow Sans SC Extended",sans-serif`
+      }
+      const archLines = wrapCanvasLine(ctx, story.archetype, cardSafeW, 0)
+      const archLH = round(archSz * 1.32)
+      let cyCard = archLines.length > 1 ? 986 : 1018
+      for (const ln of archLines) {
+        ctx.fillText(ln, W / 2, cyCard)
+        cyCard += archLH
+      }
+
+      let pqSz = 28
       ctx.fillStyle = '#5a606d'
-      ctx.fillText(story.posterQuote, W / 2, 1098)
+      ctx.font = `400 ${pqSz}px "Glow Sans SC Extended",sans-serif`
+      let pqLines = wrapCanvasLine(ctx, story.posterQuote, 880, 0)
+      while (pqLines.length > 2 && pqSz > 22) {
+        pqSz -= 2
+        ctx.font = `400 ${pqSz}px "Glow Sans SC Extended",sans-serif`
+        pqLines = wrapCanvasLine(ctx, story.posterQuote, 880, 0)
+      }
+      cyCard = max(cyCard + 12, archLines.length > 1 ? 1090 : 1098)
+      const pqLH = round(pqSz * 1.48)
+      for (const ln of pqLines) {
+        ctx.fillText(ln, W / 2, cyCard)
+        cyCard += pqLH
+      }
 
       // Opt-in note strip (default OFF for privacy-safe sharing)
       if (includeNoteCb.checked && sealedNote.length > 0) {
         const nw = 820,
-          nh = 92,
-          nx = (W - nw) / 2,
-          ny = 1168
+          nx = (W - nw) / 2
+        ctx.font = '400 21px "Glow Sans SC Extended",sans-serif'
+        const noteLines = wrapCanvasLine(ctx, `给 ${nextYr}：「${sealedNote}」`, nw - 56, 0).slice(0, 2)
+        const nh = noteLines.length > 1 ? 104 : 84
+        const ny = max(1168, cyCard + 12)
         ctx.fillStyle = 'rgba(36,79,255,.06)'
         ctx.fillRect(nx, ny, nw, nh)
         ctx.strokeStyle = 'rgba(36,79,255,.28)'
@@ -1086,11 +1115,13 @@ export const sealScene: SceneDefinition<'10'> = {
         ctx.strokeRect(nx, ny, nw, nh)
         ctx.fillStyle = '#244fff'
         ctx.fillRect(nx, ny, 6, nh)
-        ctx.font = '400 21px "Glow Sans SC Extended",sans-serif'
         ctx.fillStyle = '#181a20'
         ctx.textAlign = 'left'
-        const disp = sealedNote.length > 26 ? sealedNote.slice(0, 25) + '…' : sealedNote
-        ctx.fillText(`给 ${nextYr}：「${disp}」`, nx + 28, ny + nh / 2 + 2)
+        const lh = 32
+        const startY = ny + (nh - (noteLines.length - 1) * lh) / 2 + 2
+        noteLines.forEach((ln, idx) => {
+          ctx.fillText(ln, nx + 28, startY + idx * lh)
+        })
       }
 
       // Footer

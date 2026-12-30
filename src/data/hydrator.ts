@@ -51,6 +51,99 @@ function makeSlug(recipient: string, year: number): string {
   return ascii || `capsule-${year}`
 }
 
+const NO_LINE_START = /^[，。？！；：、》」』）】.,;:!?%…—]$/
+const NO_LINE_END = /^[《「『（【(“‘]$/
+
+function charVisualUnits(ch: string): number {
+  if (/\s/.test(ch)) return 0.36
+  if (/[\u0020-\u007e]/.test(ch)) return 0.56
+  return 1
+}
+
+function textVisualUnits(str: string): number {
+  let u = 0
+  for (const ch of [...str]) u += charVisualUnits(ch)
+  return u
+}
+
+function tokenizeKeep(text: string, keepTogether?: string): string[] {
+  const parts: Array<{ text: string; atomic: boolean }> = []
+  if (keepTogether && text.includes(keepTogether)) {
+    const idx = text.indexOf(keepTogether)
+    if (idx > 0) parts.push({ text: text.slice(0, idx), atomic: false })
+    parts.push({ text: keepTogether, atomic: true })
+    if (idx + keepTogether.length < text.length) {
+      parts.push({ text: text.slice(idx + keepTogether.length), atomic: false })
+    }
+  } else {
+    parts.push({ text, atomic: false })
+  }
+
+  const rawTokens: string[] = []
+  for (const part of parts) {
+    if (part.atomic) {
+      rawTokens.push(part.text)
+      continue
+    }
+    const chars = [...part.text]
+    let i = 0
+    while (i < chars.length) {
+      const ch = chars[i]
+      if (/[A-Za-z0-9]/.test(ch)) {
+        let j = i + 1
+        while (j < chars.length && /[A-Za-z0-9:./_-]/.test(chars[j])) j++
+        rawTokens.push(chars.slice(i, j).join(''))
+        i = j
+      } else {
+        rawTokens.push(ch)
+        i++
+      }
+    }
+  }
+
+  // Attach trailing closing punctuation to previous token & opening punctuation to next token
+  const merged: string[] = []
+  for (let i = 0; i < rawTokens.length; i++) {
+    const tok = rawTokens[i]
+    if (merged.length > 0 && tok.length === 1 && NO_LINE_START.test(tok)) {
+      merged[merged.length - 1] += tok
+    } else if (i + 1 < rawTokens.length && tok.length === 1 && NO_LINE_END.test(tok)) {
+      rawTokens[i + 1] = tok + rawTokens[i + 1]
+    } else {
+      merged.push(tok)
+    }
+  }
+  return merged
+}
+
+function wrapByUnits(text: string, maxUnits: number, keepTogether?: string): string[] {
+  const clean = text.trim()
+  if (!clean) return []
+  if (textVisualUnits(clean) <= maxUnits) return [clean]
+
+  const tokens = tokenizeKeep(clean, keepTogether)
+  const lines: string[] = []
+  let cur = ''
+  let curUnits = 0
+
+  for (const tok of tokens) {
+    const trimmedTok = cur.length === 0 ? tok.replace(/^\s+/, '') : tok
+    if (!trimmedTok) continue
+    const tokUnits = textVisualUnits(trimmedTok)
+    if (cur.length > 0 && curUnits + tokUnits > maxUnits) {
+      lines.push(cur.trimEnd())
+      const nextTok = tok.replace(/^\s+/, '')
+      cur = nextTok
+      curUnits = textVisualUnits(nextTok)
+    } else {
+      cur += trimmedTok
+      curUnits += tokUnits
+    }
+  }
+  if (cur.trim()) lines.push(cur.trimEnd())
+  return lines.length ? lines : [clean]
+}
+
 /**
  * Split a short Chinese sentence cleanly into 2 balanced visual lines without orphan punctuation
  * and without splitting across a `keepTogether` highlight span.
@@ -67,6 +160,15 @@ export function splitTwoLines(text: string, maxFirst = 14, keepTogether?: string
   const keepStart = keepTogether ? clean.indexOf(keepTogether) : -1
   const keepEnd = keepStart >= 0 && keepTogether ? keepStart + keepTogether.length : -1
   const splitsHighlight = (cut: number) => keepStart >= 0 && cut > keepStart && cut < keepEnd
+  const isBadBoundary = (cut: number) => {
+    if (cut <= 0 || cut >= clean.length) return true
+    if (splitsHighlight(cut)) return true
+    const nextCh = clean[cut]
+    const prevCh = clean[cut - 1]
+    if (NO_LINE_START.test(nextCh)) return true
+    if (NO_LINE_END.test(prevCh)) return true
+    return false
+  }
 
   const puncts = ['，', '、', '；', '：', '。', '？', '！', '——', ' ']
   const mid = Math.ceil(clean.length / 2)
@@ -74,8 +176,9 @@ export function splitTwoLines(text: string, maxFirst = 14, keepTogether?: string
   let bestDist = Infinity
   for (let i = 2; i < clean.length - 2; i++) {
     if (puncts.includes(clean[i])) {
-      const cut = i + 1
-      if (splitsHighlight(cut)) continue
+      let cut = i + 1
+      while (cut < clean.length && NO_LINE_START.test(clean[cut])) cut++
+      if (isBadBoundary(cut)) continue
       const dist = Math.abs(cut - mid)
       if (dist < bestDist) {
         bestDist = dist
@@ -86,7 +189,7 @@ export function splitTwoLines(text: string, maxFirst = 14, keepTogether?: string
   if (best > 0) {
     return [clean.slice(0, best).trim(), clean.slice(best).trim()]
   }
-  if (clean.length <= maxFirst) return [clean, '']
+  if (textVisualUnits(clean) <= maxFirst) return [clean, '']
 
   let cut = Math.min(maxFirst, Math.ceil(clean.length / 2))
   if (splitsHighlight(cut)) {
@@ -98,54 +201,57 @@ export function splitTwoLines(text: string, maxFirst = 14, keepTogether?: string
       cut = after
     }
   }
-  return [clean.slice(0, cut), clean.slice(cut)]
+  while (cut < clean.length - 1 && NO_LINE_START.test(clean[cut])) cut++
+  while (cut > 2 && NO_LINE_END.test(clean[cut - 1])) cut--
+  if (cut >= clean.length) return [clean, '']
+  return [clean.slice(0, cut).trim(), clean.slice(cut).trim()]
 }
 
 /**
- * Split short prose into 2–4 readable short lines for card/scramble display,
- * keeping an optional `keepTogether` highlight unbroken on a single line.
+ * Split short prose into readable lines for card/scramble display,
+ * keeping an optional `keepTogether` highlight unbroken on a single line
+ * and never dumping overflowing text onto a single runaway line.
  */
 export function splitProseLines(
   text: string,
   maxPerLine = 16,
-  maxLines = 4,
+  _maxLines = 4,
   keepTogether?: string,
 ): string[] {
   const raw = text.trim()
   if (!raw) return []
   if (raw.includes('\n')) {
-    return raw.split('\n').map(s => s.trim()).filter(Boolean)
+    return raw
+      .split('\n')
+      .map(s => s.trim())
+      .filter(Boolean)
+      .flatMap(line => wrapByUnits(line, maxPerLine, keepTogether))
   }
 
-  const clauses = (raw.match(/[^，。？！；：\n]+[，。？！；：”’」』]?/g) ?? [raw])
+  // Keep consecutive closing punctuation (e.g. 。」 / ？」) attached to its clause
+  const clauses = (raw.match(/[^，。？！；：\n]+[，。？！；：、”’」』）】]*/g) ?? [raw])
     .map(s => s.trim())
     .filter(Boolean)
 
-  const lines: string[] = []
+  // Pack short adjacent clauses up to maxPerLine, and wrap any long clause cleanly
+  const packed: string[] = []
   for (const clause of clauses) {
-    if (lines.length === 0) {
-      lines.push(clause)
-    } else if (lines[lines.length - 1].length + clause.length <= maxPerLine) {
-      lines[lines.length - 1] += clause
-    } else if (lines.length < maxLines) {
-      lines.push(clause)
+    if (packed.length > 0 && textVisualUnits(packed[packed.length - 1] + clause) <= maxPerLine) {
+      packed[packed.length - 1] += clause
     } else {
-      lines[lines.length - 1] += clause
+      packed.push(clause)
     }
   }
 
-  // If a single line is still very long and we have room, gently wrap it without breaking keepTogether.
-  if (lines.length === 1 && lines[0].length > maxPerLine + 2 && maxLines >= 2) {
-    const [a, b] = splitTwoLines(lines[0], maxPerLine, keepTogether)
-    return b ? [a, b] : [a]
-  }
+  const lines = packed.flatMap(chunk =>
+    textVisualUnits(chunk) > maxPerLine ? wrapByUnits(chunk, maxPerLine, keepTogether) : [chunk],
+  )
 
-  // Repair if keepTogether accidentally got split across adjacent lines.
+  // Repair if keepTogether accidentally got split across adjacent lines
   if (keepTogether && !lines.some(l => l.includes(keepTogether))) {
     const joined = lines.join('')
     if (joined.includes(keepTogether)) {
-      const [a, b] = splitTwoLines(joined, maxPerLine, keepTogether)
-      return b ? [a, b] : [a]
+      return wrapByUnits(joined, maxPerLine, keepTogether)
     }
   }
 

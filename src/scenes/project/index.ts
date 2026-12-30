@@ -9,6 +9,7 @@ import {
   TAU as tau,
 } from '../../core/AsciiEffects'
 import { createMark, createGridFlight } from '../shared/flight'
+import { wrapCanvasLine } from '../shared/canvasText'
 import type { SceneDefinition } from '../../core/SceneTypes'
 import html from './template.html?raw'
 import css from './style.css?raw'
@@ -465,7 +466,7 @@ export const projectScene: SceneDefinition<'06'> = {
       const items = story.items
       let sz = min(13.8, max(10.5, round(w * 0.056 * 10) / 10))
       const maxTW = w - 62
-      while (sz > 9.5) {
+      while (sz > 8.5) {
         sky.font = '400 ' + sz + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif'
         let widest = 0
         for (const it of items) {
@@ -928,56 +929,73 @@ export const projectScene: SceneDefinition<'06'> = {
       sky.textAlign = 'center'
       sky.textBaseline = 'middle'
 
+      const maxTW = w - 44
       if (sub) {
+        let subSz = 13
+        sky.font = '400 ' + subSz + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif'
+        while (subSz > 9.5 && sky.measureText(sub).width > w - 38) {
+          subSz -= 0.5
+          sky.font = '400 ' + subSz + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif'
+        }
         sky.globalAlpha = 0.62 * alphaMult * ease(0.05, 0.55, titleP)
         sky.fillStyle = '#181a20'
-        sky.font = '400 13px "Glow Sans SC Extended", "PingFang SC", sans-serif'
-        sky.fillText(sub, cx, cy - 44)
+        sky.fillText(sub, cx, cy - 48)
       }
 
-      // Hero work title — auto-shrinks gracefully if longer than pageW - 44
+      // Hero work title — auto-shrinks and wraps cleanly if longer than pageW - 44
       let heroSize = 28
       sky.font =
         '600 ' + (heroSize * 0.9).toFixed(1) + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif'
-      const maxTW = w - 44
-      while (heroSize > 20 && sky.measureText(main).width > maxTW) {
+      while (heroSize > 16 && sky.measureText(main).width > maxTW) {
         heroSize -= 1
         sky.font =
           '600 ' + (heroSize * 0.9).toFixed(1) + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif'
       }
+      const mainLines = wrapCanvasLine(sky, main, maxTW, 0)
+      const mainLH = round(heroSize * 1.12)
+      const mainCenterY = sub ? cy - 12 : cy - 14
+      const mainStartY = mainCenterY - ((mainLines.length - 1) * mainLH) / 2
 
-      const chars = [...main]
       if (titleP < 0.96 && !scene.reducedMotion) {
         const tTick = floor(clock * 18)
-        const totalW = sky.measureText(main).width
-        let curX = cx - totalW / 2
-        sky.textAlign = 'left'
-        chars.forEach((ch, ci) => {
-          const cw = sky.measureText(ch).width
-          const cp = clamp((titleP - ci * 0.08) / 0.55)
-          if (cp < 0.82) {
-            const gIdx = scrambleGlyphs[floor(hash(ci * 59 + tTick * 17) * scrambleGlyphs.length)] || 0
-            mark(gIdx, 2, curX + cw / 2, cy - 10, 15, 19, 0.92 * alphaMult)
+        let charIdx = 0
+        mainLines.forEach((line, li) => {
+          const ly = mainStartY + li * mainLH
+          const totalW = sky.measureText(line).width
+          let curX = cx - totalW / 2
+          sky.textAlign = 'left'
+          for (const ch of [...line]) {
+            const cw = sky.measureText(ch).width
+            const cp = clamp((titleP - charIdx * 0.08) / 0.55)
+            if (cp < 0.82) {
+              const gIdx = scrambleGlyphs[floor(hash(charIdx * 59 + tTick * 17) * scrambleGlyphs.length)] || 0
+              mark(gIdx, 2, curX + cw / 2, ly, 15, 19, 0.92 * alphaMult)
+            }
+            if (cp > 0.25) {
+              sky.globalAlpha = ease(0.25, 0.9, cp) * alphaMult
+              sky.fillStyle = cp < 0.72 ? '#244fff' : '#181a20'
+              sky.fillText(ch, curX, ly)
+            }
+            curX += cw
+            charIdx++
           }
-          if (cp > 0.25) {
-            sky.globalAlpha = ease(0.25, 0.9, cp) * alphaMult
-            sky.fillStyle = cp < 0.72 ? '#244fff' : '#181a20'
-            sky.fillText(ch, curX, cy - 10)
-          }
-          curX += cw
         })
       } else {
         sky.globalAlpha = alphaMult
         sky.fillStyle = '#181a20'
-        sky.fillText(main, cx, cy - 10)
+        sky.textAlign = 'center'
+        mainLines.forEach((line, li) => {
+          sky.fillText(line, cx, mainStartY + li * mainLH)
+        })
       }
 
       // Summary meta + concise outcome under finished title
+      const spanY = mainLines.length > 1 ? max(cy + 24, mainStartY + mainLines.length * mainLH + 2) : cy + 20
       sky.textAlign = 'center'
       sky.globalAlpha = 0.88 * alphaMult * ease(0.2, 0.75, titleP)
       sky.fillStyle = '#244fff'
       sky.font = '400 11.5px "Glow Sans SC Extended", "PingFang SC", sans-serif'
-      sky.fillText(story.span, cx, cy + 20)
+      sky.fillText(story.span, cx, spanY)
 
       const totalItems = story.items.length
       const cutCnt = totalCutCount()
@@ -994,7 +1012,7 @@ export const projectScene: SceneDefinition<'06'> = {
         microSz -= 0.5
         sky.font = '400 ' + microSz + 'px "Glow Sans SC Extended", "PingFang SC", sans-serif'
       }
-      sky.fillText(microTxt, cx, cy + 37)
+      sky.fillText(microTxt, cx, spanY + 17)
       sky.restore()
 
       // Signature rotated electric-blue double-border completion stamp (bottom-right)
@@ -1192,8 +1210,21 @@ export const projectScene: SceneDefinition<'06'> = {
       }
 
       headY = round(49 - 18 * c)
-      $('header').style.top = headY + 'px'
-      $('#project-bar').style.top = round(102 - 18 * c) + 'px'
+      const headerEl = $('header')
+      headerEl.style.top = headY + 'px'
+      titleEl.textContent = story.title
+      titleEl.style.whiteSpace = 'nowrap'
+      let titleFs = 26
+      titleEl.style.fontSize = titleFs + 'px'
+      const titleMaxW = 294
+      while (titleFs > 20 && titleEl.scrollWidth > titleMaxW) {
+        titleFs -= 0.5
+        titleEl.style.fontSize = titleFs + 'px'
+      }
+      if (titleEl.scrollWidth > titleMaxW) titleEl.style.whiteSpace = 'normal'
+      const srHeader = $('#sheet').getBoundingClientRect()
+      const headerBot = round((headerEl.getBoundingClientRect().bottom - srHeader.top) / (ratio || 1))
+      $('#project-bar').style.top = max(round(102 - 18 * c), headerBot + 10) + 'px'
       $('#count-num').style.fontSize = round(36 - 5 * c) + 'px'
       $('#count-denom').style.fontSize = round(14 - 1.5 * c) + 'px'
 
@@ -1254,7 +1285,9 @@ export const projectScene: SceneDefinition<'06'> = {
       introStageEl.style.top = introTop + 'px'
 
       // Manuscript page fills available corridor between project bar and progress track
-      const corridorTop = round(156 - 18 * c)
+      const sr0 = $('#sheet').getBoundingClientRect()
+      const pbBot = round((projectBarEl.getBoundingClientRect().bottom - sr0.top) / (ratio || 1))
+      const corridorTop = max(round(156 - 18 * c), pbBot + 10)
       const corridorBot = progTop - round(18 - 6 * c)
       const corridorH = max(200, corridorBot - corridorTop)
       const pageH = max(190, min(corridorH - 4, round(308 - 44 * c)))

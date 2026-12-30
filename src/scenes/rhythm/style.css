@@ -111,6 +111,7 @@
 }
 .scene-host[data-sid='02'] article {
   left: 29px;
+  right: 29px;
   font:
     400 16px/1.85 'Glow Sans SC Extended',
     'PingFang SC',
@@ -121,7 +122,9 @@
 }
 .scene-host[data-sid='02'] article span {
   display: block;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 .scene-host[data-sid='02'] article i {
   display: inline-block;

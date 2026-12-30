@@ -119,7 +119,7 @@ export const shiftScene: SceneDefinition<'07'> = {
     const row2Glyphs = ['-', '~', '=', ':', '.'].map(idxOf).filter((i) => i >= 0)
     const row3Glyphs = [':', '.', '~', "'"].map(idxOf).filter((i) => i >= 0)
 
-    const { textFont, label } = createCanvasText(sky, 0.91)
+    const { textFont, label, wrapLines, fitLines } = createCanvasText(sky, 0.91)
     type Label = ReturnType<typeof label>
 
     function print(
@@ -314,55 +314,68 @@ export const shiftScene: SceneDefinition<'07'> = {
       const headSize = 28 - 2 * c,
         headStep = 34 - 4 * c
       surfaceY = headY + headStep * 2 + 22 - 8 * c
-      const fitLineSize = (lines: string[], baseSize: number, bold: boolean, maxW: number) => {
-        let sz = baseSize
-        const track = bold ? 0.025 : 0.045
-        while (sz > 13.5) {
-          sky.font = textFont(sz, bold)
-          const wMax = max(0, ...lines.map((l) => sky.measureText(l).width + [...l].length * sz * track))
-          if (wMax <= maxW) break
-          sz -= 0.5
-        }
-        return sz
-      }
-      const bSize = fitLineSize([...story.before.lines, ...story.after.lines], 18 - 1.5 * c, false, 332)
-      const bStep = 30 - 5 * c
+      const bBase = 18 - 1.5 * c
+      const beforeFit = fitLines(story.before.lines, bBase, 13.5, false, 332, 3, 0.045, '', false)
+      const afterFit = fitLines(
+        story.after.lines,
+        bBase,
+        13.5,
+        false,
+        332,
+        3,
+        0.045,
+        story.after.highlight || '',
+        false,
+      )
+      const bSize = min(beforeFit.size, afterFit.size)
+      const beforeWrapped = wrapLines(story.before.lines, bSize, false, 332, 0.045, '', false)
+      const afterWrapped = wrapLines(
+        story.after.lines,
+        bSize,
+        false,
+        332,
+        0.045,
+        story.after.highlight || '',
+        false,
+      )
+      const bStep = min(30 - 5 * c, round(bSize * 1.66))
+      const maxQuoteRows = max(2, beforeWrapped.length, afterWrapped.length)
       const tagSize = 14 - 1 * c,
         tagStep = 21 - 2 * c
       quoteTop = surfaceY + tagStep + 6 - 2 * c
 
-      waterY = quoteTop + bStep * 3 + 64 - 16 * c
+      waterY = max(quoteTop + bStep * maxQuoteRows + 24, quoteTop + bStep * 3 + 64 - 16 * c)
       bubbleR = 60 - 9 * c
       bubbleX = 195
       bubbleY = waterY + 148 - 32 * c
       waterBottom = bubbleY + bubbleR + 34 - 8 * c
 
-      const hSize = 21.5 - 2.5 * c,
-        hStep = 30 - 4.5 * c
-      const rSize = fitLineSize(story.reflection, 16.5 - 1.3 * c, false, 332),
-        rStep = 28.5 - 4.8 * c
-      // Check headline width against right safe margin (390-28=362)
-      const hMaxW = 334
-      let actualHSize = hSize
-      while (actualHSize > 17.5) {
-        sky.font = textFont(actualHSize, true)
-        const wMax = max(
-          ...story.headline.map((l) => sky.measureText(l).width + [...l].length * actualHSize * 0.025),
-        )
-        if (wMax <= hMaxW) break
-        actualHSize -= 0.5
-      }
-      btnTop = height - 74 + 10 * c
-      headlineY = max(waterBottom + 24 - 6 * c, height - 244 + 38 * c)
-      reflY = headlineY + hStep * story.headline.length + 12 - 4 * c
+      const headFit = fitLines(story.headline, 21.5 - 2.5 * c, 15, true, 334, 2, 0.025, '', true)
+      const actualHSize = headFit.size
+      const hStep = min(30 - 4.5 * c, round(actualHSize * 1.44))
+      const reflFit = fitLines(story.reflection, 16.5 - 1.3 * c, 13, false, 332, 3, 0.045, '', true)
+      const rSize = reflFit.size
+      const rStep = min(28.5 - 4.8 * c, round(rSize * 1.72))
 
-      // Guarantee reflection never crowds bottom action button on short viewports
-      const maxBottom = btnTop - 12
-      const estBottom = reflY + rStep * story.reflection.length
+      btnTop = height - 48 + 6 * c
+      headlineY = max(waterBottom + 24 - 6 * c, height - 244 + 38 * c)
+      reflY = headlineY + hStep * headFit.lines.length + 12 - 4 * c
+
+      // Guarantee reflection never crowds bottom edge & headline never collides with bubble
+      const maxBottom = btnTop - 10
+      const estBottom = reflY + rStep * reflFit.lines.length
       if (estBottom > maxBottom) {
         const shift = estBottom - maxBottom
         headlineY -= shift
         reflY -= shift
+        if (headlineY < bubbleY + bubbleR + 18) {
+          const minWaterY = quoteTop + bStep * maxQuoteRows + 16
+          const availWater = max(116, headlineY - 16 - minWaterY)
+          bubbleR = min(bubbleR, max(40, round(availWater * 0.34)))
+          waterY = max(minWaterY, headlineY - 18 - bubbleR * 2 - 42)
+          bubbleY = round(waterY + (headlineY - 16 - waterY) * 0.56)
+          waterBottom = bubbleY + bubbleR + 16
+        }
       }
 
       replay.style.top = headY - 6 + 'px'
@@ -419,9 +432,9 @@ export const shiftScene: SceneDefinition<'07'> = {
         29,
         0.05,
       )
-      earlyQuote = label(story.before.lines, quoteTop, bSize, bStep, false, '', 29, 0.045)
+      earlyQuote = label(beforeWrapped, quoteTop, bSize, bStep, false, '', 29, 0.045)
       laterQuote = label(
-        story.after.lines,
+        afterWrapped,
         quoteTop,
         bSize,
         bStep,
@@ -430,8 +443,8 @@ export const shiftScene: SceneDefinition<'07'> = {
         29,
         0.045,
       )
-      headlineObj = label(story.headline, headlineY, actualHSize, hStep, true, '', 28, 0.025)
-      reflObj = label(story.reflection, reflY, rSize, rStep, false, '', 29, 0.045)
+      headlineObj = label(headFit.lines, headlineY, actualHSize, hStep, true, '', 28, 0.025)
+      reflObj = label(reflFit.lines, reflY, rSize, rStep, false, '', 29, 0.045)
 
       // Excerpt labels for inside compact bubble
       earlyTagB = label([story.before.period], 0, 18 - 1.5 * c, 24, true, '', 0, 0.04)

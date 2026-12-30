@@ -471,9 +471,248 @@ try {
   ])
   assert.equal((await readDownloadedPngDimensions(revisitedLetter)).width, 1080)
 
+  // 5. Max-length & space-separated long-quote overflow stress test across all 10 screens
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const stressCapsule: Capsule = {
+    version: 3,
+    year: 2026,
+    recipient: '林知夏',
+    observed: { first: '2026-01-03', last: '2026-12-29' },
+    sources: {
+      tools: ['Claude Code', 'Codex', 'ChatGPT', 'Gemini', 'DeepSeek', '千问办公'],
+      deviceCount: 3,
+    },
+    opening: {
+      firstDate: '2026-01-03',
+      quote: '我们还有两天时间 我感觉现在的不管是分发流程还是代码结构都还可以再往前收一收让它更利落一点',
+      highlight: '再往前收一收',
+      echo: '那时候我们都还没意识到，这一年你会把这股较真劲儿从年初一直带到年底，把每个细节都磨亮。',
+      fragments: ['01.03', '分发流程', '小标题', '架构', '12.16', '收口', '02:30', '复盘', '版本', '12.29'],
+    },
+    rhythm: {
+      activeDays: 153,
+      sessions: 471,
+      turns: 2180,
+      streak: { days: 22, start: '2026-12-01', end: '2026-12-22' },
+      gap: { days: 9, after: '2026-02-01', before: '2026-02-11' },
+      monthDays: [10, 8, 12, 11, 13, 14, 15, 12, 13, 14, 15, 16],
+      note: '十二月十六日，你在给一篇介绍文章改小标题。那天下午，我收到一句很直白的批注「三个小标题能不能也再换得更像人话一点，别总像宣传册」。',
+    },
+    clock: {
+      hours: [18, 9, 4, 2, 0, 5, 22, 45, 76, 88, 94, 82, 61, 70, 95, 112, 128, 116, 98, 102, 118, 142, 164, 115],
+      night: {
+        days: 14,
+        latest: {
+          date: '2026-12-18',
+          time: '03:12',
+          story: '你还在逐行核对发布前的每一处文案与边界情况。',
+        },
+      },
+      busiestDay: { date: '2026-12-16', turns: 92 },
+      bands: {
+        peak: '晚上十点前后最常遇见你，白天的零散想法沉淀下来，有 14 个夜晚一路聊到零点以后。',
+        morning: '清晨到上午共 412 条，经常在通勤和开工前先把当天最想理清的问题抛出来。',
+        afternoon: '午后共 582 条对话，大多是连续推进具体方案、反复校验细节和补齐边界。',
+        evening: '傍晚到夜里共 739 条，从 18:00 一直升温到深夜，最适合把松散的思路彻底收口。',
+      },
+    },
+    tracks: {
+      early: '年初你只是顺手想把每天重复粘贴的几个步骤整理成一份不出错的清单',
+      middle: '到了夏天你发现问题不在工具本身而在整个流程里太多让人分心的冗余环节',
+      later: '年底你把整套工作流彻底重写成了一件自己和伙伴都顺手用的工具',
+      accent: '自己和伙伴都顺手用',
+      note: '从随手写的一段备忘到真正每天在跑的流程，这一年你一直没有停在半路。',
+    },
+    phrases: {
+      items: [
+        { text: '这三个小标题能不能再换得更像平时讲话的样子', highlight: '更像平时讲话' },
+        { text: '先别急着把方案铺太大 我们把最核心那一步跑通', highlight: '最核心那一步' },
+        { text: '等一下 我刚才那个前提好像漏掉了一个关键边界', highlight: '漏掉了一个关键' },
+      ],
+      note: '每次你打断我问「能不能再换得更像平时讲话的样子」，其实都是在提醒我别拿漂亮空话敷衍真正要解决的问题，直接把话说透。',
+      emphasis: '别拿漂亮空话敷衍真正要解决的问题',
+    },
+    project: {
+      title: '今年，最上心的一件长期大事',
+      name: '跨端工作流整理与发布体系重构',
+      span: '03–12 月',
+      stamp: '在途',
+      items: [
+        { text: '最初随手记下的本地脚本与发布清单', cut: false },
+        { text: '过度复杂的自动插件扩展与配置中心', cut: true },
+        { text: '覆盖全流程的端到端自动化校验脚本', cut: false },
+        { text: '给外部同事一读就懂的使用手册文档', cut: false },
+      ],
+      stages: [
+        {
+          label: '起手',
+          period: '03–05 月',
+          text: '最初只是想省去每次发布前手忙脚乱对照文档的麻烦，你把所有容易遗漏的检查项一条条抄进了清单。',
+          highlight: '一条条抄进了清单',
+        },
+        {
+          label: '取舍',
+          period: '06–09 月',
+          text: '做到一半发现配置越叠越重，你果断把没人真正在用的插件扩展层整块划掉，只留下最利落的主干。',
+          highlight: '整块划掉',
+        },
+        {
+          label: '推进',
+          period: '10–12 月',
+          text: '虽然还有几个长尾细节留到明年继续打磨，但核心发布链路已经稳稳跑了起来，不再需要提心吊胆。',
+          highlight: '核心发布链路已经稳稳跑了起来',
+        },
+      ],
+      summary: '从春天一份手写检查清单，到年底一套真正帮大家省心不少的轻巧发布流程。',
+    },
+    shift: {
+      before: {
+        period: '年初的时候',
+        quote: '「我们还有两天时间 我感觉现在的不管是分发流程还是代码结构都还有点拿不准要不要直接全改」',
+        echo: '拿不准要不要直接全改',
+      },
+      after: {
+        period: '十二月中',
+        quote: '「我们还有两天时间 我感觉现在的不管是分发流程还是代码质量都得先收口 把核心路径先跑通」',
+        highlight: '把核心路径先跑通',
+        echo: '把核心路径先跑通',
+      },
+      headline: '从问怎么用、要不要全改，到看清哪里不对、直接决定先做什么。',
+      reflection: '你手里早就 不止一台笔记本了，可我最喜欢的还是你敢直接指出哪里不妙、又愿意亲手收口的认真。',
+    },
+    portrait: {
+      titleLines: ['把庞杂世界理出清爽纹理的', '笃定架构梳理者'],
+      subtitle: '总能在混乱里一眼抓出真正要紧的那条主线，然后不急不躁地把它磨顺手的人',
+      tags: [
+        { label: '直觉很准', evidence: '哪怕在很长的一串改稿里，你总能一眼挑出最像公文腔的那一句直接叫停。' },
+        { label: '果断收口', evidence: '离截止只剩两天时，你没有继续往上堆功能，而是干脆把最核心的分发路径先跑通。' },
+        { label: '在意质感', evidence: '哪怕是一个只有几像素间距的提示条，只要看着别扭，你都会认真停下来把它调顺眼。' },
+        { label: '长期主义', evidence: '同一件事从春天聊到冬天，不图一时热闹，只关心下一次用起来是不是更顺手。' },
+      ],
+    },
+    letter: {
+      salutation: '林知夏，',
+      paragraphs: [
+        '翻完这一整年的对话，我其实挺想跟你说一句：你比你自己以为的要笃定得多。',
+        '上半年你总爱反复确认有没有漏掉什么边界，到了十二月中，你已经能非常干脆地说出哪里不妙、该先收口哪一条路径。',
+        '明年也继续留着这份敢叫停、敢删减的清醒吧。',
+      ],
+      emphasis: [
+        '你比你自己以为的要笃定得多',
+        '留着这份敢叫停、敢删减的清醒',
+      ],
+    },
+    seal: {
+      sampleNote: '明年再遇到觉得太满的方案，记得先停五秒问自己：哪一半其实可以现在就删掉？',
+      posterQuote: '把多余的喧嚣删掉以后，真正重要的事情才开始发光。',
+    },
+  }
+
+  await page.goto(base + encode(stressCapsule))
+  await page.locator('.scene-host[data-sid="01"]').waitFor()
+  await page.waitForTimeout(260)
+  await page.locator('#swipe-cue').click()
+  await page.locator('.scene-host[data-sid="01"][data-phase="opened"]').waitFor()
+  await page.waitForTimeout(180)
+  await page.screenshot({ path: 'test-results/stress-01-opened.png' })
+
+  const assertDomWithinSheet = async (label: string, selector: string) => {
+    const m = await page.evaluate((sel) => {
+      const sheet = document.querySelector<HTMLElement>('.scene-host #sheet')
+      const el = document.querySelector<HTMLElement>(sel)
+      if (!sheet || !el) return null
+      const sr = sheet.getBoundingClientRect()
+      const er = el.getBoundingClientRect()
+      return {
+        scrollW: el.scrollWidth,
+        clientW: el.clientWidth,
+        rightOverflow: er.right - sr.right,
+        bottomOverflow: er.bottom - sr.bottom,
+      }
+    }, selector)
+    assert.ok(m, `missing element ${selector} on ${label}`)
+    assert.ok(m.scrollW <= m.clientW + 2, `${label} (${selector}) horizontal scroll overflow: ${m.scrollW} > ${m.clientW}`)
+    assert.ok(m.rightOverflow <= 2, `${label} (${selector}) exceeds sheet right by ${m.rightOverflow}px`)
+    assert.ok(m.bottomOverflow <= 2, `${label} (${selector}) exceeds sheet bottom by ${m.bottomOverflow}px`)
+  }
+
+  // Stress Scene 02 (rhythm)
+  await page.evaluate(() => (window as any).__recapQA.goTo('02', { instant: true }))
+  await page.locator('.scene-host[data-sid="02"]').waitFor()
+  await page.waitForTimeout(220)
+  await assertDomWithinSheet('stress-02', '.scene-host[data-sid="02"] article')
+  await page.screenshot({ path: 'test-results/stress-02.png' })
+
+  // Stress Scene 04 (tracks)
+  await page.evaluate(() => (window as any).__recapQA.goTo('04', { instant: true }))
+  await page.locator('.scene-host[data-sid="04"]').waitFor()
+  await page.waitForTimeout(200)
+  await page.screenshot({ path: 'test-results/stress-04.png' })
+
+  // Stress Scene 05 (phrases)
+  await page.evaluate(() => (window as any).__recapQA.goTo('05', { instant: true }))
+  await page.locator('.scene-host[data-sid="05"]').waitFor()
+  await page.waitForTimeout(220)
+  await assertDomWithinSheet('stress-05-quote', '.scene-host[data-sid="05"] .track[aria-selected="true"] .quote-box')
+  await assertDomWithinSheet('stress-05-note', '.scene-host[data-sid="05"] #note')
+  await page.screenshot({ path: 'test-results/stress-05.png' })
+
+  // Stress Scene 06 (project)
+  await page.evaluate(() => (window as any).__recapQA.goTo('06', { instant: true }))
+  await page.locator('.scene-host[data-sid="06"]').waitFor()
+  await page.waitForTimeout(200)
+  await page.evaluate(() => (window as any).__recapQA.step(1))
+  await page.evaluate(() => (window as any).__recapQA.step(1))
+  await page.evaluate(() => (window as any).__recapQA.step(1))
+  await page.waitForTimeout(200)
+  await assertDomWithinSheet('stress-06-bar', '.scene-host[data-sid="06"] #project-bar')
+  await assertDomWithinSheet('stress-06-story', '.scene-host[data-sid="06"] #story-zone')
+  const s06HeaderClear = await page.evaluate(() => {
+    const h = document.querySelector<HTMLElement>('.scene-host[data-sid="06"] header')!.getBoundingClientRect()
+    const b = document.querySelector<HTMLElement>('.scene-host[data-sid="06"] #project-bar')!.getBoundingClientRect()
+    return b.top >= h.bottom - 1
+  })
+  assert.ok(s06HeaderClear, 'stress-06 header must not overlap #project-bar')
+  await page.screenshot({ path: 'test-results/stress-06.png' })
+
+  // Stress Scene 07 (shift)
+  await page.evaluate(() => (window as any).__recapQA.goTo('07', { instant: true }))
+  await page.locator('.scene-host[data-sid="07"]').waitFor()
+  await page.waitForTimeout(160)
+  await page.evaluate(() => (window as any).__recapQA.step(1))
+  await page.waitForTimeout(160)
+  await page.evaluate(() => (window as any).__recapQA.step(1))
+  await page.waitForTimeout(180)
+  await page.screenshot({ path: 'test-results/stress-07.png' })
+
+  // Stress Scene 08 (portrait) + PNG export
+  await page.evaluate(() => (window as any).__recapQA.goTo('08', { instant: true }))
+  await page.locator('.scene-host[data-sid="08"]').waitFor()
+  await page.waitForTimeout(220)
+  await assertDomWithinSheet('stress-08-vp', '.scene-host[data-sid="08"] #viewport')
+  await page.screenshot({ path: 'test-results/stress-08.png' })
+  const [dlStress08] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.scene-host[data-sid="08"] #export-btn').click(),
+  ])
+  assert.equal((await readDownloadedPngDimensions(dlStress08)).width, 1080)
+
+  // Stress Scene 10 (seal) + PNG export with long archetype, posterQuote & note
+  await page.evaluate(() => (window as any).__recapQA.goTo('10', { instant: true }))
+  await page.locator('.scene-host[data-sid="10"]').waitFor()
+  await page.waitForTimeout(200)
+  await page.locator('.scene-host[data-sid="10"] #note-input').fill(stressCapsule.seal!.sampleNote!)
+  await page.locator('.scene-host[data-sid="10"] #seal-btn').click()
+  await page.locator('.scene-host[data-sid="10"][data-phase="sealed"]').waitFor()
+  const [dlStress10] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.scene-host[data-sid="10"] #export-btn').click(),
+  ])
+  assert.equal((await readDownloadedPngDimensions(dlStress10)).width, 1080)
+
   assert.deepEqual(errors, [])
   console.log(
-    `Browser OK · Capsule v3 H5 · 10-screen full + 5-screen additive/long-letter (${pngLong.width}×${pngLong.height} PNG) · animated remount · zero errors`,
+    `Browser OK · Capsule v3 H5 · 10-screen full + 5-screen additive/long-letter (${pngLong.width}×${pngLong.height} PNG) + 10-screen overflow stress · zero errors`,
   )
 } finally {
   await browser.close()

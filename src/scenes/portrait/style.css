@@ -270,7 +270,9 @@
   letter-spacing: 0.01em;
   color: var(--ink);
   min-height: 28px;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
+  line-break: strict;
 }
 .scene-host[data-sid='08'] #hero-line2 {
   font:
@@ -280,7 +282,9 @@
   color: var(--blue);
   min-height: 42px;
   margin-top: 3px;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
+  line-break: strict;
 }
 .scene-host[data-sid='08'] #hero-sub {
   font:

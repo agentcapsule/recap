@@ -57,7 +57,7 @@ export const tracksScene: SceneDefinition<'04'> = {
       time = 0,
       raf = 0,
       ready = false
-    const { textFont, label } = createCanvasText(sky, 0.91)
+    const { textFont, label, wrapLines, fitLines } = createCanvasText(sky, 0.91)
     type Label = ReturnType<typeof label>
 
     function print(ctx: CanvasRenderingContext2D, obj: Label, opacity = 1, color = ink, offset = 0) {
@@ -151,28 +151,31 @@ export const tracksScene: SceneDefinition<'04'> = {
         ctx.canvas.style.height = height + 'px'
         ctx.setTransform(ctx.canvas.width / 390, 0, 0, ctx.canvas.height / height, 0, 0)
       }
-      const fitSize = (lines: string[], baseSize: number, bold: boolean, maxW: number) => {
-        let sz = baseSize
-        const track = bold ? 0.025 : 0.045
-        while (sz > 13) {
-          sky.font = textFont(sz, bold)
-          const widest = max(0, ...lines.map((l) => sky.measureText(l).width + [...l].length * sz * track))
-          if (widest <= maxW) break
-          sz -= 0.5
-        }
-        return sz
-      }
       headY = 49 - 18 * c
-      base = height - 260 + 19 * c
-      foot = height - 165 + 10 * c
-      const bSize = fitSize([...story.early, ...story.middle], 18 - 1.4 * c, false, 332),
-        bStep = 30 - 6 * c
+      const earlyFit = fitLines(story.early, 18 - 1.4 * c, 13, false, 332, 2, 0.045, '', true)
+      const midFit = fitLines(story.middle, earlyFit.size, 13, false, 316, 2, 0.045, '', true)
+      const bSize = min(earlyFit.size, midFit.size)
+      const earlyLines = wrapLines(story.early, bSize, false, 332, 0.045, '', true)
+      const midLines = wrapLines(story.middle, bSize, false, 316, 0.045, '', true)
+      const bStep = min(30 - 6 * c, round(bSize * 1.65))
+      const laterFit = fitLines(story.later, 28, 17, true, 334, 2, 0.025, story.accent, true)
+      const lSize = laterFit.size
+      const lStep = round(lSize * 1.25)
+      const noteFit = fitLines(story.note, 18, 13, false, 332, 2, 0.045, '', true)
+      const nSize = noteFit.size
+      const nStep = min(32 - 4 * c, round(nSize * 1.72))
+
+      const noteH = nStep * noteFit.lines.length
+      const laterH = lStep * laterFit.lines.length
+      foot = min(height - 46 - noteH, height - 165 + 10 * c)
+      base = min(foot - laterH - 18, height - 260 + 19 * c)
+
       heading = label(headingLines, headY, 28, 35, true, '', 28)
       const earlyY = headY + 48 - 6 * c
-      early = label(story.early, earlyY, bSize, bStep, false, '', 29)
-      const earlyBottom = earlyY + bStep * 2
+      early = label(earlyLines, earlyY, bSize, bStep, false, '', 29)
+      const earlyBottom = earlyY + bStep * earlyLines.length
       routeTop = earlyBottom + 4
-      routeScale = (base - routeTop - 10) / 430
+      routeScale = max(0.45, (base - routeTop - 10) / 430)
       zoom = min(1.04, 0.06 + 0.94 * routeScale)
       mid = routeTop + 210 * routeScale
       replay.style.top = headY - 6 + 'px'
@@ -187,12 +190,10 @@ export const tracksScene: SceneDefinition<'04'> = {
         }
         paper.fill()
       }
-      const bProbe = label(story.middle, mapY(306), bSize, bStep, false)
-      bridge = label(story.middle, mapY(306), bSize, bStep, false, '', max(20, 362 - bProbe.width))
-      const lSize = fitSize(story.later, 28, true, 334)
-      last = label(story.later, base, lSize, round(lSize * 1.25), true, story.accent)
-      const nSize = fitSize(story.note, 18, false, 332)
-      note = label(story.note, foot, nSize, 32 - 4 * c, false)
+      const bProbe = label(midLines, mapY(306), bSize, bStep, false)
+      bridge = label(midLines, mapY(306), bSize, bStep, false, '', max(28, 362 - bProbe.width))
+      last = label(laterFit.lines, base, lSize, lStep, true, story.accent)
+      note = label(noteFit.lines, foot, nSize, nStep, false)
       buildRoad()
     }
     // Every row is a cross section of one continuous ASCII trail. No path or edge

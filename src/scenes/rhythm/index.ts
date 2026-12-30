@@ -56,24 +56,31 @@ export const rhythmScene: SceneDefinition<'02'> = {
       airTop = 358
     const unit = $('.unit'),
       metrics = $('section'),
-      lines = [...scene.root.querySelectorAll<HTMLElement>('article span')]
+      articleEl = $('article'),
+      waveWrap = $('article i')
+    const data = scene.story
+    while (articleEl.querySelectorAll('span').length < data.noteLines.length) {
+      articleEl.appendChild(document.createElement('span'))
+    }
+    const lines = [...scene.root.querySelectorAll<HTMLElement>('article span')]
     const tracks = Array.from({ length: 12 }, (_, i) => {
       const el = document.createElementNS('http://www.w3.org/2000/svg', 'path')
       $('article svg').appendChild(el)
       return el
     })
-    const data = scene.story
     $('#sessions').textContent = String(data.sessions)
     if (data.streak && data.streak > 0) $('#streak-days').textContent = String(data.streak)
     else $('#streak').style.display = 'none'
-    lines.forEach((line, index) => line.prepend(data.noteLines[index] ?? ''))
+    lines.forEach((line, index) => {
+      const txt = data.noteLines[index] ?? ''
+      if (txt) line.prepend(txt)
+      else if (index > 0) line.style.display = 'none'
+    })
     // Rasterise an articulated bird at a character cell per sample, then print the
     // actual ASCII marks. The near and far wings project at different angles.
 
     const atlas = scene.atlas
     const mark = createMark(sky, atlas)
-    const articleEl = $('article'),
-      waveWrap = $('article i')
     let noteGlyphs: DomGlyph[] = [],
       metricGlyphs: DomGlyph[] = [],
       unitGlyphs: DomGlyph[] = []
@@ -894,14 +901,23 @@ export const rhythmScene: SceneDefinition<'02'> = {
       $('h1').style.top = 49 - 14 * trim + 'px'
       unit.style.top = inkBottom - 19.2 + 'px'
       metrics.style.top = airTop - 32 + 'px'
-      $('article').style.fontSize = 16 - 0.6 * trim + 'px'
-      $('article').style.lineHeight = String(1.85 - 0.16 * trim)
+      let noteFontSize = 16 - 0.6 * trim
+      let noteLH = 1.85 - 0.16 * trim
+      articleEl.style.fontSize = noteFontSize.toFixed(1) + 'px'
+      articleEl.style.lineHeight = noteLH.toFixed(2)
       $('footer').style.bottom = 15 - 9 * trim + 'px'
       sheet.style.width = width * fit + 'px'
       sheet.style.height = height * fit + 'px'
       main.style.transform = 'scale(' + fit + ')'
       main.style.height = height + 'px'
-      $('article').style.top = noteY + 'px'
+      articleEl.style.top = noteY + 'px'
+      const maxNoteH = max(92, height - noteY - 40)
+      while (articleEl.scrollHeight > maxNoteH && noteFontSize > 12) {
+        noteFontSize = max(12, noteFontSize - 0.5)
+        noteLH = max(1.52, noteLH - 0.04)
+        articleEl.style.fontSize = noteFontSize.toFixed(1) + 'px'
+        articleEl.style.lineHeight = noteLH.toFixed(2)
+      }
       const _ru = scene.query('#replay-unified')
       if (_ru) _ru.style.top = 43 - 14 * trim + 'px'
       dpr = min(3.5, max(2, devicePixelRatio * fit))

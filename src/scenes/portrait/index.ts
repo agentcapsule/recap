@@ -1,5 +1,6 @@
 import { clamp, ease, easeIO, hash, lerp, LETTERS as letters, TAU as tau } from '../../core/AsciiEffects'
 import { createMark, createFlight } from '../shared/flight'
+import { wrapCanvasLine } from '../shared/canvasText'
 import type { SceneDefinition } from '../../core/SceneTypes'
 import { layoutCard, drawCardLogo, createCardExport } from '../shared/cardCanvas'
 import { escapeHtml, scramblePool, scramblePortrait } from '../shared/cardText'
@@ -192,11 +193,29 @@ export const portraitScene: SceneDefinition<'08'> = {
       if (spanProg >= 1) spanCur = { ...nextSpan }
     }
 
+    function fitHeroDom(isCompact: boolean) {
+      const vp = $('#viewport')
+      const maxW = max(240, vp.clientWidth - (isCompact ? 28 : 36))
+      const fitEl = (el: HTMLElement, base: number, floorPx: number) => {
+        el.style.whiteSpace = 'nowrap'
+        let sz = base
+        el.style.fontSize = sz + 'px'
+        while (sz > floorPx && el.scrollWidth > maxW) {
+          sz = max(floorPx, sz - 0.5)
+          el.style.fontSize = sz + 'px'
+        }
+        if (el.scrollWidth > maxW) el.style.whiteSpace = 'normal'
+      }
+      fitEl(heroLine1, isCompact ? 17.5 : 20, 14)
+      fitEl(heroLine2, isCompact ? 25.5 : 30, 19)
+    }
+
     function layout() {
       const card = layoutCard(scene, paper, sky, 0.048)
       ratio = card.ratio
       height = card.height
       const { isCompact, headBottom, btnTop } = card
+      fitHeroDom(isCompact)
       const availTop = headBottom + (isCompact ? 12 : 18)
       const availBot = btnTop - (isCompact ? 14 : 20)
       const targetH = round(clamp(availBot - availTop - 8, isCompact ? 420 : 520, 620))
@@ -507,20 +526,54 @@ export const portraitScene: SceneDefinition<'08'> = {
       ctx.font = '500 21px "Archivo Expanded",sans-serif'
       ctx.fillText(daysLabel, bx + bw / 2, vy + 2)
 
+      const contentMaxW = bw - 112
       ctx.textAlign = 'left'
       ctx.fillStyle = '#181a20'
-      ctx.font = '600 58px "Glow Sans SC Extended",sans-serif'
-      ctx.fillText(story.titleLines[0], vx, vy + 116)
+      let t1Sz = 58
+      ctx.font = `600 ${t1Sz}px "Glow Sans SC Extended",sans-serif`
+      while (t1Sz > 40 && ctx.measureText(story.titleLines[0]).width > contentMaxW) {
+        t1Sz -= 2
+        ctx.font = `600 ${t1Sz}px "Glow Sans SC Extended",sans-serif`
+      }
+      const t1Lines = wrapCanvasLine(ctx, story.titleLines[0], contentMaxW, 0)
+      let cyText = vy + 108
+      for (const ln of t1Lines) {
+        ctx.fillText(ln, vx, cyText)
+        cyText += round(t1Sz * 1.28)
+      }
+
       ctx.fillStyle = '#244fff'
-      ctx.font = '600 88px "Glow Sans SC Extended",sans-serif'
-      ctx.fillText(story.titleLines[1], vx, vy + 202)
+      let t2Sz = 88
+      ctx.font = `600 ${t2Sz}px "Glow Sans SC Extended",sans-serif`
+      while (t2Sz > 54 && ctx.measureText(story.titleLines[1]).width > contentMaxW) {
+        t2Sz -= 2
+        ctx.font = `600 ${t2Sz}px "Glow Sans SC Extended",sans-serif`
+      }
+      const t2Lines = wrapCanvasLine(ctx, story.titleLines[1], contentMaxW, 0)
+      cyText += 8
+      for (const ln of t2Lines) {
+        ctx.fillText(ln, vx, cyText)
+        cyText += round(t2Sz * 1.22)
+      }
+
       ctx.fillStyle = '#5a606d'
-      ctx.font = '400 35px "Glow Sans SC Extended",sans-serif'
-      ctx.fillText(story.subtitle, vx, vy + 342)
+      let subSz = 35
+      ctx.font = `400 ${subSz}px "Glow Sans SC Extended",sans-serif`
+      let subLines = wrapCanvasLine(ctx, story.subtitle, contentMaxW, 0)
+      while (subLines.length > 2 && subSz > 27) {
+        subSz -= 2
+        ctx.font = `400 ${subSz}px "Glow Sans SC Extended",sans-serif`
+        subLines = wrapCanvasLine(ctx, story.subtitle, contentMaxW, 0)
+      }
+      cyText += 22
+      for (const ln of subLines) {
+        ctx.fillText(ln, vx, cyText)
+        cyText += round(subSz * 1.48)
+      }
 
       // Anchor tags
       let ux = vx,
-        uy = vy + 446
+        uy = max(vy + 446, cyText + 28)
       items.forEach((it) => {
         const txt = `#${it.code} ${it.label}`
         ctx.font = '400 28px "Glow Sans SC Extended",sans-serif'
