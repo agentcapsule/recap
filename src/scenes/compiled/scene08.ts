@@ -286,8 +286,9 @@ function getItemSpan(idx){
 
 function syncDynamicText(triggerScramble=false){
  const cur=items[activeIdx]||items[0];
- addrUrl.textContent=mode==='share'?`capsule://2026/${story.slug}`:`capsule://2026/${story.slug}#${cur.hash}`;
- metaDaysEl.textContent=`2026 · ${story.days} 天`;
+ const yr=story.year||'2026';
+ addrUrl.textContent=mode==='share'?`capsule://${yr}/${story.slug}`:`capsule://${yr}/${story.slug}#${cur.hash}`;
+ metaDaysEl.textContent=story.days>0?`${yr} · ${story.days} 天`:`${yr} 年度档案`;
  statusText.textContent=`Done · ${story.span}`;
  secLabel.textContent=cur.sec;
  secStatus.textContent=`${activeIdx+1}/${items.length} · 200 OK`;
@@ -647,11 +648,12 @@ function exportSharePng(){
   ctx.fillText(g,qx+28,qy+29);
  });
  // Address bar
+ const yr=story.year||'2026';
  const ax=bx+222,ay=ty+16,aw=bw-222-92,ah=56;
  ctx.fillStyle='#fff';ctx.fillRect(ax,ay,aw,ah);ctx.strokeRect(ax,ay,aw,ah);
  drawCapsulePath(ctx,ax+28,ay+28,.045,'#181a20',55);
  ctx.textAlign='left';ctx.fillStyle='#181a20';ctx.font='400 25px Menlo,monospace';
- ctx.fillText(`capsule://2026/${story.slug}`,ax+58,ay+29);
+ ctx.fillText(`capsule://${yr}/${story.slug}`,ax+58,ay+29);
  // Throbber box
  const tx=bx+bw-76,tqy=ty+16;
  ctx.fillStyle='rgba(36,79,255,.07)';ctx.fillRect(tx,tqy,58,56);ctx.strokeRect(tx,tqy,58,56);
@@ -664,7 +666,7 @@ function exportSharePng(){
  ctx.fillStyle='#244fff';ctx.font='400 24px Menlo,monospace';ctx.fillText('┌~',vx,vy);
  ctx.textAlign='right';ctx.fillText('~┐',bx+bw-56,vy);
  ctx.textAlign='center';ctx.fillStyle='#5a606d';ctx.font='500 21px "Archivo Expanded",sans-serif';
- ctx.fillText(`2026 · ${story.days} 天`,bx+bw/2,vy+2);
+ ctx.fillText(story.days>0?`${yr} · ${story.days} 天`:`${yr} 年度档案`,bx+bw/2,vy+2);
 
  ctx.textAlign='left';ctx.fillStyle='#181a20';ctx.font='600 58px "Glow Sans SC Extended",sans-serif';
  ctx.fillText(story.titleLines[0],vx,vy+116);
@@ -706,7 +708,7 @@ function exportSharePng(){
 
  // Download PNG
  const a=document.createElement('a');
- a.download=`agent-capsule-2026-${story.slug}.png`;
+ a.download=`agent-capsule-${yr}-${story.slug}.png`;
  a.href=cvs.toDataURL('image/png');
  a.click();
 }

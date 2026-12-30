@@ -253,8 +253,19 @@ function layout(){
   ctx.canvas.width=round(390*d);ctx.canvas.height=round(height*d);
   ctx.canvas.style.height=height+'px';ctx.setTransform(ctx.canvas.width/390,0,0,ctx.canvas.height/height,0,0);
  }
+ const fitSize=(lines,baseSize,bold,maxW)=>{
+  let sz=baseSize;
+  const track=bold?.025:.045;
+  while(sz>13){
+   sky.font=textFont(sz,bold);
+   const widest=max(0,...lines.map(l=>sky.measureText(l).width+[...l].length*sz*track));
+   if(widest<=maxW)break;
+   sz-=.5;
+  }
+  return sz;
+ };
  headY=49-18*c;base=height-260+19*c;foot=height-165+10*c;
- const bSize=18-1.4*c,bStep=30-6*c;
+ const bSize=fitSize([...story.early,...story.middle],18-1.4*c,false,332),bStep=30-6*c;
  heading=label(headingLines,headY,28,35,true,'',28);
  const earlyY=headY+48-6*c;
  early=label(story.early,earlyY,bSize,bStep,false,'',29);
@@ -273,10 +284,13 @@ function layout(){
  }
  const bProbe=label(story.middle,mapY(306),bSize,bStep,false);
  bridge=label(story.middle,mapY(306),bSize,bStep,false,'',max(20,362-bProbe.width));
- last=label(story.later,base,28,35,true,story.accent);
- note=label(story.note,foot,18,32-4*c,false);
+ const lSize=fitSize(story.later,28,true,334);
+ last=label(story.later,base,lSize,round(lSize*1.25),true,story.accent);
+ const nSize=fitSize(story.note,18,false,332);
+ note=label(story.note,foot,nSize,32-4*c,false);
  date=label([story.date],foot-11+3*c,16,25,false);
- detail=label(story.detail,foot+15+3*c,17,27-2*c,false);
+ const dSize=fitSize(story.detail,17,false,332);
+ detail=label(story.detail,foot+15+3*c,dSize,27-2*c,false);
  buildRoad();
 }
 // Every row is a cross section of one continuous ASCII trail. No path or edge
@@ -391,7 +405,7 @@ function compose(seconds){
    printScrambleReveal(sky,note,intro,live,{bedStart:3.82,bedEnd:4.08,start:4.00,span:0.52,charDur:0.34});
   }
  }
- skip.hidden=intro>=duration;memory.hidden=!skip.hidden;
+ skip.hidden=intro>=duration;memory.hidden=!skip.hidden||!story.revisit;
 }
 
 function caption(){

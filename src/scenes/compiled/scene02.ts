@@ -27,7 +27,14 @@ const data=__ctrl.getStory('02')||{"type":"rhythm","activeDays":126,"sessions":1
 {
   const stSpans = document.querySelectorAll('section strong');
   if (stSpans[0]) stSpans[0].textContent = String(data.sessions);
-  if (stSpans[1]) stSpans[1].textContent = String(data.streak?.days ?? data.streak ?? 11);
+  const streakVal = typeof data.streak === 'number' ? data.streak : data.streak?.days;
+  if (stSpans[1]) {
+    if (streakVal && streakVal > 0) {
+      stSpans[1].textContent = String(streakVal);
+    } else if (stSpans[1].parentElement) {
+      stSpans[1].parentElement.style.display = 'none';
+    }
+  }
   if (Array.isArray(data.noteLines) && data.noteLines.length) {
     lines.forEach((sp, idx) => {
       const svg = sp.querySelector('i');
@@ -548,7 +555,8 @@ function dots(t,month,lit){
    type.globalAlpha=axis*.245;type.fill();
    type.font='500 12px Menlo,Consolas,monospace';
    for(let m=0;m<12;m++){
-     const a=axis*ease(7.14+1.32*m/11,7.66+1.32*m/11,t),on=m===month?lit:0;
+     const unobs=Array.isArray(data.unobservedMonths)&&data.unobservedMonths[m];
+     const a=axis*ease(7.14+1.32*m/11,7.66+1.32*m/11,t)*(unobs?.34:1),on=m===month?lit:0;
      if(on){type.globalAlpha=on*a;disk(mx(m),axisY,12.6,accent)}
      type.globalAlpha=a;type.fillStyle=on>.5?'#fff':'#424857';
      type.fillText(String(m+1).padStart(2,'0'),mx(m),axisY+.4);

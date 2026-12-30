@@ -241,6 +241,12 @@ function trackGeomsFor(idx){
 }
 
 function buildDeckDOM(){
+  const n=story.phrases.length;
+  const h1=$('header h1');
+  if(h1){
+    const lead=n===1?'这句话，':n===2?'这两句话，':'这三句话，';
+    h1.innerHTML=lead+'<br>一听就知道是你';
+  }
   deckEl.replaceChildren();
   story.phrases.forEach((p,idx)=>{
     const btn=document.createElement('button');
@@ -315,8 +321,14 @@ function applyTrackGeoms(geoms){
     btn.style.height=g.height.toFixed(1)+'px';
     const qbox=btn.querySelector('.quote-box');
     if(qbox){
-      const qSize=round(31-4*c);
-      for(const ln of qbox.querySelectorAll('.q-line'))ln.style.fontSize=qSize+'px';
+      let qSize=round(31-4*c);
+      const qLines=[...qbox.querySelectorAll('.q-line')];
+      for(const ln of qLines)ln.style.fontSize=qSize+'px';
+      const maxW=332;
+      while(qSize>19&&qLines.some(ln=>ln.scrollWidth>maxW)){
+        qSize-=1;
+        for(const ln of qLines)ln.style.fontSize=qSize+'px';
+      }
       const qh=qbox.offsetHeight||90;
       const safeTop=44-8*c,safeBot=g.height-28+6*c;
       qbox.style.top=round(safeTop+(safeBot-safeTop-qh)/2)+'px';
@@ -558,8 +570,9 @@ function buildFeatherAnchors(){
     cm.tLock=lastArr+.04;
   });
 
-  // 2) Divider ASCII feathers (4 shared horizontal lines x 46 columns = 184 slots)
-  for(let lineIdx=0;lineIdx<4;lineIdx++){
+  // 2) Divider ASCII feathers (dynamic divider count x 46 columns)
+  const divCount=story.phrases.length+1;
+  for(let lineIdx=0;lineIdx<divCount;lineIdx++){
     for(let col=0;col<DIV_N;col++){
       const u=col/(DIV_N-1),x=lerp(DIV_X0,DIV_X1,u);
       const n=lineIdx*997+col*53+activeIdx*71+5;
@@ -570,7 +583,7 @@ function buildFeatherAnchors(){
         drift:(hash(n+3)-.5)*54,
         lift:14+hash(n+4)*32,
         desiredX:x,
-        desiredY:deckTop+(lineIdx/3)*deckH,
+        desiredY:deckTop+(lineIdx/max(1,divCount-1))*deckH,
         seed:hash(n+5),
         cell:{x:140,y:deckTop+140,key:8,band:1}
       };
@@ -641,7 +654,7 @@ function layout(){
   deckTop=round(154-30*c);
   expH=round(246-50*c);
   cmpH=round(82-18*c);
-  deckH=expH+cmpH*2;
+  deckH=expH+cmpH*max(0,story.phrases.length-1);
   bottomTop=deckTop+deckH+round(48-18*c);
 
   const noteSize=18-1.5*c,noteLH=1.85-.22*c;
@@ -741,7 +754,7 @@ function compose(seconds,clockOverride=null){
 
   const geoms=currGeoms||targetGeoms;
   const activeG=geoms[activeIdx];
-  const lineYs=[geoms[0].top,geoms[0].bottom,geoms[1].bottom,geoms[2].bottom];
+  const lineYs=[geoms[0].top,...geoms.map(g=>g.bottom)];
   const isSwitching=switchProg<1;
 
   // Weight of each divider line (smoothly crossfaded during track switch)

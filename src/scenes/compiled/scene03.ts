@@ -374,7 +374,7 @@ function buildStoryDOM(){
   titleEl.innerHTML=story.titleLines.map(escapeHTML).join('<br>');
   if(story.busiestDay){
     memBusiest.innerHTML='<span class="b-head">'+escapeHTML(story.busiestDay.header)+'</span>'+
-      story.busiestDay.lines.map(l=>'<span class="line">'+escapeHTML(l)+'</span>').join('');
+      (story.busiestDay.lines||[]).map(l=>'<span class="line">'+escapeHTML(l)+'</span>').join('');
   }else{
     memBusiest.innerHTML='';
   }

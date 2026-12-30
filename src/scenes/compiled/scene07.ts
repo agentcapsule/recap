@@ -362,7 +362,19 @@ function layout(){
  headY=44-14*c;
  const headSize=28-2*c,headStep=34-4*c;
  surfaceY=headY+headStep*2+22-8*c;
- const bSize=18-1.5*c,bStep=30-5*c;
+ const fitLineSize=(lines,baseSize,bold,maxW)=>{
+  let sz=baseSize;
+  const track=bold?.025:.045;
+  while(sz>13.5){
+   sky.font=textFont(sz,bold);
+   const wMax=max(0,...lines.map(l=>sky.measureText(l).width+[...l].length*sz*track));
+   if(wMax<=maxW)break;
+   sz-=.5;
+  }
+  return sz;
+ };
+ const bSize=fitLineSize([...story.before.lines,...story.after.lines],18-1.5*c,false,332);
+ const bStep=30-5*c;
  const tagSize=14-1*c,tagStep=21-2*c;
  quoteTop=surfaceY+tagStep+6-2*c;
 
@@ -373,7 +385,7 @@ function layout(){
  waterBottom=bubbleY+bubbleR+34-8*c;
 
  const hSize=21.5-2.5*c,hStep=30-4.5*c;
- const rSize=16.5-1.3*c,rStep=28.5-4.8*c;
+ const rSize=fitLineSize(story.reflection,16.5-1.3*c,false,332),rStep=28.5-4.8*c;
  // Check headline width against right safe margin (390-28=362)
  const hMaxW=334;
  let actualHSize=hSize;

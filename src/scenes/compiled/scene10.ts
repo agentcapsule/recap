@@ -1088,18 +1088,20 @@ function layout(){
 }
 
 function updateInputUi(){
+ const yr=story.year||'2026';
  const len=[...noteInput.value].length;
  charCount.textContent=len+' / 48';
  const has=sanitizeNote(noteInput.value).length>0;
  sampleBtn.textContent=len>0?'清空':'填入一句示例 ›';
- sealLabel.textContent=has?'把这句话封进 2026':'封存进 2026';
+ sealLabel.textContent=has?`把这句话封进 ${yr}`:`封存进 ${yr}`;
 }
 
 function updatePeekUi(){
+ const nextYr=String(Number(story.year||2026)+1);
  const has=sealedNote.length>0;
  noteSummary.hidden=!(phase==='sealed'&&has);
  peekBtn.setAttribute('aria-expanded',String(peekOpen));
- peekBtn.textContent=peekOpen?'收起字条 ‹':'已封入 2027 字条 · 查看 ›';
+ peekBtn.textContent=peekOpen?'收起字条 ‹':`已封入 ${nextYr} 字条 · 查看 ›`;
  notePeek.hidden=!peekOpen;
  peekQuote.textContent=has?'「'+sealedNote+'」':'';
 }
@@ -1244,7 +1246,8 @@ function tick(now){
    phase='sealed';
    layout();
    syncDom();
-   $('#live').textContent=sealedNote.length>0?'2026 与你留给明年的字条已一并封存':'2026 已封存';
+   const yr=story.year||'2026';
+   $('#live').textContent=sealedNote.length>0?`${yr} 与你留给明年的字条已一并封存`:`${yr} 已封存`;
   }
  }
  compose();
@@ -1268,7 +1271,8 @@ function startSeal(rawOverride){
  if(motion.matches){
   cancelAnimationFrame(raf);raf=0;
   phase='sealed';sealT=SEAL_DUR;syncDom();compose();
-  $('#live').textContent=sealedNote.length>0?'2026 与你留给明年的字条已一并封存':'2026 已封存';
+  const yr=story.year||'2026';
+  $('#live').textContent=sealedNote.length>0?`${yr} 与你留给明年的字条已一并封存`:`${yr} 已封存`;
   return;
  }
  phase='sealing';sealT=0;syncDom();ensureLoop();
@@ -1309,9 +1313,11 @@ function buildExportCanvas(){
  ctx.strokeRect(48,48,W-96,H-96);
 
  // Top bar
+ const yr=story.year||'2026';
+ const nextYr=String(Number(yr)+1);
  ctx.textBaseline='middle';
  ctx.font='500 19px "Archivo Expanded",sans-serif';ctx.fillStyle='#5a606d';ctx.textAlign='left';
- ctx.fillText('AGENT CAPSULE · 2026',92,108);
+ ctx.fillText(`AGENT CAPSULE · ${yr}`,92,108);
  ctx.textAlign='right';ctx.fillStyle='#181a20';
  ctx.fillText('SEALED',W-92,108);
  ctx.fillStyle=blueColor;
@@ -1362,10 +1368,10 @@ function buildExportCanvas(){
  ctx.fillStyle='rgba(36,79,255,.08)';ctx.fillRect(bx,by,bw,bh);
  ctx.strokeStyle='#244fff';ctx.lineWidth=2;ctx.strokeRect(bx,by,bw,bh);
  ctx.font='500 19px "Archivo Expanded",sans-serif';ctx.fillStyle='#244fff';ctx.textAlign='center';
- ctx.fillText('SEALED · 2026',W/2,by+bh/2+1);
+ ctx.fillText(`SEALED · ${yr}`,W/2,by+bh/2+1);
 
  ctx.font='500 20px "Archivo Expanded",sans-serif';ctx.fillStyle='#244fff';
- ctx.fillText(story.range+'  ·  '+story.activeDays+' DAYS',W/2,908);
+ ctx.fillText(story.activeDays>0?(story.range+'  ·  '+story.activeDays+' DAYS'):story.range,W/2,908);
 
  // Archetype title + public quote
  ctx.font='600 48px "Glow Sans SC Extended",sans-serif';ctx.fillStyle='#181a20';
@@ -1382,7 +1388,7 @@ function buildExportCanvas(){
   ctx.font='400 21px "Glow Sans SC Extended",sans-serif';
   ctx.fillStyle='#181a20';ctx.textAlign='left';
   const disp=sealedNote.length>26?sealedNote.slice(0,25)+'…':sealedNote;
-  ctx.fillText('给 2027：「'+disp+'」',nx+28,ny+nh/2+2);
+  ctx.fillText(`给 ${nextYr}：「${disp}」`,nx+28,ny+nh/2+2);
  }
 
  // Footer
@@ -1394,35 +1400,38 @@ function buildExportCanvas(){
 }
 
 function exportSealPng(){
+ const yr=story.year||'2026';
  const c=buildExportCanvas();
  const a=document.createElement('a');
- a.download='agent-capsule-2026-sealed-'+story.id+'.png';
+ a.download=`agent-capsule-${yr}-sealed-${story.id}.png`;
  a.href=c.toDataURL('image/png');
  document.body.appendChild(a);a.click();a.remove();
  showToast('已保存 1080×1440 封存卡');
 }
 
 function buildBackupPayload(){
+ const yr=Number(story.year)||2026;
  return {
   schema:'agent-capsule-seal/v3',
-  year:2026,
+  year:yr,
   sealedAt:sealedAtIso||new Date().toISOString(),
   recipient:story.name,
   span:story.range,
   days:story.activeDays,
   archetype:story.archetype,
-  noteFor2027:sealedNote||null
+  noteForNextYear:sealedNote||null
  };
 }
 
 function backupJson(){
+ const yr=story.year||'2026';
  const payload=buildBackupPayload();
  const jsonStr=JSON.stringify(payload,null,2);
  __win.__lastBackupJson=jsonStr;
  const blob=new Blob([jsonStr],{type:'application/json;charset=utf-8'});
  const url=URL.createObjectURL(blob);
  const a=document.createElement('a');
- a.download='agent-capsule-2026-'+story.id+'.json';
+ a.download=`agent-capsule-${yr}-${story.id}.json`;
  a.href=url;
  document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),400);
