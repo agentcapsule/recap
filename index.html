@@ -42,6 +42,14 @@
         </svg>
         <span class="swipe-cue-txt">上滑</span>
       </button>
+      <button type="button" id="credits-entry" aria-label="查看制作与鸣谢" aria-haspopup="dialog" aria-controls="credits-dialog" hidden>
+        <svg class="credits-entry-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 16v-4"/>
+          <path d="M12 8h.01"/>
+        </svg>
+        <span class="credits-entry-txt">制作与鸣谢</span>
+      </button>
       <button type="button" id="share-entry" aria-label="挑选分享图" hidden>
         <svg class="share-entry-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/>
@@ -102,6 +110,40 @@
         </div>
       </div>
     </div>
+
+    <dialog id="credits-dialog" aria-labelledby="credits-title">
+      <div class="drawer-head">
+        <h2 id="credits-title">制作与鸣谢</h2>
+        <button type="button" id="credits-close" class="close-btn" aria-label="关闭制作与鸣谢" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="credits-body" data-scrollable>
+        <dl class="credits-list">
+          <div class="credits-row">
+            <dt>设计</dt>
+            <dd><span class="credit-handle">b1onded</span></dd>
+          </div>
+          <div class="credits-row">
+            <dt>技术</dt>
+            <dd><span class="credit-handle">Mojo</span><span class="credit-handle">Culaccino</span><span class="credit-handle">yyyshhh</span><span class="credit-handle">HarryZ</span></dd>
+          </div>
+          <div class="credits-row">
+            <dt>策划</dt>
+            <dd><span class="credit-handle">HarryZ</span><span class="credit-handle">Culaccino</span><span class="credit-handle">b1onded</span></dd>
+          </div>
+          <div class="credits-row is-thanks">
+            <dt>鸣谢</dt>
+            <dd><span class="credit-token">DD、</span><span class="credit-token">斌哥、</span><span class="credit-token">马斑长、</span><span class="credit-token">刘峥、</span><span class="credit-token">彭媛洪、</span><span class="credit-token">黄梓淇、</span><span class="credit-token">朱越，</span>和其他所有帮忙测试和提供反馈的<span class="credit-token">朋友们</span></dd>
+          </div>
+        </dl>
+        <p class="credits-foot">本项目基于 Agent Capsule 构建。</p>
+        <a class="credits-repo" href="https://github.com/agentcapsule/recap" target="_blank" rel="noopener noreferrer">
+          点击查看更多详情
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7"/></svg>
+        </a>
+      </div>
+    </dialog>
 
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="live" class="sr" aria-live="polite"></div>

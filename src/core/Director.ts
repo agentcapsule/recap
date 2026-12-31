@@ -49,6 +49,8 @@ export class Director {
   private birdCtx: CanvasRenderingContext2D;
   private swipeCueBtn: HTMLButtonElement;
   private shareEntryBtn: HTMLButtonElement;
+  private creditsEntryBtn: HTMLButtonElement;
+  private creditsDialog: HTMLDialogElement;
   private drawerEl: HTMLElement;
   private drawerTitleEl: HTMLElement;
   private chapterListEl: HTMLElement;
@@ -119,6 +121,8 @@ export class Director {
     this.birdCtx = this.birdCanvas.getContext('2d')!;
     this.swipeCueBtn = get('#swipe-cue');
     this.shareEntryBtn = get('#share-entry');
+    this.creditsEntryBtn = get('#credits-entry');
+    this.creditsDialog = get('#credits-dialog');
     this.drawerEl = get('#chapter-drawer');
     this.drawerTitleEl = get('#drawer-title');
     this.chapterListEl = get('#chapter-list');
@@ -178,6 +182,15 @@ export class Director {
     this.shareEntryBtn.addEventListener('click', () => {
       this.openShareStudio(this.sceneIds[this.currentIdx]);
     }, { signal });
+    this.creditsEntryBtn.addEventListener('click', () => {
+      this.openCreditsDialog();
+    }, { signal });
+    this.creditsDialog.addEventListener('keydown', e => e.stopPropagation(), { signal });
+    this.creditsDialog.addEventListener('wheel', e => e.stopPropagation(), { signal });
+    this.creditsDialog.addEventListener('click', e => {
+      if (e.target === this.creditsDialog) this.creditsDialog.close();
+    }, { signal });
+    document.getElementById('credits-close')?.addEventListener('click', () => this.creditsDialog.close(), { signal });
     document.getElementById('drawer-backdrop')?.addEventListener('click', () => this.closeDrawer(), { signal });
     document.getElementById('drawer-close')?.addEventListener('click', () => this.closeDrawer(), { signal });
     document.getElementById('btn-open-share')?.addEventListener('click', () => {
@@ -398,6 +411,15 @@ export class Director {
     const hideOnOpening = id === '01' && this.currentScenePhase !== 'opened';
     this.swipeCueBtn.hidden = overlayActive || isLast || hideOnOpening;
     this.shareEntryBtn.hidden = overlayActive || hideOnOpening;
+    this.creditsEntryBtn.hidden = overlayActive || (!this.home && id !== '10');
+  }
+
+  private openCreditsDialog(): void {
+    if (this.creditsDialog.open) return;
+    this.stopAutoplay();
+    this.creditsDialog.showModal();
+    const body = this.creditsDialog.querySelector<HTMLElement>('.credits-body');
+    if (body) body.scrollTop = 0;
   }
 
   private navigateBy(dir: 1 | -1): void {
@@ -888,6 +910,7 @@ export class Director {
     this.running = false;
     this.hostAbort.abort();
     this.drawerEl.hidden = true;
+    if (this.creditsDialog.open) this.creditsDialog.close();
     this.chapterListEl.replaceChildren();
     this.shareStudio.close();
     this.fxCtx.clearRect(0, 0, 390, 960);

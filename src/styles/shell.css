@@ -198,10 +198,10 @@ body {
   display: block;
 }
 
-/* Minimal floating share entry (bottom-right safe gutter) */
-#share-entry {
+/* Minimal floating share & credits entries (bottom safe gutter) */
+#share-entry,
+#credits-entry {
   position: absolute;
-  right: 14px;
   bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   z-index: 50;
   display: inline-flex;
@@ -212,8 +212,22 @@ body {
   color: rgba(24, 26, 32, 0.52);
   font: 400 11px/1 "Glow Sans SC Extended", sans-serif;
   letter-spacing: 0.04em;
+  white-space: nowrap;
   pointer-events: auto;
   transition: color 180ms ease, opacity 180ms ease;
+}
+
+#share-entry {
+  right: 14px;
+}
+
+#credits-entry {
+  left: 14px;
+}
+
+#stage[data-scene="home"] #credits-entry {
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 #stage.is-desktop #share-entry {
@@ -222,35 +236,55 @@ body {
   min-height: max(24px, calc(36px * var(--stage-fit, 1)));
 }
 
+#stage.is-desktop #credits-entry {
+  bottom: max(2px, calc(8px * var(--stage-fit, 1)));
+  left: calc(14px * var(--stage-fit, 1));
+  min-height: max(24px, calc(36px * var(--stage-fit, 1)));
+}
+
+#stage.is-desktop[data-scene="home"] #credits-entry {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 /* On short landscape screens the stage can narrow to 159px. */
 @media (max-height: 476px) {
-  #stage.is-desktop #share-entry {
+  #stage.is-desktop #share-entry,
+  #stage.is-desktop #credits-entry {
     width: 40px;
     justify-content: center;
   }
-  #stage.is-desktop .share-entry-txt {
+  #stage.is-desktop .share-entry-txt,
+  #stage.is-desktop .credits-entry-txt {
     display: none;
   }
 }
 
 #share-entry:hover,
-#share-entry:active {
+#share-entry:active,
+#credits-entry:hover,
+#credits-entry:active {
   color: var(--accent);
 }
 
-#stage[data-surface="dark"] #share-entry {
+#stage[data-surface="dark"] #share-entry,
+#stage[data-surface="dark"] #credits-entry {
   color: rgba(250, 250, 246, 0.56);
 }
 
 #stage[data-surface="dark"] #share-entry:hover,
-#stage[data-surface="dark"] #share-entry:active {
+#stage[data-surface="dark"] #share-entry:active,
+#stage[data-surface="dark"] #credits-entry:hover,
+#stage[data-surface="dark"] #credits-entry:active {
   color: #7c9bff;
 }
 
-.share-entry-ico {
+.share-entry-ico,
+.credits-entry-ico {
   width: 14px;
   height: 14px;
   display: block;
+  flex-shrink: 0;
 }
 
 /* Offscreen snapshot capture hide rules */
@@ -680,6 +714,156 @@ body {
 #stage > #toast.is-show {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* Credits / Colophon Dialog (matching #guide's 1-bit pixel-paper style) */
+#credits-dialog {
+  width: min(358px, 90%);
+  max-height: min(86dvh, 680px);
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--accent);
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+  font: 400 14px/1.6 "Glow Sans SC Extended", sans-serif;
+}
+
+#credits-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+#credits-dialog::backdrop {
+  background: rgba(20, 22, 27, 0.36);
+  backdrop-filter: blur(5px);
+}
+
+#credits-dialog .drawer-head {
+  padding: 6px 8px 6px 18px;
+  letter-spacing: 0;
+}
+
+#credits-dialog h2 {
+  margin: 0;
+  font: 700 17px/1.4 "Glow Sans SC Extended", sans-serif;
+}
+
+#credits-dialog .close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 42px;
+  height: 42px;
+}
+
+#credits-dialog .close-btn:hover {
+  color: var(--accent);
+}
+
+#credits-dialog svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.credits-body {
+  padding: 18px 18px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.credits-list {
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.credits-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: baseline;
+}
+
+.credits-row dt {
+  margin: 0;
+  font: 600 12px/1.75 "Glow Sans SC Extended", sans-serif;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.credits-row dd {
+  margin: 0;
+  font: 400 13.5px/1.75 "Glow Sans SC Extended", sans-serif;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+
+.credit-handle {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.credit-handle:not(:last-child)::after {
+  content: "·";
+  display: inline-block;
+  margin-inline: 0.36em;
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.credit-token {
+  white-space: nowrap;
+}
+
+.credits-row.is-thanks {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.credits-row.is-thanks dt {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.credits-row.is-thanks dd {
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: rgba(24, 26, 32, 0.76);
+  text-wrap: pretty;
+}
+
+.credits-foot {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.credits-repo {
+  width: 100%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.credits-repo:hover {
+  color: var(--ink);
 }
 
 /* Shared scramble char span */
