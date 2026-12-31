@@ -202,7 +202,7 @@ export const phrasesScene: SceneDefinition<'05'> = {
           if (pos >= 0) {
             pushChars(ln, line.slice(0, pos), false)
             const m = document.createElement('mark')
-            m.className = 'hl'
+            m.className = scene.staticCapture ? 'hl stamped' : 'hl'
             pushChars(m, p.highlight, true)
             ln.append(m)
             pushChars(ln, line.slice(pos + p.highlight.length), false)
@@ -502,6 +502,30 @@ export const phrasesScene: SceneDefinition<'05'> = {
       }
     }
 
+    function layoutShareDeck() {
+      // Reserve the measured note first, then give every quote the same space.
+      bottomTop = height - 34 - noteEl.offsetHeight
+      noteEl.style.top = bottomTop + 'px'
+      deckH = bottomTop - deckTop - 30
+      deckEl.style.top = deckTop + 'px'
+      deckEl.style.height = deckH + 'px'
+      const rowHeight = deckH / trackButtons.length
+      const quotes = [...deckEl.querySelectorAll<HTMLElement>('.quote-box')]
+      // Keep the original phrase breaks wherever both lines already fit.
+      for (const q of quotes) q.classList.toggle('reflow', q.scrollWidth > q.clientWidth)
+      for (let size = 23; size >= 15; size--) {
+        deckEl.style.setProperty('--quote-size', size + 'px')
+        if (quotes.every((q) => q.offsetHeight <= rowHeight - 24 && q.scrollWidth <= q.clientWidth)) break
+      }
+      for (let i = 0; i <= trackButtons.length; i++) {
+        const y = deckTop + i * rowHeight
+        for (let col = 0; col < DIV_N; col++) {
+          const x = lerp(DIV_X0, DIV_X1, col / (DIV_N - 1))
+          drawDividerGlyph(i, col, x, y, 0.65, 0, currSpan, 0)
+        }
+      }
+    }
+
     function layout() {
       const w = scene.width,
         h = scene.height
@@ -527,7 +551,7 @@ export const phrasesScene: SceneDefinition<'05'> = {
         ctx.setTransform(ctx.canvas.width / 390, 0, 0, ctx.canvas.height / height, 0, 0)
       }
 
-      headY = round(49 - 18 * c)
+      headY = scene.staticCapture ? 25 : round(49 - 18 * c)
       $('header').style.top = headY + 'px'
       deckTop = round(154 - 30 * c)
       expH = round(246 - 50 * c)
@@ -548,10 +572,14 @@ export const phrasesScene: SceneDefinition<'05'> = {
       }
       btnTop = height - 28
 
-      targetGeoms = trackGeomsFor(activeIdx)
-      prevGeoms = targetGeoms.map((g) => ({ ...g }))
-      currGeoms = targetGeoms.map((g) => ({ ...g }))
-      applyTrackGeoms(currGeoms)
+      if (scene.staticCapture) {
+        layoutShareDeck()
+      } else {
+        targetGeoms = trackGeomsFor(activeIdx)
+        prevGeoms = targetGeoms.map((g) => ({ ...g }))
+        currGeoms = targetGeoms.map((g) => ({ ...g }))
+        applyTrackGeoms(currGeoms)
+      }
 
       // Paper dot grid (subtle depth behind the 3-track deck)
       paper.clearRect(0, 0, 390, height)
@@ -569,6 +597,7 @@ export const phrasesScene: SceneDefinition<'05'> = {
       }
       paper.globalAlpha = 1
 
+      if (scene.staticCapture) return
       measureActiveChars()
       measureNoteGlyphs()
       prevSpan = { x0: hlSpan.x0, x1: hlSpan.x1 }
@@ -1009,10 +1038,12 @@ export const phrasesScene: SceneDefinition<'05'> = {
       loadStory()
       ready = true
       replay.hidden = scene.reducedMotion
+      if (scene.staticCapture) return
       play()
       startIdleLoop()
     })
 
+    if (scene.staticCapture) return { getState: () => ({ ready }) }
     return {
       onMotionChange,
       redraw: () => {
