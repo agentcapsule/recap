@@ -10,7 +10,6 @@ export interface SceneActions {
   /** Handle an internal forward (+1) or backward (-1) step; return true if consumed. */
   step?(dir: 1 | -1): boolean;
   openWriteForNote?(): void;
-  captureSeal?(note: string): void;
   getState?(): Record<string, unknown>;
 }
 

@@ -101,21 +101,28 @@ export class ShareStudio {
     return this.opened;
   }
 
+  private getPosterIds(): SceneId[] {
+    // The annual card can still be saved when the optional portrait is absent.
+    const ids = this.cb.getSceneIds().filter(id => id !== '10');
+    if (!ids.includes('08')) ids.splice(ids.indexOf('09'), 0, '08');
+    return ids;
+  }
+
   invalidate(): void {
     // Captures already in flight must not repopulate the new report's cache.
     this.cache = new Map();
     if (this.opened) {
-      this.sceneIds = [...this.cb.getSceneIds()];
+      this.sceneIds = this.getPosterIds();
       this.activeIdx = Math.min(this.activeIdx, Math.max(0, this.sceneIds.length - 1));
       void this.renderCurrent();
     }
   }
 
   open(opts?: { preferredScene?: SceneId }): void {
-    this.sceneIds = [...this.cb.getSceneIds()];
+    this.sceneIds = this.getPosterIds();
     this.includeQr.checked = true;
     if (opts?.preferredScene) {
-      const idx = this.sceneIds.indexOf(opts.preferredScene);
+      const idx = this.sceneIds.indexOf(opts.preferredScene === '10' ? '08' : opts.preferredScene);
       this.activeIdx = idx >= 0 ? idx : 0;
     } else {
       this.activeIdx = Math.min(this.activeIdx, Math.max(0, this.sceneIds.length - 1));
@@ -157,7 +164,7 @@ export class ShareStudio {
   }
 
   selectScene(sid: SceneId): void {
-    const idx = this.sceneIds.indexOf(sid);
+    const idx = this.sceneIds.indexOf(sid === '10' ? '08' : sid);
     if (idx < 0) return;
     this.activeIdx = idx;
     void this.renderCurrent();
@@ -196,7 +203,7 @@ export class ShareStudio {
       const again = cache?.get(key);
       if (again) return again;
       const atlas = this.cb.getBirdAtlas();
-      const def = this.cb.getScenes()[sid] as SceneDefinition<SceneId> | undefined;
+      const def = this.cb.getScenes()[sid === '08' ? '10' : sid] as SceneDefinition<SceneId> | undefined;
       if (!atlas || !def) throw new Error(`Missing capture dependency for scene ${sid}`);
       const url = await captureSharePng({
         sid,
@@ -223,13 +230,13 @@ export class ShareStudio {
     this.imgEl.removeAttribute('src');
     const sid = this.sceneIds[this.activeIdx];
     this.stageEl.classList.toggle('is-letter', sid === '09');
-    const note = sid === '10' ? this.cb.getUserNote() : '';
+    const note = sid === '08' ? this.cb.getUserNote().trim() : '';
     this.noteOption.hidden = !note;
     this.includeNote.checked = includeNote && !!note;
     if (!sid) return;
 
     this.countEl.textContent = `${this.activeIdx + 1} / ${this.sceneIds.length}`;
-    this.imgEl.alt = `第 ${sid} 屏分享图`;
+    this.imgEl.alt = sid === '08' ? '年度胶囊封存卡' : `第 ${sid} 屏分享图`;
     this.prevBtn.disabled = this.sceneIds.length <= 1;
     this.nextBtn.disabled = this.sceneIds.length <= 1;
 

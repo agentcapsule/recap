@@ -990,6 +990,17 @@ export const sealScene: SceneDefinition<'10'> = {
     ]).then(() => {
       if (scene.disposed) return
       whiteAtlas = buildWhiteAtlas(atlas)
+      // The combined portrait poster uses only the transparent, sealed capsule.
+      if (scene.staticCapture) {
+        sky.canvas.width = sky.canvas.height = 720
+        sky.scale(2.5, 2.5)
+        capX = capY = 144
+        capScale = 1
+        phase = 'sealed'
+        drawCapsuleAssembly(SEAL_DUR, 1.2)
+        ready = true
+        return
+      }
       promptText.textContent = story.promptLabel
       noteInput.placeholder = story.placeholder
       readingEl.textContent = story.writeTitle + '。' + story.promptLabel + '。'
@@ -1013,17 +1024,6 @@ export const sealScene: SceneDefinition<'10'> = {
       openWriteForNote: () => {
         if (phase !== 'write') unseal()
         setTimeout(() => { try { noteInput.focus() } catch {} }, 80)
-      },
-      captureSeal: (note: string) => {
-        sealedNote = sanitizeNote(note || '')
-        noteInput.value = sealedNote
-        inhaleInputs = tokenizeNote(sealedNote)
-        phase = 'sealed'
-        sealT = SEAL_DUR
-        peekOpen = false
-        layout()
-        syncDom()
-        compose()
       },
       getState: () => ({ ready, phase, sealT, capX, capY, skyMidY, sealedNote }),
     }

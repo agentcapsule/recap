@@ -226,10 +226,6 @@ export class SceneRunner<Id extends SceneId = SceneId> {
     this.actions.openWriteForNote?.();
   }
 
-  captureSeal(note: string): void {
-    this.actions.captureSeal?.(note);
-  }
-
   getQAState(): Record<string, unknown> {
     return {
       ...(this.actions.getState?.() ?? {}),

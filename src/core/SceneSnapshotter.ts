@@ -3,6 +3,7 @@ import glowBoldUrl from '../assets/fonts/GlowSansSC-Extended-Bold.woff2?url';
 import archivoMediumUrl from '../assets/fonts/ArchivoExpanded-Medium.woff2?url';
 import archivoSemiBoldUrl from '../assets/fonts/ArchivoExpanded-SemiBold.woff2?url';
 import qrUrl from '../assets/recap-qr.svg?url';
+import { layoutAnnualPoster } from './AnnualPoster';
 import type { SceneId } from '../data/adapter';
 import type { RecapReportV3 } from '../data/schema';
 import { SceneRunner } from './SceneRunner';
@@ -252,15 +253,12 @@ export async function captureSharePng(opts: CaptureSceneOptions): Promise<string
       }
       await nextFrame();
       await nextFrame();
-    } else if (sid === '10') {
-      runner.captureSeal(userNote);
-      await nextFrame();
-      await nextFrame();
     }
 
+    const annual = sid === '08' ? layoutAnnualPoster(report, userNote) : null;
     const rootEl = runner.hostEl.querySelector<HTMLElement>('#sheet') ?? runner.hostEl;
     const rootRect = rootEl.getBoundingClientRect();
-    const bodyHeight = sid === '09' ? Math.ceil(rootRect.height) : BASE_H;
+    const bodyHeight = annual?.height ?? (sid === '09' ? Math.ceil(rootRect.height) : BASE_H);
     const totalHeight = HEADER_H + bodyHeight;
     // Bound the longest edge on mobile while retaining the complete letter.
     const minHeader = opts.includeQr ? 37 : 0;
@@ -276,6 +274,11 @@ export async function captureSharePng(opts: CaptureSceneOptions): Promise<string
     outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
     await drawHeader(outCtx, report.year, opts.includeQr, scale);
     outCtx.translate(0, headerHeight);
+    if (annual) {
+      outCtx.scale(scale, scale);
+      annual.draw(outCtx, runner.hostEl.querySelector<HTMLCanvasElement>('#sky')!);
+      return outCanvas.toDataURL('image/png');
+    }
 
     const canvases = Array.from(runner.hostEl.querySelectorAll('canvas'));
     const underCanvases: HTMLCanvasElement[] = [];
@@ -329,7 +332,7 @@ export async function captureSharePng(opts: CaptureSceneOptions): Promise<string
       outCtx.drawImage(img, 0, 0, outCanvas.width, bodyHeight * scale);
     }
 
-    // Layer 3: Overlay canvases (e.g. Scene 08/09/10 #sky swallow & ASCII effects)
+    // Layer 3: Overlay canvases (e.g. letter signature and ASCII effects)
     drawCanvasLayer(overCanvases);
 
     return outCanvas.toDataURL('image/png');

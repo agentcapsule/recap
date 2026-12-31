@@ -331,24 +331,40 @@ try {
   assert.equal(await page.locator('.scene-host[data-sid="08"] #export-btn').count(), 0)
   await page.locator('#share-entry').click()
   await page.locator('#share-modal:not([hidden])').waitFor()
-  assert.equal(await page.locator('#share-count').textContent(), '8 / 10')
-  await page.waitForFunction(() => !document.getElementById('share-img')?.classList.contains('is-loading') && (document.getElementById('share-img') as HTMLImageElement)?.src.startsWith('data:image/png'))
+  assert.deepEqual(
+    await page.evaluate(() => (window as any).__recapQA.getShareState().sceneIds),
+    ['01', '02', '03', '04', '05', '06', '07', '08', '09'],
+  )
   const includeQr = page.locator('#include-qr-cb')
+  const includeNote = page.locator('#include-note-cb')
+  const readSealPreview = async () => {
+    assert.equal(await page.locator('#share-count').textContent(), '8 / 9')
+    await page.locator('#share-save-btn:not([disabled])').waitFor()
+    const src = await page.locator('#share-img').getAttribute('src')
+    assert.ok(src?.startsWith('data:image/png;base64,'))
+    return src
+  }
+  // Keep a reference for both QR settings before a private note even exists.
+  assert.ok(await includeQr.isVisible())
   assert.ok(await includeQr.isChecked())
+  assert.ok(await includeNote.isHidden())
+  const plainSeal = await readSealPreview()
   const [dl08] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('#share-save-btn').click(),
   ])
   const png08 = await readDownloadedPngDimensions(dl08)
   assert.equal(png08.width, 975)
-  assert.equal(png08.height, 1830)
+  assert.ok(png08.height > png08.width && png08.height < 2110)
   assert.equal(png08.name, 'agent-capsule-2026-08.png')
   await includeQr.uncheck()
+  const plainNoQr = await readSealPreview()
+  assert.ok(plainNoQr !== plainSeal, 'turning off the QR code must change the PNG')
   await page.locator('#share-next').click()
-  assert.equal(await page.locator('#share-count').textContent(), '9 / 10')
+  assert.equal(await page.locator('#share-count').textContent(), '9 / 9')
   assert.ok(!(await includeQr.isChecked()), 'QR preference should persist across posters')
   await page.locator('#share-prev').click()
-  assert.equal(await page.locator('#share-count').textContent(), '8 / 10')
+  assert.ok((await readSealPreview()) === plainNoQr, 'cached previews must respect the QR preference')
   await page.locator('#share-close').click()
   await page.locator('#share-modal[hidden]').waitFor({ state: 'attached' })
 
@@ -396,7 +412,7 @@ try {
 
   await page.locator('#share-entry').click()
   await page.locator('#share-modal:not([hidden])').waitFor()
-  assert.equal(await page.locator('#share-count').textContent(), '9 / 10')
+  assert.equal(await page.locator('#share-count').textContent(), '9 / 9')
   assert.ok(await includeQr.isChecked(), 'QR code defaults to included on reopen')
   await page.waitForFunction(() => !document.getElementById('share-img')?.classList.contains('is-loading') && (document.getElementById('share-img') as HTMLImageElement)?.src.startsWith('data:image/png'))
   const [dl09] = await Promise.all([
@@ -407,18 +423,8 @@ try {
   assert.equal(png09.width, 975)
   assert.ok(png09.height > 1830, 'the sample letter should extend past a standard poster')
   assert.equal(png09.name, 'agent-capsule-2026-09.png')
-
-  // Keep a reference image from before a private note even exists.
-  const includeNote = page.locator('#include-note-cb')
-  const readSealPreview = async () => {
-    assert.equal(await page.locator('#share-count').textContent(), '10 / 10')
-    await page.locator('#share-save-btn:not([disabled])').waitFor()
-    const src = await page.locator('#share-img').getAttribute('src')
-    assert.ok(src?.startsWith('data:image/png;base64,'))
-    return src
-  }
   await page.locator('#share-next').click()
-  const plainSeal = await readSealPreview()
+  assert.equal(await page.locator('#share-count').textContent(), '1 / 9')
   assert.ok(await includeNote.isHidden())
   await page.locator('#share-close').click()
   await page.locator('#share-modal[hidden]').waitFor({ state: 'attached' })
@@ -452,17 +458,24 @@ try {
   await page.waitForTimeout(100)
   await page.screenshot({ path: 'test-results/scene10-sealed.png' })
   const png10 = await readDownloadedPngDimensions(dl10)
-  assert.equal(png10.width, 975)
-  assert.equal(png10.height, 1830)
-  assert.equal(png10.name, 'agent-capsule-2026-10.png')
+  assert.deepEqual(png10, png08, 'the finale should save the same annual card as Scene 08')
   const downloadedSeal = 'data:image/png;base64,' + readFileSync((await dl10.path())!).toString('base64')
   assert.ok(downloadedSeal === plainSeal, 'download must match the note-free preview')
+  await includeQr.uncheck()
+  assert.ok(!(await includeNote.isChecked()))
+  assert.ok((await readSealPreview()) === plainNoQr, 'changing the QR option must not reveal the note')
   await includeNote.check()
-  assert.ok((await readSealPreview()) !== plainSeal, 'opting in must update the preview')
-  await page.keyboard.press('ArrowLeft')
-  assert.equal(await page.locator('#share-count').textContent(), '9 / 10')
+  assert.ok((await readSealPreview()) !== plainNoQr, 'opting in must update the preview without QR')
+  await includeQr.check()
+  assert.ok(await includeNote.isChecked(), 'changing the QR option should preserve explicit note consent')
+  const withNote = await readSealPreview()
+  assert.ok(withNote !== plainSeal, 'opting in must update the preview')
+  const noteHeight = await page.locator('#share-img').evaluate(el => (el as HTMLImageElement).naturalHeight)
+  assert.ok(noteHeight > png08.height, 'the annual poster should expand to fit the note')
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await page.locator('#share-count').textContent(), '9 / 9')
   assert.ok(await includeNote.isHidden())
-  await page.locator('#share-next').click()
+  await page.locator('#share-prev').click()
   assert.ok(!(await includeNote.isChecked()))
   assert.ok((await readSealPreview()) === plainSeal, 'returning to the seal must restore the private default')
   await includeNote.check()
@@ -605,6 +618,15 @@ try {
   const originalEnding = await readLetterEnding()
   const downloadedLetter = 'data:image/png;base64,' + readFileSync((await dlLong.path())!).toString('base64')
   assert.ok(downloadedLetter === await page.locator('#share-img').getAttribute('src'), 'download must match the entire preview')
+  assert.deepEqual(
+    await page.evaluate(() => (window as any).__recapQA.getShareState().sceneIds),
+    ['01', '04', '06', '08', '09'],
+    'the annual card remains available when the portrait chapter is absent',
+  )
+  await page.locator('#share-prev').click()
+  await page.locator('#share-save-btn:not([disabled])').waitFor()
+  assert.equal(await page.evaluate(() => (window as any).__recapQA.getShareState().activeId), '08')
+  assert.ok(await includeNote.isHidden())
   await page.locator('#share-close').click()
 
   // Change only the last paragraph. A clipped export would still have the same ending.
