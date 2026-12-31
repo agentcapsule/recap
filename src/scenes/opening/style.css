@@ -210,3 +210,17 @@
 .scene-host[data-sid='01'] .home-links > :hover {
   color: var(--blue);
 }
+.home-privacy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+#home-actions .home-privacy svg {
+  width: 14px;
+  height: 14px;
+}
