@@ -222,6 +222,7 @@ export class ShareStudio {
     this.saveBtn.disabled = true;
     this.imgEl.removeAttribute('src');
     const sid = this.sceneIds[this.activeIdx];
+    this.stageEl.classList.toggle('is-letter', sid === '09');
     const note = sid === '10' ? this.cb.getUserNote() : '';
     this.noteOption.hidden = !note;
     this.includeNote.checked = includeNote && !!note;

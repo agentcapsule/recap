@@ -260,7 +260,7 @@ export async function captureSharePng(opts: CaptureSceneOptions): Promise<string
 
     const rootEl = runner.hostEl.querySelector<HTMLElement>('#sheet') ?? runner.hostEl;
     const rootRect = rootEl.getBoundingClientRect();
-    const bodyHeight = BASE_H;
+    const bodyHeight = sid === '09' ? Math.ceil(rootRect.height) : BASE_H;
     const totalHeight = HEADER_H + bodyHeight;
     // Bound the longest edge on mobile while retaining the complete letter.
     const minHeader = opts.includeQr ? 37 : 0;

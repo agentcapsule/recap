@@ -204,6 +204,11 @@
 .scene-host[data-sid='09'] .note-body::-webkit-scrollbar-track {
   background: transparent;
 }
+.scene-host[data-sid='09'].is-share-capture .note-body {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  padding-bottom: 20px;
+}
 .scene-host[data-sid='09'] .margin-rule {
   position: absolute;
   left: 15px;

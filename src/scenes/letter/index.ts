@@ -212,9 +212,19 @@ export const letterScene: SceneDefinition<'09'> = {
     }
 
     function layout() {
-      const card = layoutCard(scene, paper, sky, 0.042)
+      // Measure the entire typeset letter, including signature and P.S., before sizing its canvases.
+      const posterTop = 82
+      const posterHeight = scene.staticCapture
+        ? posterTop + Math.ceil(noteEl.getBoundingClientRect().height) + 36
+        : undefined
+      const card = layoutCard(scene, paper, sky, 0.042, posterHeight)
       ratio = card.ratio
       height = card.height
+      if (scene.staticCapture) {
+        noteWrap.style.top = posterTop + 'px'
+        measureSlots()
+        return
+      }
       const { isCompact, headBottom } = card
       const availTop = round(headBottom + (isCompact ? 14 : 22))
       const availBot = round(height - (isCompact ? 48 : 62))

@@ -361,7 +361,7 @@ try {
   await page.locator('.scene-host[data-sid="09"]').waitFor()
   await page.waitForTimeout(300)
 
-  // Scene 09: #skip-btn & #export-btn removed, scrollable .note-body + ShareStudio original-layout PNG
+  // Scene 09: scrollable .note-body and a full-length letter PNG
   assert.equal(await page.locator('.scene-host[data-sid="09"] #skip-btn').count(), 0)
   assert.equal(await page.locator('.scene-host[data-sid="09"] #export-btn').count(), 0)
   assert.equal(await page.locator('.scene-host[data-sid="09"] #formal-block').count(), 0)
@@ -405,7 +405,7 @@ try {
   ])
   const png09 = await readDownloadedPngDimensions(dl09)
   assert.equal(png09.width, 975)
-  assert.equal(png09.height, 1830)
+  assert.ok(png09.height > 1830, 'the sample letter should extend past a standard poster')
   assert.equal(png09.name, 'agent-capsule-2026-09.png')
 
   // Keep a reference image from before a private note even exists.
@@ -585,7 +585,36 @@ try {
   ])
   const pngLong = await readDownloadedPngDimensions(dlLong)
   assert.equal(pngLong.width, 975)
-  assert.equal(pngLong.height, 1830)
+  assert.ok(pngLong.height > 1830)
+  const preview = await page.locator('.share-img-wrap').evaluate(wrap => {
+    const img = wrap.querySelector('img')!
+    wrap.scrollTop = wrap.scrollHeight
+    return {
+      fitsWidth: img.clientWidth <= wrap.clientWidth && wrap.scrollWidth === wrap.clientWidth,
+      reachedEnd: wrap.scrollTop > 0 && img.getBoundingClientRect().bottom <= wrap.getBoundingClientRect().bottom + 1,
+    }
+  })
+  assert.ok(preview.fitsWidth && preview.reachedEnd, 'the long preview must scroll to the end without horizontal overflow')
+  const readLetterEnding = () => page.locator('#share-img').evaluate((img: HTMLImageElement) => {
+    const crop = document.createElement('canvas')
+    crop.width = img.naturalWidth
+    crop.height = Math.ceil(img.naturalHeight / 4)
+    crop.getContext('2d')!.drawImage(img, 0, crop.height - img.naturalHeight)
+    return crop.toDataURL()
+  })
+  const originalEnding = await readLetterEnding()
+  const downloadedLetter = 'data:image/png;base64,' + readFileSync((await dlLong.path())!).toString('base64')
+  assert.ok(downloadedLetter === await page.locator('#share-img').getAttribute('src'), 'download must match the entire preview')
+  await page.locator('#share-close').click()
+
+  // Change only the last paragraph. A clipped export would still have the same ending.
+  const revised = structuredClone(additiveCapsule)
+  revised.letter.paragraphs[longParas.length - 1] = '等新的一年展开时，我们再一起看下一场日落。'
+  await page.goto(base + encode(revised))
+  await page.locator('.scene-host[data-sid="01"]').waitFor()
+  await page.evaluate(() => (window as any).__recapQA.openShareStudio({ preferredScene: '09' }))
+  await page.locator('#share-save-btn:not([disabled])').waitFor()
+  assert.ok((await readLetterEnding()) !== originalEnding, 'the final paragraph must appear in the letter PNG')
   await page.locator('#share-close').click()
 
   await page.goto(base + '?persona=azhou&stages=4#06')

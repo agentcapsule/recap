@@ -541,6 +541,21 @@ body {
   visibility: hidden;
 }
 
+.share-stage.is-letter .share-img-wrap {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  align-items: flex-start;
+  scrollbar-width: thin;
+}
+
+.share-stage.is-letter #share-img {
+  margin-block: auto;
+  max-height: none;
+  width: 100%;
+  flex: none;
+}
+
 .share-nav {
   position: absolute;
   top: 50%;

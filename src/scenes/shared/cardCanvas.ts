@@ -9,19 +9,20 @@ export function layoutCard(
   paper: CanvasRenderingContext2D,
   sky: CanvasRenderingContext2D,
   dotOpacity: number,
+  posterHeight?: number,
 ) {
   const { width: w, height: h, query } = scene
   const ratio = Math.min(w / 390, h / (w / h > 2 / 3 ? 844 : 670))
-  const height = Math.min(925, h / ratio)
-  const comp = clamp((844 - height) / 174)
-  const isCompact = height < 760
-  const top = Math.max(0, (h - height * ratio) / 2)
+  const height = posterHeight ?? Math.min(925, h / ratio)
+  const comp = posterHeight ? 1 : clamp((844 - height) / 174)
+  const isCompact = !posterHeight && height < 760
+  const top = posterHeight ? 0 : Math.max(0, (h - height * ratio) / 2)
   query('main').style.cssText = `width:${390 * ratio}px;height:${height * ratio}px;margin-top:${top}px`
   const sheet = query('#sheet')
   sheet.style.cssText = `height:${height}px;transform:scale(${ratio})`
   sheet.classList.toggle('is-compact', isCompact)
 
-  const d = clamp(devicePixelRatio * ratio, 2, 2.5)
+  const d = Math.min(clamp(devicePixelRatio * ratio, 2, 2.5), 16000 / height)
   for (const ctx of [paper, sky]) {
     ctx.canvas.width = Math.round(390 * d)
     ctx.canvas.height = Math.round(height * d)
