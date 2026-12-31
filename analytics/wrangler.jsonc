@@ -5,6 +5,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "preview_urls": false,
+  "triggers": { "crons": ["7 * * * *"] },
   "observability": { "enabled": false, "logs": { "enabled": false, "invocation_logs": false } },
   "d1_databases": [
     {

@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { Buffer } from 'node:buffer'
+import { dayAt, readTrend, trafficWrites } from './traffic.mjs'
 
 const origin = 'https://recap.agent-capsule.ai'
 const sources = new Set(['home', 'demo', 'link', 'import', 'api'])
@@ -27,7 +28,7 @@ function viewLabels(request) {
   return { country: cf.country || 'XX', region: cf.region || '未知', city: cf.city || '未知', device, os, browser }
 }
 
-async function record(request, db, today) {
+async function record(request, db, now) {
   if (request.headers.get('Origin') !== origin) return empty(403)
   if (request.method !== 'POST') return empty(405)
   if (request.headers.get('Sec-GPC') === '1' || request.headers.get('DNT') === '1') return empty(204, cors)
@@ -38,10 +39,12 @@ async function record(request, db, today) {
   if (!body || !events.has(body.event) || !sources.has(body.source) || Object.keys(body).length !== 2 ||
       (body.source === 'home' && body.event !== 'page_view')) return empty(400)
 
+  const today = dayAt(now)
   const writes = [db.prepare(`
     INSERT INTO daily_events(day, event, source) VALUES (?, ?, ?)
     ON CONFLICT(day, event, source) DO UPDATE SET count = count + 1
   `).bind(today, body.event, body.source)]
+  writes.push(...trafficWrites(db, now, body.event, body.source))
   if (body.event === 'page_view') {
     const increment = db.prepare(`
       INSERT INTO daily_views(day, dimension, label) VALUES (?, ?, ?)
@@ -54,8 +57,6 @@ async function record(request, db, today) {
   await db.batch(writes)
   return empty(204, cors)
 }
-
-const dayAt = ms => new Date(ms + 8 * 3600_000).toISOString().slice(0, 10)
 
 async function readStats(db, now, days) {
   const today = dayAt(now)
@@ -85,19 +86,23 @@ export async function handle(request, env, dashboard, now = Date.now()) {
       },
     })
   }
-  if (url.pathname !== '/event' && url.pathname !== '/api/stats') return empty(404)
+  if (!['/event', '/api/stats', '/api/trend'].includes(url.pathname)) return empty(404)
   if (!env.DASHBOARD_TOKEN) return empty(503)
 
   // Use a short-lived, opaque rate-limit key. Neither the key nor the address goes to D1.
   const key = createHmac('sha256', env.DASHBOARD_TOKEN)
     .update([url.pathname, Math.floor(now / 60000), request.headers.get('CF-Connecting-IP')].join('|')).digest('hex')
   if (!(await env.LIMIT.limit({ key })).success) return empty(429)
-  if (url.pathname === '/event') return record(request, env.DB, dayAt(now))
+  if (url.pathname === '/event') return record(request, env.DB, now)
 
   if (request.method !== 'GET') return empty(405)
   const expected = Buffer.from('Bearer ' + env.DASHBOARD_TOKEN)
   const supplied = Buffer.from(request.headers.get('Authorization') || '')
   if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) return empty(401)
+  if (url.pathname === '/api/trend') {
+    const trend = await readTrend(env.DB, now, url.searchParams.get('range') ?? 'today')
+    return trend ? Response.json(trend, { headers }) : empty(400)
+  }
   const days = Number(url.searchParams.get('days') ?? 7)
   if (![1, 7, 30, 90].includes(days)) return empty(400)
   return readStats(env.DB, now, days)

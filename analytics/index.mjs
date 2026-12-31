@@ -1,7 +1,11 @@
 import dashboard from './dashboard.html'
 import { handle } from './worker.mjs'
+import { expireTraffic } from './traffic.mjs'
 
 export default {
+  async scheduled(controller, env) {
+    await expireTraffic(env.DB, controller.scheduledTime)
+  },
   async fetch(request, env) {
     try {
       return await handle(request, env, dashboard)

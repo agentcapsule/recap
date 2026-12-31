@@ -35,9 +35,9 @@
     [role="alert"] { color: #aa321e; margin: 12px 0 }
     [role="alert"]:empty { display: none }
     #board { padding-block: 28px 52px }
-    #range { background: #eceef1; padding: 3px; gap: 0; border-radius: 7px }
-    #range button { padding: 6px 14px; font-weight: 500 }
-    #range button[aria-pressed=true] { color: var(--blue); background: white; box-shadow: 0 1px 3px #181a2026 }
+    .switch { background: #eceef1; padding: 3px; gap: 0; border-radius: 7px }
+    .switch button { padding: 6px 14px; font-weight: 500 }
+    .switch button[aria-pressed=true] { color: var(--blue); background: white; box-shadow: 0 1px 3px #181a2026 }
     #scope { margin-top: 6px }
     #metrics { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 24px }
     dd { margin-top: 3px; font-size: 28px; font-weight: 600; overflow-wrap: anywhere }
@@ -46,7 +46,7 @@
     .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 5% }
     section { padding-top: 18px; border-top: 1px solid var(--line); margin-top: 24px }
     .heading { min-height: 36px; margin-bottom: 8px }
-    select { border: 1px solid var(--line); padding: 5px }
+    select, input[type=date] { border: 1px solid var(--line); padding: 5px; border-radius: 5px; background: transparent; min-height: 34px }
     .list { max-height: 296px; overflow-y: auto }
     .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 34px; padding: 2px 0 }
     .label { position: relative; isolation: isolate; padding: 4px 8px; overflow-wrap: anywhere }
@@ -56,11 +56,28 @@
     .line b { font-weight: 500 }
     .detail { margin-top: 8px }
     #reading { color: var(--teal); font-weight: 600 }
-    #chart { position: relative; margin-top: 16px }
-    #bars { height: 128px; display: flex; justify-content: space-around; align-items: end; border-bottom: 1px solid #b5bbc7;
+    #trend .row + .row { margin-top: 10px }
+    #auto { accent-color: var(--blue); vertical-align: middle; width: 16px; height: 16px; margin: 0 6px 2px 0 }
+    #recent { font-size: 22px; padding-inline: 5px; color: var(--blue) }
+    #trend-status, #trend-actions, .legend { justify-content: start }
+    #chart { position: relative; margin-top: 12px }
+    #bars { height: 150px; display: flex; border-bottom: 1px solid #b5bbc7;
       background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), #e8e9ed calc(25% - 1px) 25%) }
-    #bars i { width: 100%; max-width: 70px; margin: 0 min(.9%, 1px); background: #92adff; border-radius: 2px 2px 0 0 }
-    #bars i.selected { background: var(--blue) }
+    #bars span { flex: 1; display: flex; justify-content: center; align-items: end }
+    #bars i { width: 85%; max-width: 70px; background: #7494ff; border-radius: 2px 2px 0 0 }
+    #bars .missing { background: repeating-linear-gradient(-45deg, #eceef1 0 2px, transparent 2px 5px) }
+    #bars .selected { box-shadow: inset 0 0 0 100px #244fff0c; border-bottom: 2px solid var(--blue) }
+    #bars .selected i { background: var(--blue) }
+    #line { position: absolute; inset: 0; height: 100%; width: 100%; overflow: visible; stroke: var(--teal); stroke-width: 2; fill: none }
+    #line path { vector-effect: non-scaling-stroke }
+    .legend span::before { display: inline-block; content: ""; width: 10px; height: 10px; margin-right: 5px; background: var(--blue) }
+    .legend .previous::before { height: 3px; vertical-align: middle; width: 14px; background: var(--teal) }
+    .legend .missing::before { background: repeating-linear-gradient(-45deg, #cbd0d9 0 2px, transparent 2px 5px) }
+    #comparison { color: var(--ink) }
+    #drill { color: var(--blue); padding: 5px; font-weight: 500 }
+    #trend[aria-busy=true] #plot { opacity: .5 }
+    #reports { margin-top: 30px }
+    #reports .columns > section, #reports .columns > div > section:first-child { margin-top: 12px; border: 0; padding-top: 0 }
     #cursor { position: absolute; margin: 0; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: crosshair }
     #chart:focus-within { outline: 2px solid var(--blue); outline-offset: 4px }
     #dates { margin-top: 6px }
@@ -72,17 +89,22 @@
       #metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 18px }
       dd { font-size: 23px }
       #board { padding-top: 20px }
-      #range { width: 100%; margin: 4px 0 8px }
-      #range button { flex: 1; padding: 9px 0 }
+      .switch { width: 100%; margin: 4px 0 8px }
+      .switch button { flex: 1; padding: 9px 0 }
+      #trend-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr }
+      #trend-actions > * { min-width: 0 }
+      #trend-status { gap: 6px 14px }
+      #trend-status label { min-height: 32px; display: flex; align-items: center }
+      #reports .columns > div > section:first-child { margin-top: 24px }
       .line { font-size: 14px; min-height: 36px }
-      select { min-height: 40px }
+      select, input[type=date] { min-height: 40px }
       #scope { flex-direction: column; align-items: start; gap: 2px }
     }
     @media (max-width: 500px) {
       #metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) }
       #metrics div:first-child { grid-column: 1 / -1 }
       #metrics div:first-child dd { font-size: 30px }
-      #bars i { margin: 0 .5px }
+      #point { font-size: 13px }
       #dates.week { font-size: 12px }
     }
   </style>
@@ -117,7 +139,7 @@
     <div id="board" hidden>
       <div class="row">
         <h1 tabindex="-1" id="title">访问统计</h1>
-        <div id="range" class="row" role="group" aria-label="统计时间范围">
+        <div id="range" class="row switch" role="group" aria-label="统计时间范围">
           <button value="1">今天</button><button value="7">近 7 天</button>
           <button value="30">近 30 天</button><button value="90">近 90 天</button>
         </div>
@@ -126,16 +148,43 @@
       <p role="alert" id="error"></p>
       <div id="content">
         <dl id="metrics"></dl>
-        <p id="empty" class="sub" hidden>所选时段暂无记录</p>
-        <div id="details">
-          <section id="trend">
-            <div class="row"><h2>每日访问次数</h2><output id="point" for="cursor"></output></div>
+        <section id="trend">
+          <div class="row">
+            <div class="row"><h2>流量趋势</h2><span>近 30 分钟访问 <strong id="recent">暂无</strong></span></div>
+            <div class="row" id="trend-actions">
+              <select id="trend-range" aria-label="趋势范围">
+                <option value="30m">近 30 分钟</option><option value="24h">近 24 小时</option>
+                <option value="today">今天</option><option value="yesterday">昨天</option>
+                <option value="7d" selected>近 7 天</option><option value="30d">近 30 天</option><option value="90d">近 90 天</option>
+                <option value="date">指定日期</option>
+              </select>
+              <input type="date" id="trend-date" aria-label="分时日期">
+            </div>
+          </div>
+          <div id="trend-status" class="row sub">
+            <label><input type="checkbox" id="auto">每 60 秒刷新趋势</label>
+            <span id="trend-updated" role="status"></span>
+          </div>
+          <p role="alert" id="trend-error"></p>
+          <div id="plot" hidden>
+            <div class="row detail">
+              <div class="row sub legend"><span>本期</span><span id="previous-label" class="previous">前期</span><span id="missing-label" class="missing">暂无数据</span></div>
+              <span id="comparison" class="sub"></span>
+            </div>
             <div id="chart">
               <div id="bars" aria-hidden="true"></div>
-              <input id="cursor" type="range" min="0" aria-label="按日期查看访问次数">
+              <svg id="line" aria-hidden="true" preserveAspectRatio="none"><path/></svg>
+              <input id="cursor" type="range" min="0" aria-label="各时段访问次数">
             </div>
             <div class="sub row" id="dates"></div>
-          </section>
+            <div class="row detail">
+              <output id="point" for="cursor"></output>
+              <button id="drill">查看分时</button>
+            </div>
+          </div>
+        </section>
+        <p id="empty" class="sub" hidden>所选概览时段暂无记录</p>
+        <div id="details">
           <div class="columns">
             <section>
               <div class="row heading"><h2>访问地区</h2>
@@ -154,23 +203,33 @@
               <div class="list" id="devices"></div>
             </section>
           </div>
-          <div class="columns">
-            <section>
-              <div class="row heading"><h2>各章到达次数</h2><span id="reading"></span></div>
-              <div id="chapters"></div>
-              <p id="ratio" class="sub detail"></p>
-            </section>
-            <div>
-              <section>
-                <div class="row heading"><h2>报告打开方式</h2><span id="opened" class="sub"></span></div>
-                <div id="origins"></div>
-              </section>
-              <section>
-                <div class="row heading"><h2>封存与导出次数</h2></div>
-                <div id="actions"></div>
-              </section>
+          <section id="reports">
+            <div class="row">
+              <h2>报告阅读</h2>
+              <div class="row switch" role="group" aria-label="报告分组" id="group">
+                <button value="all" aria-pressed="true">全部</button><button value="personal">个人胶囊</button>
+                <button value="demo">公开示例</button><button value="api">远程报告</button>
+              </div>
             </div>
-          </div>
+            <p class="sub detail" id="group-scope"></p>
+            <div class="columns">
+              <section>
+                <div class="row heading"><h2>各章到达次数</h2><span id="reading"></span></div>
+                <div id="chapters"></div>
+                <p id="ratio" class="sub detail"></p>
+              </section>
+              <div>
+                <section>
+                  <div class="row heading"><h2>报告打开方式</h2><span id="opened" class="sub"></span></div>
+                  <div id="origins"></div>
+                </section>
+                <section>
+                  <div class="row heading"><h2>封存与导出次数</h2></div>
+                  <div id="actions"></div>
+                </section>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </div>
@@ -227,48 +286,95 @@
         bars(target, data.sort((a, b) => b[1] - a[1]), sum('page_view'))
       }
 
-      function showDay() {
-        const i = $('cursor').valueAsNumber
-        const bar = $('bars').children[i]
+      const groups = { all: Object.keys(sources), personal: ['link', 'import'], demo: ['demo'], api: ['api'] }
+      let activeGroup = 'all'
+      let trendRange = '7d', trendData, trendRequest, timer
+      const dateOf = time => time.slice(0, 10)
+      const shortDate = time => time.slice(5, 10).replace('-', '/')
+      const dateBefore = (day, n) => dateOf(new Date(Date.parse(day) - n * 86400000).toISOString())
+      const display = value => value == null ? '暂无' : number(value) + ' 次'
+
+      function showPoint() {
+        const index = $('cursor').valueAsNumber
+        const { time, value, previous } = trendData.points[index]
+        const stamp = trendData.unit === 'day' ? dateOf(time) : shortDate(time) + ' ' + time.slice(11)
+        const precision = { day: 10, hour: 13, minute: 16 }[trendData.unit]
+        const live = time.slice(0, precision) === trendData.asOf.slice(0, precision)
+        const label = stamp + (live ? '（进行中）' : '') + ' · ' + display(value) + ' · 前期 ' + display(previous)
         $('bars').querySelector('.selected')?.classList.remove('selected')
-        bar.classList.add('selected')
-        $('point').textContent = bar.dataset.value
-        $('cursor').setAttribute('aria-valuetext', bar.dataset.value)
+        $('bars').children[index].classList.add('selected')
+        $('point').textContent = label
+        $('cursor').setAttribute('aria-valuetext', label)
+        $('drill').textContent = '查看 ' + shortDate(time) + ' 分时'
       }
 
-      function trend(entries) {
-        $('trend').hidden = days === 1
-        const peak = Math.max(1, ...entries.map(([, n]) => n))
-        $('bars').replaceChildren(...entries.map(([date, count]) => {
-          const bar = node('i')
-          bar.style.height = count / peak * 100 + '%'
-          bar.dataset.value = date + ' · ' + number(count) + ' 次'
-          return bar
+      function comparisonText({ range, comparison, asOf }) {
+        if (!comparison) return '同期数据不足'
+        const { current, previous } = comparison
+        const scope = { '30m': '最近 30 个完整分钟', '24h': '最近 24 个完整小时',
+          '7d': '最近 7 个完整日', '30d': '最近 30 个完整日', '90d': '最近 90 个完整日' }
+        const period = scope[range] || (range === 'today' || range === dateOf(asOf)
+          ? '今日 ' + asOf.slice(11) + ' 前' : '当日')
+        const change = previous ? ' · ' + (current > previous ? '+' : '') + percent(current - previous, previous) : ''
+        return period + ' ' + display(current) + ' · 前期 ' + display(previous) + change
+      }
+
+      function plot(data) {
+        const { range, points, unit, recentViews, asOf } = data
+        const selected = range === trendData?.range ? trendData.points[$('cursor').valueAsNumber] : null
+        trendData = data
+        $('recent').textContent = recentViews == null ? '暂无' : number(recentViews)
+        $('comparison').textContent = comparisonText(data)
+        $('trend-updated').textContent = '趋势更新于 ' + asOf.replace('T', ' ')
+        $('previous-label').textContent = unit === 'hour' ? '前一天同一整点时段' : '前一等长时段'
+        $('missing-label').hidden = !points.some(p => p.value === null)
+        $('plot').hidden = points.length === 0
+        if (!points.length) {
+          $('trend-error').textContent = '所选时段暂无数据'
+          return
+        }
+        const peak = Math.max(1, ...points.map(p => Math.max(p.value ?? 0, p.previous ?? 0)))
+        const path = []
+        $('bars').replaceChildren(...points.map(({ value, previous }, i) => {
+          const column = node('span')
+          if (value === null) column.className = 'missing'
+          else {
+            const bar = node('i')
+            bar.style.height = value / peak * 100 + '%'
+            column.append(bar)
+          }
+          // Break the previous series where measurements are unavailable.
+          if (previous !== null) {
+            const start = points[i - 1]?.previous == null
+            const y = 100 - previous * 100 / peak
+            path.push((start ? 'M' : 'L') + (i + .5) + ' ' + y)
+            if (start && points[i + 1]?.previous == null) path.push('h.2')
+          }
+          return column
         }))
-        const labels = days === 7 ? entries : [entries[0], entries[Math.floor(days / 2)], entries[days - 1]]
-        $('dates').classList.toggle('week', days === 7)
-        $('dates').replaceChildren(...labels.map(([date]) => node('span', date.slice(5).replace('-', '/'))))
-        $('cursor').max = days - 1
-        $('cursor').value = days - 1
-        showDay()
+        $('line').setAttribute('viewBox', '0 0 ' + points.length + ' 100')
+        $('line').firstElementChild.setAttribute('d', path.join(' '))
+        const week = points.length === 7
+        const labels = week ? points : [points[0], points[Math.floor(points.length / 2)], points[points.length - 1]]
+        $('dates').classList.toggle('week', week)
+        $('dates').replaceChildren(...labels.map(({time}) => node('span', unit === 'day' ? shortDate(time) : time.slice(11))))
+        $('drill').hidden = unit !== 'day'
+        $('cursor').max = points.length - 1
+        const last = points.findLastIndex(p => p.value !== null)
+        const prior = points.findIndex(p => p.time === selected?.time)
+        $('cursor').value = prior >= 0 ? prior : Math.max(0, last)
+        showPoint()
       }
 
       function render() {
         const { today, allTimeViews, daily } = stats
-        // The API supplies Beijing calendar dates. Use UTC for day arithmetic only.
-        const dates = new Map()
-        for (let i = days - 1; i >= 0; i--) {
-          const date = new Date(Date.parse(today) - i * 86400000).toISOString().slice(0, 10)
-          dates.set(date, 0)
-        }
-        for (const { day, event, count } of daily) {
-          if (event === 'page_view' && dates.has(day)) dates.set(day, dates.get(day) + count)
-        }
-        const first = dates.keys().next().value
+        const first = dateBefore(today, days - 1)
         $('period').textContent = (days > 1 ? first + ' 至 ' : '') + today + ' · 北京时间'
-        const views = sum('page_view'), opened = sum('report_open'), last = sum('scene_10')
+        const todayViews = daily.reduce((n, item) =>
+          n + (item.day === today && item.event === 'page_view' ? item.count : 0), 0)
+        const views = sum('page_view'), opened = sum('report_open')
         const metrics = [
-          ['今日访问', dates.get(today)], ['累计访问', allTimeViews],
+          ['今日访问', todayViews], ['累计访问', allTimeViews],
           ['报告打开', opened], ['个人链接打开', sum('report_open', 'link')], ['确认封存', sum('seal')]
         ]
         if (days > 1) {
@@ -282,33 +388,50 @@
         }))
         $('empty').hidden = daily.length > 0
         $('details').hidden = daily.length === 0
-        trend([...dates])
         breakdown('geo', 'places')
         breakdown('tech', 'devices')
+        reports(activeGroup)
+      }
+
+      function reports(group) {
+        activeGroup = group
+        for (const button of $('group').children) button.setAttribute('aria-pressed', String(button.value === group))
+        const included = groups[group]
+        const count = event => included.reduce((total, source) => total + sum(event, source), 0)
+        const opened = count('report_open'), last = count('scene_10')
+        $('group-scope').textContent = $('period').textContent + ' · ' + included.map(id => sources[id]).join('、')
         $('opened').textContent = '共 ' + number(opened) + ' 次'
         $('reading').textContent = '末屏到达率 ' + percent(last, opened)
         $('ratio').textContent = '到达末屏 ' + number(last) + ' 次 / 打开报告 ' + number(opened) + ' 次，含跳转'
-        bars('origins', Object.entries(sources).map(([source, name]) => [name, sum('report_open', source)]), opened)
+        bars('origins', included.map(id => [sources[id], sum('report_open', id)]), opened)
         bars('chapters', chapters.map((name, i) => {
           const id = String(i + 1).padStart(2, '0')
-          return [id + '　' + name, sum('scene_' + id)]
+          return [id + '　' + name, count('scene_' + id)]
         }), opened)
         bars('actions', [
-          ['确认封存', sum('seal')], ['画像卡与封存卡导出', sum('export_portrait') + sum('export_seal')],
-          ['长信导出', sum('export_letter')], ['其他分享图导出', sum('export_other')]
+          ['确认封存', count('seal')], ['画像卡与封存卡导出', count('export_portrait') + count('export_seal')],
+          ['长信导出', count('export_letter')], ['其他分享图导出', count('export_other')]
         ])
       }
 
       function reset(message = '') {
         pending?.abort()
-        pending = stats = undefined
+        trendRequest?.abort()
+        clearTimeout(timer)
+        pending = stats = trendData = trendRequest = undefined
         key = ''
-        $('tools').hidden = $('board').hidden = true
+        activeGroup = 'all'
+        $('tools').hidden = $('board').hidden = $('plot').hidden = true
         $('login').hidden = false
         $('password').value = ''
         $('password').focus()
         $('warning').textContent = message
-        for (const id of ['metrics', 'bars', 'dates', 'places', 'devices', 'chapters', 'origins', 'actions', 'point', 'opened', 'reading', 'ratio', 'period', 'updated']) {
+        $('auto').checked = false
+        $('trend-date').value = ''
+        $('trend').setAttribute('aria-busy', 'false')
+        $('line').firstElementChild.removeAttribute('d')
+        for (const id of ['metrics', 'bars', 'dates', 'places', 'devices', 'chapters', 'origins', 'actions', 'point',
+          'opened', 'reading', 'ratio', 'period', 'updated', 'comparison', 'group-scope', 'recent', 'trend-updated', 'trend-error']) {
           $(id).replaceChildren()
         }
         $('cursor').removeAttribute('aria-valuetext')
@@ -319,35 +442,89 @@
         $('submit').disabled = $('refresh').disabled = loading
         $('submit').textContent = loading ? '正在登录…' : '登录'
         $('board').setAttribute('aria-busy', String(loading))
-        $('updated').textContent = loading ? '正在加载…' : ''
         for (const button of $('range').children) {
           button.disabled = loading
           button.setAttribute('aria-pressed', String(+button.value === days))
         }
       }
 
-      async function load(period) {
+      async function read(url, secret, controller) {
+        const timeout = setTimeout(() => controller.abort(), 15000)
+        try {
+          const response = await fetch(url, {
+            headers: { Authorization: 'Bearer ' + secret },
+            cache: 'no-store', credentials: 'omit', redirect: 'error', signal: controller.signal
+          })
+          if (!response.ok) throw response
+          return await response.json()
+        } finally {
+          clearTimeout(timeout)
+        }
+      }
+
+      function failed(error, target, message) {
+        if (error.status === 401) return reset(key ? '口令已失效，请重新登录' : '口令不正确')
+        $(target).textContent = error.status === 429 ? '请求过于频繁，请稍后重试' : message
+      }
+
+      function schedule() {
+        clearTimeout(timer)
+        if (key && $('auto').checked && !document.hidden) {
+          timer = setTimeout(() => loadTrend(trendRange), 60000)
+        }
+      }
+
+      function dateLimits(today) {
+        $('trend-date').min = dateBefore(today, 89)
+        $('trend-date').max = today
+      }
+
+      async function loadTrend(range) {
+        if (!key) return
+        clearTimeout(timer)
+        trendRequest?.abort()
+        const controller = trendRequest = new AbortController()
+        trendRange = range
+        const custom = range.includes('-')
+        $('trend-range').value = custom ? 'date' : range
+        $('trend-date').value = custom ? range : ''
+        $('trend').setAttribute('aria-busy', 'true')
+        $('trend-error').textContent = ''
+        if (range !== trendData?.range) {
+          $('trend-updated').textContent = '正在加载趋势…'
+          $('plot').hidden = true
+          $('recent').textContent = '…'
+        }
+        try {
+          const data = await read('/api/trend?range=' + encodeURIComponent(range), key, controller)
+          if (controller !== trendRequest) return
+          dateLimits(dateOf(data.asOf))
+          plot(data)
+        } catch (error) {
+          if (controller !== trendRequest) return
+          if ($('plot').hidden) {
+            $('trend-updated').textContent = ''
+            $('recent').textContent = '暂无'
+          }
+          failed(error, 'trend-error', $('plot').hidden ? '趋势加载失败，请刷新重试' : '趋势更新失败，仍显示上次结果')
+        } finally {
+          if (controller === trendRequest) {
+            trendRequest = undefined
+            $('trend').setAttribute('aria-busy', 'false')
+            schedule()
+          }
+        }
+      }
+
+      async function load(period, range = period === 1 ? 'today' : period + 'd') {
         if (pending) return
         const controller = pending = new AbortController()
-        const timeout = setTimeout(() => controller.abort(), 15000)
         const login = !$('login').hidden
         const secret = login ? $('password').value.trim() : key
         $('warning').textContent = $('error').textContent = ''
         busy(true)
         try {
-          const response = await fetch('/api/stats?days=' + period, {
-            headers: { Authorization: 'Bearer ' + secret },
-            cache: 'no-store', credentials: 'omit', redirect: 'error', signal: controller.signal
-          })
-          if (pending !== controller) return
-          if (response.status === 401) return reset(login ? '口令不正确' : '口令已失效，请重新登录')
-          if (response.status === 429) {
-            busy(false)
-            $(login ? 'warning' : 'error').textContent = '请求过于频繁，请稍后重试'
-            return
-          }
-          if (!response.ok) throw new Error()
-          const data = await response.json()
+          const data = await read('/api/stats?days=' + period, secret, controller)
           if (pending !== controller) return
           stats = data
           days = period
@@ -357,15 +534,17 @@
           $('login').hidden = true
           $('tools').hidden = $('board').hidden = false
           if (login) $('title').focus({ preventScroll: true })
-          busy(false)
-          $('updated').textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
-        } catch {
+          $('updated').textContent = '概览更新于 ' + new Date().toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+          dateLimits(stats.today)
+          loadTrend(range)
+        } catch (error) {
           if (pending !== controller) return
-          busy(false)
-          $(login ? 'warning' : 'error').textContent = login ? '暂时无法连接，请重试' : '加载失败，仍显示上次结果'
+          failed(error, login ? 'warning' : 'error', login ? '暂时无法连接，请重试' : '概览加载失败，仍显示上次结果')
         } finally {
-          clearTimeout(timeout)
-          if (pending === controller) pending = undefined
+          if (pending === controller) {
+            busy(false)
+            pending = undefined
+          }
         }
       }
 
@@ -373,15 +552,31 @@
         event.preventDefault()
         load(7)
       })
-      $('refresh').addEventListener('click', () => load(days))
+      $('refresh').addEventListener('click', () => load(days, trendRange))
       $('logout').addEventListener('click', () => reset())
       window.addEventListener('pagehide', () => reset())
       for (const button of $('range').children) button.addEventListener('click', () => load(+button.value))
-      $('cursor').addEventListener('input', showDay)
+      for (const button of $('group').children) button.addEventListener('click', () => reports(button.value))
+      $('auto').addEventListener('change', schedule)
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && $('auto').checked && !trendRequest) loadTrend(trendRange)
+        else schedule()
+      })
+      $('trend-range').addEventListener('change', event => {
+        const range = event.target.value
+        loadTrend(range === 'date' ? $('trend-date').max : range)
+      })
+      $('trend-date').addEventListener('change', event => {
+        const date = event.target
+        if (date.value && date.reportValidity()) loadTrend(date.value)
+        else date.value = trendRange.includes('-') ? trendRange : ''
+      })
+      $('drill').addEventListener('click', () => loadTrend(dateOf(trendData.points[$('cursor').valueAsNumber].time)))
+      $('cursor').addEventListener('input', showPoint)
       $('cursor').addEventListener('pointermove', event => {
         if (event.pointerType !== 'mouse') return
-        $('cursor').value = Math.floor(event.offsetX * days / $('cursor').clientWidth)
-        showDay()
+        $('cursor').value = Math.floor(event.offsetX * trendData.points.length / $('cursor').clientWidth)
+        showPoint()
       })
       $('geo').addEventListener('change', () => breakdown('geo', 'places'))
       $('tech').addEventListener('change', () => breakdown('tech', 'devices'))
