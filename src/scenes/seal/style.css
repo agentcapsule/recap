@@ -480,14 +480,11 @@
   line-height: 1;
   color: white;
   background: var(--blue);
-  box-shadow: 3px 3px 0 var(--ink);
+  transition: background 0.18s ease;
 }
-.scene-host[data-sid='10'] #sample-guide:hover {
-  background: #153be2;
-}
+.scene-host[data-sid='10'] #sample-guide:hover,
 .scene-host[data-sid='10'] #sample-guide:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 var(--ink);
+  background: #153be2;
 }
 .scene-host[data-sid='10'] #sheet.is-compact .sec-btn {
   font-size: 12px;
