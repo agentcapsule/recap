@@ -357,6 +357,7 @@ try {
   assert.equal(await page.locator('.scene-host[data-sid="09"] #export-btn').count(), 0)
   assert.equal(await page.locator('.scene-host[data-sid="09"] #formal-block').count(), 0)
   assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-meta').textContent(), 'LETTER · 2026')
+  assert.equal(await page.locator('.scene-host[data-sid="09"] #heading').textContent(), '写给你的一封信')
   assert.equal(await page.locator('.scene-host[data-sid="09"] #draft-to').textContent(), 'TO: 小满')
   assert.equal(
     await page.locator('.scene-host[data-sid="09"] #paragraphs > *').count(),

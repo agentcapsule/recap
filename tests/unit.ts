@@ -358,8 +358,7 @@ test('splitTwoLines and splitProseLines keep highlight substrings unbroken and n
 
 test('frontend presets format dynamic stats cleanly without jargon', () => {
   assert.equal(LETTER_PRESET.signature, '— Capsule')
-  assert.equal(LETTER_PRESET.header('小满'), '写给 小满 的一封信')
-  assert.equal(LETTER_PRESET.header('你'), '写给你的一封信')
+  assert.equal(LETTER_PRESET.header, '写给你的一封信')
   assert.equal(formatCnMonthDay('2026-10-18'), '10 月 18 日')
   assert.equal(formatMonthList([10]), '十月')
   assert.equal(formatMonthList([9, 10]), '九月和十月')

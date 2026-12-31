@@ -160,7 +160,7 @@ export const letterScene: SceneDefinition<'09'> = {
       headingEl.textContent = COPY.heading
       draftMetaEl.textContent = dateLabel
       draftToEl.textContent = toLabel
-      noteEl.setAttribute('aria-label', `写给${COPY.to}的一封长信`)
+      noteEl.setAttribute('aria-label', COPY.heading)
       pSalut.textContent = COPY.salut
       signText.textContent = COPY.sign
 

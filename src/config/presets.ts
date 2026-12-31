@@ -67,6 +67,6 @@ export function formatPeakHoursLabel(peakHours: readonly number[]): string {
 }
 
 export const LETTER_PRESET = {
-  header: (recipient: string) => (recipient === '你' ? '写给你的一封信' : `写给 ${recipient} 的一封信`),
+  header: '写给你的一封信',
   signature: `— ${AUTHOR_NAME}`,
 } as const

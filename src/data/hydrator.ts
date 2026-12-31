@@ -539,7 +539,7 @@ function buildLetter(capsule: Capsule): RecapLetter {
   const recipient = getRecipientName(capsule)
 
   return {
-    heading: LETTER_PRESET.header(recipient),
+    heading: LETTER_PRESET.header,
     salut: getLetterSalutation(capsule),
     paragraphs: [...L.paragraphs],
     emphasis: L.emphasis ? [...L.emphasis] : undefined,
