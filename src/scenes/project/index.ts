@@ -125,8 +125,7 @@ export const projectScene: SceneDefinition<'06'> = {
       nameEl = $('#project-name'),
       metaEl = $('#project-meta')
     const countNumEl = $('#count-num'),
-      countDenomEl = $('#count-denom'),
-      countUnitEl = $('#count-unit')
+      countDenomEl = $('#count-denom')
     const storyZoneEl = $('#story-zone'),
       bodyEl = $('#stage-body'),
       summaryNoteEl = $('#summary-note')
@@ -211,7 +210,6 @@ export const projectScene: SceneDefinition<'06'> = {
       metaEl.textContent = story.span
       countNumEl.textContent = pad(idx + 1)
       countDenomEl.textContent = '/' + pad(n)
-      countUnitEl.textContent = '步'
       countNumEl.classList.toggle('is-final', isFinal)
 
       // Intro Gate copy (no fake days/session counts; auto-generated from project + span + stamp)

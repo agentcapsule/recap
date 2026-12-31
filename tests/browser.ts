@@ -265,7 +265,7 @@ try {
   assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.activeStage), 0)
   assert.equal(await page.locator('.scene-host[data-sid="06"] #count-num').textContent(), '01')
   assert.equal(await page.locator('.scene-host[data-sid="06"] #count-denom').textContent(), '/03')
-  assert.equal(await page.locator('.scene-host[data-sid="06"] #count-unit').textContent(), '步')
+  assert.equal((await page.locator('.scene-host[data-sid="06"] #counter').textContent())?.trim(), '01/03')
 
   await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.waitForTimeout(160)

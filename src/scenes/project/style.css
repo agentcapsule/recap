@@ -188,14 +188,6 @@
   letter-spacing: -0.02em;
   margin-left: 1px;
 }
-.scene-host[data-sid='06'] #count-unit {
-  font:
-    400 12.5px/1 'Glow Sans SC Extended',
-    'PingFang SC',
-    sans-serif;
-  color: var(--muted);
-  margin-left: 2px;
-}
 .scene-host[data-sid='06'] #frame-hit {
   position: absolute;
   z-index: 5;
