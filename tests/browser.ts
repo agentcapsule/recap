@@ -307,9 +307,10 @@ try {
   await page.locator('.scene-host[data-sid="08"]').waitFor()
   await page.waitForTimeout(260)
 
-  // Scene 08 (11): step(+1) advances through items 0 -> last -> Scene 09; export button preserved
-  const addrUrl = await page.locator('.scene-host[data-sid="08"] #addr-url').textContent()
-  assert.ok(addrUrl?.includes(String(capsule.year)), `portrait addr-url should include year: ${addrUrl}`)
+  // Scene 08: the address stays fixed when the selected entry changes.
+  const addrUrl = page.locator('.scene-host[data-sid="08"] #addr-url')
+  assert.equal(await addrUrl.textContent(), `capsule://${capsule.year}`)
+  assert.doesNotMatch(await page.locator('.scene-host[data-sid="08"] .win-title').innerText(), /v2\.6/i)
   const tagBtns = page.locator('.scene-host[data-sid="08"] #nav-tags button')
   const itemCount08 = await tagBtns.count()
   assert.equal(itemCount08, capsule.portrait!.tags.length)
@@ -317,6 +318,7 @@ try {
   await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.waitForTimeout(120)
   assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.activeIdx), 1)
+  assert.equal(await addrUrl.textContent(), `capsule://${capsule.year}`)
   assert.equal(
     await page.locator('.scene-host[data-sid="08"] #evidence-text').textContent(),
     capsule.portrait!.tags[1].evidence,

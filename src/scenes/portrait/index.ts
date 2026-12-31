@@ -37,7 +37,7 @@ export const portraitScene: SceneDefinition<'08'> = {
       secStatus = $('#sec-status'),
       evidenceText = $('#evidence-text')
     const statusText = $('#status-text')
-    const address = `capsule://${story.year}/${story.slug}`
+    addrUrl.textContent = `capsule://${story.year}`
     const daysLabel = story.days > 0 ? `${story.year} · ${story.days} 天` : `${story.year} 年度档案`
     browser.setAttribute('aria-label', `${story.year} 年度档案浏览器`)
     metaDaysEl.textContent = daysLabel
@@ -66,19 +66,9 @@ export const portraitScene: SceneDefinition<'08'> = {
     const params = new URLSearchParams(location.search)
     const forceStatic = params.get('static') === '1'
 
-    function buildItems(st: typeof story) {
-      return st.tags.map((t, i) => ({
-        key: t.id,
-        idx: i,
-        code: `0${i + 1}`,
-        label: t.label,
-        hash: t.label,
-        sec: `SECTION · 0${i + 1} ${t.label}`,
-        evidence: t.evidence,
-      }))
-    }
-
-    const items = buildItems(story)
+    const items = story.tags.map((tag, i) => ({ ...tag, code: `0${i + 1}` }))
+    // Reserve enough space for the longest entry without changing type on tab switches.
+    browser.classList.toggle('has-long-entry', items.some(it => it.evidence.length > 110))
     let activeIdx = clamp(parseInt(params.get('tag') ?? '', 10) || 0, 0, items.length - 1)
     let mode = params.get('state') === 'share' ? 'share' : 'browse' // 'browse' | 'share'
     let ready = false,
@@ -138,9 +128,8 @@ export const portraitScene: SceneDefinition<'08'> = {
 
     function syncDynamicText(triggerScramble = false) {
       const cur = items[activeIdx] || items[0]
-      addrUrl.textContent = mode === 'share' ? address : `${address}#${cur.hash}`
-      secLabel.textContent = cur.sec
-      secStatus.textContent = `${activeIdx + 1}/${items.length} · 200 OK`
+      secLabel.textContent = `#${cur.code}  ${cur.label}`
+      secStatus.textContent = `${activeIdx + 1} / ${items.length}`
       browserWrap.classList.toggle('is-share', mode === 'share')
 
       const btns = navTagsEl.querySelectorAll('.web-link')
@@ -215,7 +204,7 @@ export const portraitScene: SceneDefinition<'08'> = {
       fitHeroDom(isCompact)
       const availTop = headBottom + (isCompact ? 12 : 18)
       const availBot = height - (isCompact ? 48 : 62)
-      const targetH = round(clamp(availBot - availTop - 8, isCompact ? 420 : 520, 620))
+      const targetH = min(isCompact ? 500 : 566, round(availBot - availTop - 8))
       browser.style.minHeight = targetH + 'px'
       const winH = browser.offsetHeight || targetH
       const winTop = round(
@@ -260,7 +249,7 @@ export const portraitScene: SceneDefinition<'08'> = {
 
     function drawThrobberBird(t: number, alpha = 1) {
       if (alpha <= 0.01) return
-      // Compact crisp ASCII swallow perched & gently flapping inside the 28×24 throbber frame
+      // Keep the swallow centered inside the toolbar as the frame scales.
       const cx = throbberRect.x + throbberRect.w * 0.5
       const cy = throbberRect.y + throbberRect.h * 0.5
       sky.save()
