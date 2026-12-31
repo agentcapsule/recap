@@ -252,11 +252,6 @@ export async function captureSharePng(opts: CaptureSceneOptions): Promise<string
       }
       await nextFrame();
       await nextFrame();
-    } else if (sid === '07') {
-      runner.step(1);
-      runner.step(1);
-      await nextFrame();
-      await nextFrame();
     } else if (sid === '10') {
       runner.captureSeal(userNote);
       await nextFrame();

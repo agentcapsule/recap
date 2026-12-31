@@ -314,42 +314,24 @@ export const shiftScene: SceneDefinition<'07'> = {
       headY = 44 - 14 * c
       const headSize = 28 - 2 * c,
         headStep = 34 - 4 * c
-      surfaceY = headY + headStep * 2 + 22 - 8 * c
-      const bBase = 18 - 1.5 * c
-      const beforeFit = fitLines(story.before.lines, bBase, 13.5, false, 332, 3, 0.045, '', false)
-      const afterFit = fitLines(
-        story.after.lines,
-        bBase,
-        13.5,
-        false,
-        332,
-        3,
-        0.045,
-        story.after.highlight || '',
-        false,
-      )
+      const headingEnd = headY + headStep * headingLines.length
+      const bBase = scene.staticCapture ? 18 : 18 - 1.5 * c
+      const quoteRows = scene.staticCapture ? 4 : 3
+      // Reflow very long quotes to fit both periods on a single poster.
+      const quoteLines = (lines: string[]) =>
+        scene.staticCapture && lines.length > quoteRows ? [lines.join('')] : lines
+      const beforeLines = quoteLines(story.before.lines)
+      const afterLines = quoteLines(story.after.lines)
+      const highlight = story.after.highlight || ''
+      const beforeFit = fitLines(beforeLines, bBase, 13.5, false, 332, quoteRows)
+      const afterFit = fitLines(afterLines, bBase, 13.5, false, 332, quoteRows, 0.045, highlight)
       const bSize = min(beforeFit.size, afterFit.size)
-      const beforeWrapped = wrapLines(story.before.lines, bSize, false, 332, 0.045, '', false)
-      const afterWrapped = wrapLines(
-        story.after.lines,
-        bSize,
-        false,
-        332,
-        0.045,
-        story.after.highlight || '',
-        false,
-      )
-      const bStep = min(30 - 5 * c, round(bSize * 1.66))
-      const maxQuoteRows = max(2, beforeWrapped.length, afterWrapped.length)
-      const tagSize = 14 - 1 * c,
+      const beforeWrapped = wrapLines(beforeLines, bSize, false, 332)
+      const afterWrapped = wrapLines(afterLines, bSize, false, 332, 0.045, highlight)
+      const bStep = min(scene.staticCapture ? 28 : 30 - 5 * c, round(bSize * 1.66))
+      const tagSize = 14 - c,
         tagStep = 21 - 2 * c
-      quoteTop = surfaceY + tagStep + 6 - 2 * c
-
-      waterY = max(quoteTop + bStep * maxQuoteRows + 24, quoteTop + bStep * 3 + 64 - 16 * c)
-      bubbleR = 60 - 9 * c
-      bubbleX = 195
-      bubbleY = waterY + 148 - 32 * c
-      waterBottom = bubbleY + bubbleR + 34 - 8 * c
+      const quoteInset = tagStep + 6 - 2 * c
 
       const headFit = fitLines(story.headline, 21.5 - 2.5 * c, 15, true, 334, 2, 0.025, '', true)
       const actualHSize = headFit.size
@@ -357,30 +339,60 @@ export const shiftScene: SceneDefinition<'07'> = {
       const reflFit = fitLines(story.reflection, 16.5 - 1.3 * c, 13, false, 332, 3, 0.045, '', true)
       const rSize = reflFit.size
       const rStep = min(28.5 - 4.8 * c, round(rSize * 1.72))
+      const reflectionOffset = hStep * headFit.lines.length + 12 - 4 * c
 
-      const hostParent = scene.root.parentElement
-      const safeBottomPx = hostParent
-        ? parseFloat(getComputedStyle(hostParent).getPropertyValue('--safe-bottom-pad')) || 36
-        : 36
-      const cueReserve = round(safeBottomPx / (ratio || 1)) + 16
-      btnTop = height - cueReserve
-      headlineY = max(waterBottom + 24 - 6 * c, btnTop - 196 + 24 * c)
-      reflY = headlineY + hStep * headFit.lines.length + 12 - 4 * c
+      let laterOffset = 0
+      if (scene.staticCapture) {
+        const quotesHeight = 2 * quoteInset + bStep * (beforeWrapped.length + afterWrapped.length)
+        const insightHeight = reflectionOffset + rStep * reflFit.lines.length
+        const clearance = height - headingEnd - quotesHeight - insightHeight
+        // Reserve space for the crest, reflection and bottom margin before distributing the gaps.
+        const crest = 16
+        const gap = clamp(round((clearance - crest - 84 - 42) / 3), 15, 46)
+        surfaceY = headingEnd + gap
+        quoteTop = surfaceY + quoteInset
+        laterOffset = quoteInset + bStep * beforeWrapped.length + gap
+        waterY = surfaceY + quotesHeight + gap * 2 + crest
+        headlineY = waterY + round((height - waterY - insightHeight) * 0.66)
+        reflY = headlineY + reflectionOffset
+        waterBottom = headlineY
+        bubbleY = headlineY
+        bubbleR = 0
+      } else {
+        const maxQuoteRows = max(2, beforeWrapped.length, afterWrapped.length)
+        surfaceY = headingEnd + 22 - 8 * c
+        quoteTop = surfaceY + quoteInset
 
-      // Guarantee reflection never crowds bottom edge & headline never collides with bubble
-      const maxBottom = btnTop - 10
-      const estBottom = reflY + rStep * reflFit.lines.length
-      if (estBottom > maxBottom) {
-        const shift = estBottom - maxBottom
-        headlineY -= shift
-        reflY -= shift
-        if (headlineY < bubbleY + bubbleR + 18) {
-          const minWaterY = quoteTop + bStep * maxQuoteRows + 16
-          const availWater = max(116, headlineY - 16 - minWaterY)
-          bubbleR = min(bubbleR, max(40, round(availWater * 0.34)))
-          waterY = max(minWaterY, headlineY - 18 - bubbleR * 2 - 42)
-          bubbleY = round(waterY + (headlineY - 16 - waterY) * 0.56)
-          waterBottom = bubbleY + bubbleR + 16
+        waterY = max(quoteTop + bStep * maxQuoteRows + 24, quoteTop + bStep * 3 + 64 - 16 * c)
+        bubbleR = 60 - 9 * c
+        bubbleX = 195
+        bubbleY = waterY + 148 - 32 * c
+        waterBottom = bubbleY + bubbleR + 34 - 8 * c
+
+        const hostParent = scene.root.parentElement
+        const safeBottomPx = hostParent
+          ? parseFloat(getComputedStyle(hostParent).getPropertyValue('--safe-bottom-pad')) || 36
+          : 36
+        const cueReserve = round(safeBottomPx / (ratio || 1)) + 16
+        btnTop = height - cueReserve
+        headlineY = max(waterBottom + 24 - 6 * c, btnTop - 196 + 24 * c)
+        reflY = headlineY + reflectionOffset
+
+        // Guarantee reflection never crowds bottom edge & headline never collides with bubble
+        const maxBottom = btnTop - 10
+        const estBottom = reflY + rStep * reflFit.lines.length
+        if (estBottom > maxBottom) {
+          const shift = estBottom - maxBottom
+          headlineY -= shift
+          reflY -= shift
+          if (headlineY < bubbleY + bubbleR + 18) {
+            const minWaterY = quoteTop + bStep * maxQuoteRows + 16
+            const availWater = max(116, headlineY - 16 - minWaterY)
+            bubbleR = min(bubbleR, max(40, round(availWater * 0.34)))
+            waterY = max(minWaterY, headlineY - 18 - bubbleR * 2 - 42)
+            bubbleY = round(waterY + (headlineY - 16 - waterY) * 0.56)
+            waterBottom = bubbleY + bubbleR + 16
+          }
         }
       }
 
@@ -430,7 +442,7 @@ export const shiftScene: SceneDefinition<'07'> = {
       )
       laterTag = label(
         [story.after.period],
-        surfaceY,
+        surfaceY + laterOffset,
         tagSize,
         tagStep,
         false,
@@ -441,7 +453,7 @@ export const shiftScene: SceneDefinition<'07'> = {
       earlyQuote = label(beforeWrapped, quoteTop, bSize, bStep, false, '', 29, 0.045)
       laterQuote = label(
         afterWrapped,
-        quoteTop,
+        quoteTop + laterOffset,
         bSize,
         bStep,
         false,
@@ -852,6 +864,17 @@ export const shiftScene: SceneDefinition<'07'> = {
 
       // 1) Rich 4-row ASCII waterline + scanline mirror echo (only when a quote is visible above water)
       drawWaterline(live)
+      if (scene.staticCapture) {
+        drawScanlineReflection(story.after.echo, live, blue, 0.24)
+        print(sky, heading)
+        print(sky, earlyTag, 1, muted)
+        print(sky, earlyQuote)
+        print(sky, laterTag, 1, blue)
+        print(sky, laterQuote)
+        print(sky, headlineObj)
+        print(sky, reflObj)
+        return
+      }
       if (stage !== 'empty') {
         const activeObj = stage === 'later' ? story.after : story.before
         let reflFade = 1
