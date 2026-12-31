@@ -427,7 +427,7 @@ body {
   border-color: var(--accent);
 }
 
-/* Minimal frameless share lightbox: counter + X, full original-layout image, ‹/›, single Save CTA */
+/* Share lightbox */
 #share-modal {
   position: absolute;
   inset: 0;
@@ -577,12 +577,19 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding-top: 12px;
+  padding-top: 4px;
   flex-shrink: 0;
   pointer-events: auto;
 }
 
-#share-note-option {
+.share-options {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-bottom: 6px;
+}
+
+.share-options label:not([hidden]) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -592,11 +599,19 @@ body {
   cursor: pointer;
 }
 
-#include-note-cb {
+.share-options input {
   width: 16px;
   height: 16px;
   margin: 0;
   accent-color: var(--accent);
+}
+
+@media (max-height: 480px) {
+  .share-sheet { padding-block: 4px; }
+  .share-top { padding-bottom: 0; }
+  .share-bottom { padding-top: 0; }
+  .share-options { margin-bottom: 0; }
+  .share-options label:not([hidden]) { min-height: 32px; }
 }
 
 .share-save-btn:disabled {

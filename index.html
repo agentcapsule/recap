@@ -75,7 +75,7 @@
       <div id="share-backdrop"></div>
       <div class="share-sheet">
         <div class="share-top">
-          <span id="share-count" class="share-count">1 / 10</span>
+          <span id="share-count" class="share-count" aria-live="polite"></span>
           <button type="button" id="share-close" class="share-close" aria-label="关闭分享图">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
@@ -88,10 +88,16 @@
           <button type="button" id="share-next" class="share-nav is-next" aria-label="下一张">›</button>
         </div>
         <div class="share-bottom">
-          <label id="share-note-option" hidden>
-            <input type="checkbox" id="include-note-cb" autocomplete="off">
-            附上封存字条
-          </label>
+          <div class="share-options">
+            <label>
+              <input type="checkbox" id="include-qr-cb" autocomplete="off" checked>
+              包含二维码
+            </label>
+            <label id="share-note-option" hidden>
+              <input type="checkbox" id="include-note-cb" autocomplete="off">
+              附上明年期许
+            </label>
+          </div>
           <button type="button" id="share-save-btn" class="share-save-btn" disabled>保存图片</button>
         </div>
       </div>

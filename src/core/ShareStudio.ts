@@ -1,7 +1,7 @@
 import type { SceneId } from '../data/adapter';
 import type { RecapReportV3 } from '../data/schema';
 import type { SceneDefinition, SceneRegistry } from './SceneTypes';
-import { captureOriginalScenePng } from './SceneSnapshotter';
+import { captureSharePng } from './SceneSnapshotter';
 import { exportPngDataUrl } from './ShareExporter';
 
 export interface ShareStudioCallbacks {
@@ -25,6 +25,7 @@ export class ShareStudio {
   private saveBtn: HTMLButtonElement;
   private noteOption: HTMLLabelElement;
   private includeNote: HTMLInputElement;
+  private includeQr: HTMLInputElement;
   private cb: ShareStudioCallbacks;
 
   private sceneIds: SceneId[] = [];
@@ -52,6 +53,7 @@ export class ShareStudio {
     this.saveBtn = get('#share-save-btn');
     this.noteOption = get('#share-note-option');
     this.includeNote = get('#include-note-cb');
+    this.includeQr = get('#include-qr-cb');
 
     const { signal } = cb;
     document.getElementById('share-backdrop')?.addEventListener('click', () => this.close(), { signal });
@@ -59,9 +61,11 @@ export class ShareStudio {
 
     this.prevBtn.addEventListener('click', () => this.step(-1), { signal });
     this.nextBtn.addEventListener('click', () => this.step(1), { signal });
-    this.includeNote.addEventListener('change', () => {
-      void this.renderCurrent(this.includeNote.checked);
-    }, { signal });
+    for (const option of [this.includeNote, this.includeQr]) {
+      option.addEventListener('change', () => {
+        void this.renderCurrent(this.includeNote.checked);
+      }, { signal });
+    }
 
     this.saveBtn.addEventListener('click', () => {
       void this.handleSave();
@@ -109,6 +113,7 @@ export class ShareStudio {
 
   open(opts?: { preferredScene?: SceneId }): void {
     this.sceneIds = [...this.cb.getSceneIds()];
+    this.includeQr.checked = true;
     if (opts?.preferredScene) {
       const idx = this.sceneIds.indexOf(opts.preferredScene);
       this.activeIdx = idx >= 0 ? idx : 0;
@@ -180,24 +185,26 @@ export class ShareStudio {
     const report = this.cb.getReport();
     // Only public renders are reusable. Neighbor prewarming always omits the note.
     const cache = userNote ? null : this.cache;
-    const key = `${report.id}|${report.slug}|${sid}`;
+    const includeQr = this.includeQr.checked;
+    const key = `${report.id}|${report.slug}|${sid}|${includeQr}`;
     const hit = cache?.get(key);
     if (hit) return Promise.resolve(hit);
 
     const token = this.renderToken;
     const run = async () => {
-      if (userNote && token !== this.renderToken) return '';
+      if (token !== this.renderToken) return '';
       const again = cache?.get(key);
       if (again) return again;
       const atlas = this.cb.getBirdAtlas();
       const def = this.cb.getScenes()[sid] as SceneDefinition<SceneId> | undefined;
       if (!atlas || !def) throw new Error(`Missing capture dependency for scene ${sid}`);
-      const url = await captureOriginalScenePng({
+      const url = await captureSharePng({
         sid,
         def,
         report,
         birdAtlas: atlas,
         userNote,
+        includeQr,
         scale: 2.5,
       });
       cache?.set(key, url);

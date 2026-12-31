@@ -333,16 +333,20 @@ try {
   await page.locator('#share-modal:not([hidden])').waitFor()
   assert.equal(await page.locator('#share-count').textContent(), '8 / 10')
   await page.waitForFunction(() => !document.getElementById('share-img')?.classList.contains('is-loading') && (document.getElementById('share-img') as HTMLImageElement)?.src.startsWith('data:image/png'))
+  const includeQr = page.locator('#include-qr-cb')
+  assert.ok(await includeQr.isChecked())
   const [dl08] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('#share-save-btn').click(),
   ])
   const png08 = await readDownloadedPngDimensions(dl08)
   assert.equal(png08.width, 975)
-  assert.equal(png08.height, 2110)
+  assert.equal(png08.height, 1830)
   assert.equal(png08.name, 'agent-capsule-2026-08.png')
+  await includeQr.uncheck()
   await page.locator('#share-next').click()
   assert.equal(await page.locator('#share-count').textContent(), '9 / 10')
+  assert.ok(!(await includeQr.isChecked()), 'QR preference should persist across posters')
   await page.locator('#share-prev').click()
   assert.equal(await page.locator('#share-count').textContent(), '8 / 10')
   await page.locator('#share-close').click()
@@ -393,6 +397,7 @@ try {
   await page.locator('#share-entry').click()
   await page.locator('#share-modal:not([hidden])').waitFor()
   assert.equal(await page.locator('#share-count').textContent(), '9 / 10')
+  assert.ok(await includeQr.isChecked(), 'QR code defaults to included on reopen')
   await page.waitForFunction(() => !document.getElementById('share-img')?.classList.contains('is-loading') && (document.getElementById('share-img') as HTMLImageElement)?.src.startsWith('data:image/png'))
   const [dl09] = await Promise.all([
     page.waitForEvent('download'),
@@ -400,7 +405,7 @@ try {
   ])
   const png09 = await readDownloadedPngDimensions(dl09)
   assert.equal(png09.width, 975)
-  assert.equal(png09.height, 2110)
+  assert.equal(png09.height, 1830)
   assert.equal(png09.name, 'agent-capsule-2026-09.png')
 
   // Keep a reference image from before a private note even exists.
@@ -448,7 +453,7 @@ try {
   await page.screenshot({ path: 'test-results/scene10-sealed.png' })
   const png10 = await readDownloadedPngDimensions(dl10)
   assert.equal(png10.width, 975)
-  assert.equal(png10.height, 2110)
+  assert.equal(png10.height, 1830)
   assert.equal(png10.name, 'agent-capsule-2026-10.png')
   const downloadedSeal = 'data:image/png;base64,' + readFileSync((await dl10.path())!).toString('base64')
   assert.ok(downloadedSeal === plainSeal, 'download must match the note-free preview')
@@ -580,7 +585,7 @@ try {
   ])
   const pngLong = await readDownloadedPngDimensions(dlLong)
   assert.equal(pngLong.width, 975)
-  assert.equal(pngLong.height, 2110)
+  assert.equal(pngLong.height, 1830)
   await page.locator('#share-close').click()
 
   await page.goto(base + '?persona=azhou&stages=4#06')

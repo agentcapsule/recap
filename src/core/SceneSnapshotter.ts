@@ -2,13 +2,15 @@ import glowRegularUrl from '../assets/fonts/GlowSansSC-Extended-Regular.woff2?ur
 import glowBoldUrl from '../assets/fonts/GlowSansSC-Extended-Bold.woff2?url';
 import archivoMediumUrl from '../assets/fonts/ArchivoExpanded-Medium.woff2?url';
 import archivoSemiBoldUrl from '../assets/fonts/ArchivoExpanded-SemiBold.woff2?url';
+import qrUrl from '../assets/recap-qr.svg?url';
 import type { SceneId } from '../data/adapter';
 import type { RecapReportV3 } from '../data/schema';
 import { SceneRunner } from './SceneRunner';
 import type { SceneDefinition } from './SceneTypes';
 
 const BASE_W = 390;
-const BASE_H = 844;
+const BASE_H = 670;
+const HEADER_H = 62;
 const PAPER_BG = '#fafaf6';
 
 const CAPTURE_HIDE_CSS = `
@@ -48,7 +50,6 @@ const CAPTURE_HIDE_CSS = `
 .scene-host.is-share-capture {
   position: relative !important;
   width: ${BASE_W}px !important;
-  height: ${BASE_H}px !important;
   margin: 0 !important;
   padding: 0 !important;
   overflow: hidden !important;
@@ -169,21 +170,52 @@ function escapeCdata(css: string): string {
   return css.replace(/\]\]>/g, ']]]]><![CDATA[>');
 }
 
+async function drawHeader(ctx: CanvasRenderingContext2D, year: string, includeQr: boolean, scale: number) {
+  const logo = document.querySelector<SVGSVGElement>('.report-brand svg')!.cloneNode(true) as SVGSVGElement;
+  logo.setAttribute('fill', '#181a20');
+  logo.setAttribute('width', '64');
+  logo.setAttribute('height', '64');
+  const mark = await loadSvgImage(new XMLSerializer().serializeToString(logo));
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.drawImage(mark, 28, 27, 21, 21);
+  ctx.fillStyle = '#181a20';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 14px "Glow Sans SC Extended", sans-serif';
+  ctx.fillText('年度胶囊', 57, 38);
+  if (includeQr) {
+    const qr = new Image();
+    qr.src = qrUrl;
+    await qr.decode();
+    // Align the dark modules with the right margin. Preserve the four-module quiet zone.
+    const moduleSize = Math.max(1, Math.round(1.6 * scale));
+    const size = 37 * moduleSize;
+    const x = Math.max(0, Math.round(362 * scale) - 33 * moduleSize);
+    const y = Math.max(0, Math.round(38 * scale - size / 2));
+    ctx.resetTransform();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(qr, x, y, size, size);
+  } else {
+    ctx.font = '500 12px "Archivo Expanded", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${year} CAPSULE`, 362, 38);
+  }
+  ctx.restore();
+}
+
 export interface CaptureSceneOptions {
   sid: SceneId;
   def: SceneDefinition<SceneId>;
   report: RecapReportV3;
   birdAtlas: HTMLImageElement | HTMLCanvasElement;
   userNote: string;
+  includeQr: boolean;
   scale?: number;
 }
 
-/**
- * Renders the authentic original 390×844 scene layout into a crisp high-resolution PNG
- * by compositing underlay canvases -> cloned XHTML DOM overlay -> overlay canvases.
- */
-export async function captureOriginalScenePng(opts: CaptureSceneOptions): Promise<string> {
-  const { sid, def, report, birdAtlas, userNote, scale = 2.5 } = opts;
+/** Compose the poster separately from the live viewport, with room for a shared masthead. */
+export async function captureSharePng(opts: CaptureSceneOptions): Promise<string> {
+  const { sid, def, report, birdAtlas, userNote } = opts;
 
   const container = document.createElement('div');
   container.setAttribute('aria-hidden', 'true');
@@ -231,17 +263,24 @@ export async function captureOriginalScenePng(opts: CaptureSceneOptions): Promis
       await nextFrame();
     }
 
+    const rootEl = runner.hostEl.querySelector<HTMLElement>('#sheet') ?? runner.hostEl;
+    const rootRect = rootEl.getBoundingClientRect();
+    const bodyHeight = BASE_H;
+    const totalHeight = HEADER_H + bodyHeight;
+    // Bound the longest edge on mobile while retaining the complete letter.
+    const minHeader = opts.includeQr ? 37 : 0;
+    const scale = Math.min(opts.scale ?? 2.5, 16000 / totalHeight, (16000 - minHeader) / bodyHeight);
+    const headerHeight = Math.max(minHeader, HEADER_H * scale);
     const outCanvas = document.createElement('canvas');
     outCanvas.width = Math.round(BASE_W * scale);
-    outCanvas.height = Math.round(BASE_H * scale);
+    outCanvas.height = Math.round(headerHeight + bodyHeight * scale);
     const outCtx = outCanvas.getContext('2d');
     if (!outCtx) throw new Error('2D context unavailable');
 
     outCtx.fillStyle = PAPER_BG;
     outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
-
-    const rootEl = (runner.hostEl.querySelector('#sheet') as HTMLElement | null) || runner.hostEl;
-    const rootRect = rootEl.getBoundingClientRect();
+    await drawHeader(outCtx, report.year, opts.includeQr, scale);
+    outCtx.translate(0, headerHeight);
 
     const canvases = Array.from(runner.hostEl.querySelectorAll('canvas'));
     const underCanvases: HTMLCanvasElement[] = [];
@@ -278,6 +317,7 @@ export async function captureOriginalScenePng(opts: CaptureSceneOptions): Promis
       const embeddedCss = await getEmbeddedFontCss();
       const clone = runner.hostEl.cloneNode(true) as HTMLElement;
       clone.classList.add('is-share-capture');
+      clone.style.setProperty('height', bodyHeight + 'px', 'important');
       clone.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
       for (const cv of Array.from(clone.querySelectorAll('canvas'))) {
         cv.remove();
@@ -285,20 +325,13 @@ export async function captureOriginalScenePng(opts: CaptureSceneOptions): Promis
       const xhtml = new XMLSerializer().serializeToString(clone);
       const styleText = escapeCdata(`${embeddedCss}\n${def.css}\n${CAPTURE_HIDE_CSS}`);
       const svgMarkup =
-        `<svg xmlns="http://www.w3.org/2000/svg" width="${BASE_W}" height="${BASE_H}" viewBox="0 0 ${BASE_W} ${BASE_H}">` +
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${BASE_W}" height="${bodyHeight}" viewBox="0 0 ${BASE_W} ${bodyHeight}">` +
         `<style><![CDATA[${styleText}]]></style>` +
-        `<foreignObject x="0" y="0" width="${BASE_W}" height="${BASE_H}">${xhtml}</foreignObject>` +
+        `<foreignObject x="0" y="0" width="${BASE_W}" height="${bodyHeight}">${xhtml}</foreignObject>` +
         `</svg>`;
 
-      try {
-        const img = await loadSvgImage(svgMarkup);
-        if (typeof img.decode === 'function') {
-          await img.decode().catch(() => {});
-        }
-        outCtx.drawImage(img, 0, 0, outCanvas.width, outCanvas.height);
-      } catch (err) {
-        console.warn(`[SceneSnapshotter] DOM layer skipped for scene ${sid}:`, err);
-      }
+      const img = await loadSvgImage(svgMarkup);
+      outCtx.drawImage(img, 0, 0, outCanvas.width, bodyHeight * scale);
     }
 
     // Layer 3: Overlay canvases (e.g. Scene 08/09/10 #sky swallow & ASCII effects)
