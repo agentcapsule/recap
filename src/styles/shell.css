@@ -61,7 +61,7 @@ body {
 }
 
 #stage:not([data-scene]) #report-header,
-#stage[data-scene="01"] #report-header,
+#stage[data-scene="01"]:not(:has([data-sid="01"]:is([data-phase="opened"], [data-phase="exiting"]))) #report-header,
 #stage[data-scene="10"] #report-header {
   display: none;
 }

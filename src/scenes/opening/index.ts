@@ -759,7 +759,8 @@ export const openingScene: SceneDefinition<'01'> = {
       const headStep = headSize * 1.24
       eyebrowY = round(38 - 10 * c)
       headY = eyebrowY + round(18 - 2 * c)
-      openedHeadY = round(46 - 12 * c)
+      // The live opening shares its inset with the cover, while posters have a separate header.
+      openedHeadY = round(46 - 12 * c) + (scene.staticCapture ? 0 : 24)
       subY = headY + headStep + 6
       replayBtn.style.top = round(openedHeadY - 6) + 'px'
 

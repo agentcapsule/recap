@@ -136,6 +136,7 @@ try {
 
   await page.locator('.scene-host[data-sid="01"] #open-btn').click()
   await page.locator('.scene-host[data-sid="01"][data-phase="sealed"]').waitFor()
+  assert.ok(await page.locator('#report-header').isHidden(), 'header hidden on Scene 01 sealed')
   assert.ok(await page.locator('#swipe-cue').isHidden(), 'swipe cue hidden on Scene 01 sealed')
   assert.ok(await page.locator('#share-entry').isHidden(), 'share entry hidden on Scene 01 sealed')
   assert.match((await page.locator('.scene-host[data-sid="01"] #open-btn').textContent()) ?? '', /开启/)
@@ -143,6 +144,11 @@ try {
 
   await page.locator('.scene-host[data-sid="01"] #open-btn').click()
   await page.locator('.scene-host[data-sid="01"][data-phase="opened"]').waitFor()
+  assert.ok(await page.locator('#report-header').isVisible(), 'header appears after opening Scene 01')
+  assert.deepEqual(
+    (await page.locator('#report-header .report-brand, #report-edition').allInnerTexts()).map(text => text.trim()),
+    ['年度胶囊', `${capsule.year} CAPSULE`],
+  )
   assert.equal(await page.locator('#stage').getAttribute('data-surface'), 'paper')
   assert.ok(await page.locator('#share-entry').isVisible(), 'share entry appears after opening Scene 01')
   assert.equal(await opening.locator('#enter-btn, #enter-label, #reseal-btn').count(), 0)
