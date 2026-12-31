@@ -70,13 +70,6 @@
   outline: 2px dotted var(--blue);
   outline-offset: -2px;
 }
-.scene-host[data-sid='05'] svg[data-icon] {
-  display: block;
-  width: 20px;
-  height: 20px;
-  flex: none;
-  pointer-events: none;
-}
 .scene-host[data-sid='05'] .num {
   font-family: 'Archivo Expanded', ui-sans-serif, sans-serif;
   font-weight: 500;
@@ -101,18 +94,6 @@
   font-synthesis: none;
   letter-spacing: 0.01em;
   text-wrap: balance;
-}
-.scene-host[data-sid='05'] #replay {
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
-  margin-top: -6px;
-  flex: none;
-}
-.scene-host[data-sid='05'] #replay:hover,
-.scene-host[data-sid='05'] #replay:active {
-  color: var(--blue);
 }
 .scene-host[data-sid='05'] #deck {
   position: absolute;

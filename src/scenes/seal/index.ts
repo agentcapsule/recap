@@ -876,18 +876,8 @@ export const sealScene: SceneDefinition<'10'> = {
     }
 
     function replayAll() {
-      cancelAnimationFrame(raf)
-      raf = 0
-      phase = 'write'
-      sealT = 0
-      peekOpen = false
-      sealedNote = ''
-      scene.setUserNote('')
-      layout()
-      updateInputUi()
-      syncDom()
-      compose()
-      ensureLoop()
+      const sealed = phase !== 'write'
+      scene.restartReport(sealed ? sealedNote : noteInput.value, sealed)
     }
 
     scene.on(noteInput, 'compositionstart', () => {
@@ -944,7 +934,7 @@ export const sealScene: SceneDefinition<'10'> = {
 
     scene.on(window, 'keydown', (e) => {
       if (e.target === noteInput) return
-      if (e.key === 'r' || e.key === 'R') replayAll()
+      if (e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey) replayAll()
       else if (e.key === 'Escape' && peekOpen) {
         peekOpen = false
         updatePeekUi()
@@ -971,7 +961,6 @@ export const sealScene: SceneDefinition<'10'> = {
     })
     function onMotionChange() {
       if (!ready) return
-      replayBtn.hidden = scene.reducedMotion
       if (phase === 'sealing') {
         phase = 'sealed'
         sealT = SEAL_DUR
@@ -1003,11 +992,18 @@ export const sealScene: SceneDefinition<'10'> = {
       }
       promptText.textContent = story.promptLabel
       noteInput.placeholder = story.placeholder
+      if (scene.replayNote) {
+        noteInput.value = scene.replayNote.text
+        if (scene.replayNote.sealed) {
+          sealedNote = scene.replayNote.text
+          phase = 'sealed'
+          sealT = SEAL_DUR
+        }
+      }
       readingEl.textContent = story.writeTitle + '。' + story.promptLabel + '。'
       updateInputUi()
       layout()
       ready = true
-      replayBtn.hidden = scene.reducedMotion
       syncDom()
       compose()
       ensureLoop()

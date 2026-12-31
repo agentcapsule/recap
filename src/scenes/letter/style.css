@@ -80,26 +80,6 @@
   outline: 2px dotted var(--blue);
   outline-offset: 2px;
 }
-.scene-host[data-sid='09'] #replay {
-  position: absolute;
-  right: 16px;
-  width: 46px;
-  height: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ink);
-  z-index: 30;
-}
-.scene-host[data-sid='09'] #replay:hover,
-.scene-host[data-sid='09'] #replay:active {
-  color: var(--blue);
-}
-.scene-host[data-sid='09'] #replay svg {
-  width: 20px;
-  height: 20px;
-  pointer-events: none;
-}
 .scene-host[data-sid='09'] #note-wrap {
   position: absolute;
   left: 24px;
@@ -473,9 +453,6 @@
   overflow: hidden;
 }
 @media (prefers-reduced-motion: reduce) {
-  .scene-host[data-sid='09'] #replay {
-    display: none !important;
-  }
   .scene-host[data-sid='09'] .cursor-sq {
     opacity: 0.85 !important;
   }

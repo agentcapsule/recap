@@ -41,41 +41,6 @@
   inset: 0;
   pointer-events: none;
 }
-.scene-host[data-sid='04'] button {
-  background: none;
-  padding: 0;
-  border: 0;
-  cursor: pointer;
-  color: inherit;
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font: inherit;
-  touch-action: manipulation;
-}
-.scene-host[data-sid='04'] button[hidden] {
-  display: none;
-}
-.scene-host[data-sid='04'] button:focus-visible {
-  outline: 2px dotted var(--blue);
-  outline-offset: -2px;
-}
-.scene-host[data-sid='04'] #replay {
-  top: 43px;
-  right: 16px;
-  width: 46px;
-  height: 46px;
-}
-.scene-host[data-sid='04'] #replay:hover,
-.scene-host[data-sid='04'] #replay:active {
-  color: var(--blue);
-}
-.scene-host[data-sid='04'] svg {
-  width: 20px;
-  height: 20px;
-  pointer-events: none;
-}
 .scene-host[data-sid='04'] #reading {
   position: absolute;
   clip-path: inset(50%);

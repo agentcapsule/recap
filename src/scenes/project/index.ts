@@ -111,8 +111,7 @@ export const projectScene: SceneDefinition<'06'> = {
       didSwipe = false,
       swipeTimer = 0
 
-    const replayBtn = $('#replay'),
-      frameHitEl = $('#frame-hit')
+    const frameHitEl = $('#frame-hit')
     const introStageEl = $('#intro-stage'),
       introHitEl = $('#intro-hit'),
       introMetaEl = $('#intro-meta'),
@@ -1658,11 +1657,9 @@ export const projectScene: SceneDefinition<'06'> = {
       buildIntroPeel()
       buildIntroOutSparks()
       if (scene.reducedMotion) {
-        replayBtn.hidden = true
         finish()
         return
       }
-      replayBtn.hidden = false
       settled = false
       start = performance.now()
       compose(0)
@@ -1758,7 +1755,6 @@ export const projectScene: SceneDefinition<'06'> = {
       }
     })
 
-    scene.on(replayBtn, 'click', play)
     scene.on(window, 'keydown', (e) => {
       if (!ready) return
       const n = story.stages.length
@@ -1792,7 +1788,6 @@ export const projectScene: SceneDefinition<'06'> = {
     })
     function onMotionChange() {
       if (!ready) return
-      replayBtn.hidden = scene.reducedMotion
       finish()
     }
 
@@ -1804,7 +1799,6 @@ export const projectScene: SceneDefinition<'06'> = {
       if (scene.disposed) return
       layout()
       ready = true
-      replayBtn.hidden = scene.reducedMotion
       play()
     })
 

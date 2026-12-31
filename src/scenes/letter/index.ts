@@ -31,8 +31,7 @@ export const letterScene: SceneDefinition<'09'> = {
       noteWrap = $('#note-wrap'),
       noteEl = $('#note'),
       noteBody = $('#note-body')
-    const headingEl = $('#heading'),
-      replayBtn = $('#replay')
+    const headingEl = $('#heading')
     const draftMetaEl = $('#draft-meta'),
       draftToEl = $('#draft-to')
     const headerWaveEl = $('#header-wave'),
@@ -442,7 +441,6 @@ export const letterScene: SceneDefinition<'09'> = {
       },
       { passive: true },
     )
-    scene.on(replayBtn, 'click', play)
     scene.on(window, 'keydown', (e) => {
       if (e.key === 'r' || e.key === 'R') play()
     })
@@ -453,10 +451,7 @@ export const letterScene: SceneDefinition<'09'> = {
       }
     })
     function onMotionChange() {
-      if (ready) {
-        replayBtn.hidden = scene.reducedMotion || forceStatic
-        compose(DURATION, 0)
-      }
+      if (ready) compose(DURATION, 0)
     }
 
     Promise.all([
@@ -467,7 +462,6 @@ export const letterScene: SceneDefinition<'09'> = {
       seedDom()
       layout()
       ready = true
-      replayBtn.hidden = scene.reducedMotion || forceStatic
       play()
     })
 

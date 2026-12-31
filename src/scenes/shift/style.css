@@ -61,16 +61,6 @@
   outline: 2px dotted var(--blue);
   outline-offset: -2px;
 }
-.scene-host[data-sid='07'] #replay {
-  top: 43px;
-  right: 16px;
-  width: 46px;
-  height: 46px;
-}
-.scene-host[data-sid='07'] #replay:hover,
-.scene-host[data-sid='07'] #replay:active {
-  color: var(--blue);
-}
 .scene-host[data-sid='07'] #bubble-hit {
   border-radius: 999px;
   background: transparent;

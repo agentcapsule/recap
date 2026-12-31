@@ -107,19 +107,6 @@
   line-break: strict;
   min-width: 0;
 }
-.scene-host[data-sid='06'] #replay {
-  width: 46px;
-  height: 46px;
-  margin-top: -6px;
-  display: grid;
-  place-items: center;
-  color: var(--ink);
-  flex: none;
-}
-.scene-host[data-sid='06'] #replay:hover,
-.scene-host[data-sid='06'] #replay:active {
-  color: var(--blue);
-}
 .scene-host[data-sid='06'] #project-bar {
   position: absolute;
   left: 28px;

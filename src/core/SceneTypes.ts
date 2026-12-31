@@ -49,6 +49,8 @@ export interface SceneContext<Id extends SceneId> {
   setTimeout(callback: () => void, delay?: number): number;
   clearTimeout(id: number): void;
   navigate(dir: 1 | -1): void;
+  readonly replayNote?: { text: string; sealed: boolean };
+  restartReport(text: string, sealed: boolean): void;
   savePng(dataUrl: string, filename: string): void;
   setUserNote(note: string): void;
   openShareStudio(opts?: { note?: string; preferredScene?: SceneId }): void;

@@ -68,7 +68,6 @@ export const openingScene: SceneDefinition<'01'> = {
     const $ = scene.query
     const bg = $<HTMLCanvasElement>('#bg').getContext('2d')!
     const sky = $<HTMLCanvasElement>('#sky').getContext('2d')!
-    const replayBtn = $('#replay')
     const capsuleHit = $('#capsule-hit')
     const openBtn = $('#open-btn')
     const openBtnLabel = $('#open-btn-label')
@@ -762,7 +761,6 @@ export const openingScene: SceneDefinition<'01'> = {
       // The live opening shares its inset with the cover, while posters have a separate header.
       openedHeadY = round(46 - 12 * c) + (scene.staticCapture ? 0 : 24)
       subY = headY + headStep + 6
-      replayBtn.style.top = round(openedHeadY - 6) + 'px'
 
       // Cover & Gathering layout
       openBtnY = round(height - 88 + 10 * c)
@@ -891,7 +889,6 @@ export const openingScene: SceneDefinition<'01'> = {
     function updateBodyPhase() {
       if (scene.root.dataset.phase !== phase) scene.root.dataset.phase = phase
       const isStatic = scene.reducedMotion || forceStatic
-      replayBtn.hidden = isStatic || phase !== 'opened'
       const showCoverCtrls = phase === 'cover'
       const showSealedCtrls = phase === 'sealed'
       const showCta = showCoverCtrls || showSealedCtrls
@@ -1005,7 +1002,6 @@ export const openingScene: SceneDefinition<'01'> = {
       if (home) {
         // The homepage plays the collection animation without exposing report controls.
         if (isStatic) phase = 'sealed'
-        replayBtn.hidden = isStatic
         const alpha = phase === 'cover' ? ease(0.72, 1.3, coverT) : 1
         drawCapsuleAssembly(capX, capY, capScale, gatherT, isStatic ? 1.2 : liveT, 0, 0, alpha, 0, 0, true)
         return
@@ -1275,26 +1271,12 @@ export const openingScene: SceneDefinition<'01'> = {
       ensureLoop()
     }
 
-    function triggerReplay() {
-      phase = 'cover'
-      coverT = scene.reducedMotion || forceStatic ? 2.4 : 0
-      sealedT = 0
-      gatherT = 0
-      openT = 0
-      exitT = 0
-      dragLift = 0
-      syncAria()
-      compose()
-      ensureLoop()
-    }
-
     function triggerEnter() {
       if (phase !== 'opened') return
       scene.navigate(1)
     }
 
     scene.on(openBtn, 'click', triggerStepCta)
-    scene.on(replayBtn, 'click', triggerReplay)
 
     scene.on(capsuleHit, 'pointerdown', (e) => {
       if (phase !== 'cover' && phase !== 'sealed') return
@@ -1339,7 +1321,7 @@ export const openingScene: SceneDefinition<'01'> = {
     scene.on(window, 'keydown', (e) => {
       if (home) return
       if (e.key === 'Enter' || e.key === ' ') {
-        if ((phase === 'cover' || phase === 'sealed') && document.activeElement !== replayBtn) {
+        if (phase === 'cover' || phase === 'sealed') {
           e.preventDefault()
           triggerStepCta()
         }
@@ -1377,7 +1359,6 @@ export const openingScene: SceneDefinition<'01'> = {
 
     function onMotionChange() {
       if (!ready) return
-      replayBtn.hidden = scene.reducedMotion || forceStatic || phase !== 'opened'
       if (scene.reducedMotion) {
         if (phase === 'gathering') {
           phase = 'sealed'

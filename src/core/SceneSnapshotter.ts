@@ -16,7 +16,6 @@ const PAPER_BG = '#fafaf6';
 
 const CAPTURE_HIDE_CSS = `
 .scene-host.is-share-capture #replay,
-.scene-host.is-share-capture #replay-unified,
 .scene-host.is-share-capture #counter,
 .scene-host.is-share-capture #toggle-view,
 .scene-host.is-share-capture #skip,

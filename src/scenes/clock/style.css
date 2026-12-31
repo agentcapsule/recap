@@ -105,18 +105,6 @@
   letter-spacing: 0.01em;
   text-wrap: balance;
 }
-.scene-host[data-sid='03'] #replay {
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
-  margin-top: -6px;
-  flex: none;
-}
-.scene-host[data-sid='03'] #replay:hover,
-.scene-host[data-sid='03'] #replay:active {
-  color: var(--blue);
-}
 .scene-host[data-sid='03'] #chart {
   position: absolute;
   left: 0;

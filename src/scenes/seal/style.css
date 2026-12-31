@@ -80,25 +80,22 @@
 }
 .scene-host[data-sid='10'] #replay {
   position: absolute;
-  right: 16px;
-  width: 46px;
-  height: 46px;
+  right: 21px;
+  width: 60px;
+  height: 50px;
   display: flex;
+  flex-direction: column;
+  gap: 5px;
   align-items: center;
   justify-content: center;
-  color: var(--ink);
+  color: var(--muted);
+  font: 400 11px/1.2 'Glow Sans SC Extended', 'PingFang SC', sans-serif;
+  white-space: nowrap;
   z-index: 30;
   transition: color 0.14s ease;
 }
-.scene-host[data-sid='10'][data-phase='sealed'] #replay {
-  color: var(--ink);
-}
 .scene-host[data-sid='10'] #replay:hover,
 .scene-host[data-sid='10'] #replay:active {
-  color: var(--blue);
-}
-.scene-host[data-sid='10'][data-phase='sealed'] #replay:hover,
-.scene-host[data-sid='10'][data-phase='sealed'] #replay:active {
   color: var(--blue);
 }
 .scene-host[data-sid='10'] #replay svg {
@@ -515,9 +512,7 @@
   overflow: hidden;
 }
 @media (prefers-reduced-motion: reduce) {
-  .scene-host[data-sid='10'] #replay {
-    display: none !important;
-  }
+  .scene-host[data-sid='10'] #replay,
   .scene-host[data-sid='10'] #composer,
   .scene-host[data-sid='10'] #write-actions {
     transition: none !important;

@@ -47,8 +47,7 @@ export const shiftScene: SceneDefinition<'07'> = {
     const recordMode = params.get('record') === '1'
 
     const paper = $<HTMLCanvasElement>('#paper').getContext('2d')!
-    const replay = $('#replay'),
-      bubbleHit = $('#bubble-hit')
+    const bubbleHit = $('#bubble-hit')
     const duration = 4.2
 
     let ratio = 1,
@@ -396,7 +395,6 @@ export const shiftScene: SceneDefinition<'07'> = {
         }
       }
 
-      replay.style.top = headY - 6 + 'px'
       const hitSize = (bubbleR + 12) * 2
       bubbleHit.style.cssText =
         'left:' +
@@ -1210,7 +1208,6 @@ export const shiftScene: SceneDefinition<'07'> = {
       return false
     }
 
-    scene.on(replay, 'click', play)
     scene.on(bubbleHit, 'click', () => {
       stepStage(1)
     })
@@ -1236,10 +1233,7 @@ export const shiftScene: SceneDefinition<'07'> = {
       }
     })
     function onMotionChange() {
-      if (ready) {
-        replay.hidden = scene.reducedMotion
-        finish()
-      }
+      if (ready) finish()
     }
 
     Promise.all([...[400, 600].map((w) => document.fonts.load(w + ' 26px "Glow Sans SC Extended"'))]).then(
@@ -1247,7 +1241,6 @@ export const shiftScene: SceneDefinition<'07'> = {
         if (scene.disposed) return
         layout()
         ready = true
-        replay.hidden = scene.reducedMotion || forceStatic
         play()
       },
     )

@@ -44,8 +44,7 @@ export const tracksScene: SceneDefinition<'04'> = {
       .map(idxOf)
       .filter((i) => i >= 0)
     const softGlyphs = ['.', ':', '~', '-', "'", '`', '^', '/'].map(idxOf).filter((i) => i >= 0)
-    const paper = $<HTMLCanvasElement>('#paper').getContext('2d')!,
-      replay = $('#replay')
+    const paper = $<HTMLCanvasElement>('#paper').getContext('2d')!
     const duration = 5.0
     let ratio,
       c,
@@ -178,7 +177,6 @@ export const tracksScene: SceneDefinition<'04'> = {
       routeScale = max(0.45, (base - routeTop - 10) / 430)
       zoom = min(1.04, 0.06 + 0.94 * routeScale)
       mid = routeTop + 210 * routeScale
-      replay.style.top = headY - 6 + 'px'
       paper.clearRect(0, 0, 390, height)
       for (let y = 10; y < height; y += 12.5) {
         paper.globalAlpha = 0.047 + 0.04 * ease(routeTop, mid, y) * ease(base + 10, mid, y)
@@ -400,7 +398,6 @@ export const tracksScene: SceneDefinition<'04'> = {
       compose(0)
       tickLoop()
     }
-    scene.on(replay, 'click', play)
     scene.on(window, 'hashchange', () => {
       if (!ready) return
       layout()
@@ -413,17 +410,13 @@ export const tracksScene: SceneDefinition<'04'> = {
       }
     })
     function onMotionChange() {
-      if (ready) {
-        replay.hidden = scene.reducedMotion
-        finish()
-      }
+      if (ready) finish()
     }
     Promise.all([...[400, 600].map((w) => document.fonts.load(w + ' 26px "Glow Sans SC Extended"'))]).then(
       () => {
         if (scene.disposed) return
         layout()
         ready = true
-        replay.hidden = scene.reducedMotion
         play()
       },
     )

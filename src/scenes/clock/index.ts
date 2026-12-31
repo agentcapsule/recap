@@ -202,7 +202,6 @@ export const clockScene: SceneDefinition<'03'> = {
     let axisSpans: HTMLButtonElement[] = []
 
     const titleEl = $('#title'),
-      replayBtn = $('#replay'),
       chartEl = $('#chart'),
       axisEl = $('#axis'),
       hintEl = $('#clock-hint')
@@ -1266,7 +1265,6 @@ export const clockScene: SceneDefinition<'03'> = {
       }
     })
 
-    scene.on(replayBtn, 'click', play)
     scene.on(window, 'hashchange', () => {
       if (!ready) return
       buildStoryDOM()
@@ -1280,7 +1278,6 @@ export const clockScene: SceneDefinition<'03'> = {
     })
     function onMotionChange() {
       if (!ready) return
-      replayBtn.hidden = scene.reducedMotion
       finish()
     }
 
@@ -1293,7 +1290,6 @@ export const clockScene: SceneDefinition<'03'> = {
       buildStoryDOM()
       layout()
       ready = true
-      replayBtn.hidden = scene.reducedMotion
       play()
     })
 

@@ -20,7 +20,6 @@ export const portraitScene: SceneDefinition<'08'> = {
     const sheet = $('#sheet'),
       browserWrap = $('#browser-wrap'),
       browser = $('#browser')
-    const replayBtn = $('#replay')
     const btnPrev = $('#btn-prev'),
       btnNext = $('#btn-next'),
       btnRefresh = $('#btn-refresh')
@@ -445,7 +444,6 @@ export const portraitScene: SceneDefinition<'08'> = {
         syncDynamicText(true)
       }
     })
-    scene.on(replayBtn, 'click', play)
 
     scene.on(window, 'hashchange', () => {
       if (!ready) return
@@ -474,10 +472,7 @@ export const portraitScene: SceneDefinition<'08'> = {
       }
     })
     function onMotionChange() {
-      if (ready) {
-        replayBtn.hidden = scene.reducedMotion || forceStatic
-        compose(duration, 0)
-      }
+      if (ready) compose(duration, 0)
     }
 
     Promise.all([
@@ -489,7 +484,6 @@ export const portraitScene: SceneDefinition<'08'> = {
       syncDynamicText(false)
       layout()
       ready = true
-      replayBtn.hidden = scene.reducedMotion || forceStatic
       play()
     })
 

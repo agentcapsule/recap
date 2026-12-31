@@ -241,33 +241,3 @@
 .scene-host[data-sid='02'] footer {
   display: none !important;
 }
-.scene-host[data-sid='02'] #replay-unified {
-  position: absolute;
-  top: 43px;
-  right: 16px;
-  width: 46px;
-  height: 46px;
-  min-width: 46px;
-  min-height: 46px;
-  display: grid;
-  place-items: center;
-  color: var(--ink);
-  z-index: 20;
-  background: radial-gradient(circle, rgba(250, 250, 246, 0.92) 44%, rgba(250, 250, 246, 0) 74%);
-  border-radius: 50%;
-  border: 0;
-  padding: 0;
-}
-.scene-host[data-sid='02'] #replay-unified:hover,
-.scene-host[data-sid='02'] #replay-unified:active {
-  color: var(--accent);
-}
-.scene-host[data-sid='02'] #replay-unified svg {
-  width: 20px;
-  height: 20px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .scene-host[data-sid='02'] #replay-unified {
-    display: none !important;
-  }
-}

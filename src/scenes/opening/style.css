@@ -82,32 +82,6 @@
   outline: 2px dotted currentColor;
   outline-offset: 2px;
 }
-.scene-host[data-sid='01'] #replay {
-  top: 43px;
-  right: 16px;
-  width: 46px;
-  height: 46px;
-  color: var(--ink);
-  z-index: 30;
-  transition: color 0.28s ease;
-}
-.scene-host[data-sid='01'][data-phase='opened'] #replay,
-.scene-host[data-sid='01'][data-phase='exiting'] #replay {
-  color: var(--ink);
-}
-.scene-host[data-sid='01'] #replay:hover,
-.scene-host[data-sid='01'] #replay:active {
-  color: var(--blue);
-}
-.scene-host[data-sid='01'][data-phase='opened'] #replay:hover,
-.scene-host[data-sid='01'][data-phase='opened'] #replay:active {
-  color: var(--blue);
-}
-.scene-host[data-sid='01'] #replay svg {
-  width: 20px;
-  height: 20px;
-  pointer-events: none;
-}
 .scene-host[data-sid='01'] #capsule-hit {
   border-radius: 999px;
   background: transparent;
@@ -155,19 +129,6 @@
   width: 1px;
   height: 1px;
   overflow: hidden;
-}
-@media (prefers-reduced-motion: reduce) {
-  .scene-host[data-sid='01'] #replay {
-    display: none !important;
-  }
-}
-
-#stage[data-scene='home'] #replay {
-  top: 46px;
-  color: var(--muted);
-}
-#stage[data-scene='home'] #replay:hover {
-  color: var(--accent);
 }
 .scene-host[data-sid='01'] #home-actions {
   position: absolute;

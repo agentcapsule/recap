@@ -72,6 +72,7 @@ export class Director {
   private currentScenePhase = '';
   private drawerOpen = false;
   private userNote = '';
+  private replayNote?: { text: string; sealed: boolean };
   private autoplayOn = false;
   private autoplayTimers: number[] = [];
   private toastTimer = 0;
@@ -462,6 +463,11 @@ export class Director {
         this.stopAutoplay();
         this.goToIdx(this.currentIdx + dir);
       },
+      replayNote: id === '10' ? this.replayNote : undefined,
+      onRestart: (text, sealed) => {
+        this.replayNote = { text, sealed };
+        this.goToIdx(0, { instant: true });
+      },
       onSavePng: (dataUrl, filename) => {
         void exportPngDataUrl(dataUrl, filename, '保存纪念图片', {
           showToast: msg => this.toast(msg),
@@ -469,6 +475,7 @@ export class Director {
         });
       },
       onUserNoteChange: note => {
+        this.replayNote = undefined;
         this.userNote = note;
         this.shareStudio.invalidate();
       },

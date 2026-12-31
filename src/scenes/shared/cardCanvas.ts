@@ -35,7 +35,6 @@ export function layoutCard(
   const heading = query('#heading')
   heading.style.top = headY + 'px'
   heading.style.fontSize = headSize + 'px'
-  query('#replay').style.top = headY - 6 + 'px'
   const btnTop = height - (isCompact ? 50 : 62)
   const actions = scene.root.querySelector<HTMLElement>('#actions')
   if (actions) actions.style.top = btnTop + 'px'

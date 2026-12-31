@@ -23,6 +23,8 @@ export interface SceneRunnerHooks {
   onSurfaceChange: (mode: SurfaceMode) => void;
   onPhaseChange?: (phase: string) => void;
   onRequestNav: (dir: 1 | -1) => void;
+  replayNote?: SceneContext<SceneId>['replayNote'];
+  onRestart?: (text: string, sealed: boolean) => void;
   onSavePng: (dataUrl: string, filename: string) => void;
   staticCapture?: boolean;
   onUserNoteChange?: (note: string) => void;
@@ -140,6 +142,10 @@ export class SceneRunner<Id extends SceneId = SceneId> {
       navigate(dir) {
         if (!signal.aborted && !hooks.staticCapture) hooks.onRequestNav(dir);
       },
+      replayNote: hooks.replayNote,
+      restartReport(text, sealed) {
+        if (!signal.aborted && !hooks.staticCapture) hooks.onRestart?.(text, sealed);
+      },
       savePng(dataUrl, filename) {
         if (!signal.aborted && !hooks.staticCapture) hooks.onSavePng(dataUrl, filename);
       },
@@ -229,6 +235,7 @@ export class SceneRunner<Id extends SceneId = SceneId> {
   getQAState(): Record<string, unknown> {
     return {
       ...(this.actions.getState?.() ?? {}),
+      reducedMotion: this.reducedMotion,
       phaseAttr: this.hostEl.getAttribute('data-phase') || '',
       lastBird: this.lastBird,
     };

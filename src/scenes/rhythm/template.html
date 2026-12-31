@@ -7,7 +7,7 @@
     <div class="sr" aria-live="polite" id="readout"></div>
     <button id="graphic" aria-label="让飞鸟展开月份图" aria-describedby="hint"></button>
     <div id="hint" class="sr">
-      点按数字或向左滑动，飞鸟会展开月份图。点选月份，或用左右键选择月份。点按飞鸟可以重播。
+      点按数字或向左滑动，飞鸟会展开月份图。点选月份，或用左右键选择月份。按 R 键可以重播。
     </div>
     <div class="unit" aria-hidden="true">天</div>
     <section aria-label="对话统计">
@@ -30,24 +30,6 @@
       <span></span>
       <span></span>
     </article>
-    <button type="button" id="replay-unified" aria-label="重播飞鸟转场">
-      <svg
-        data-icon="refresh"
-        aria-hidden="true"
-        focusable="false"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.65"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
-        <path d="M21 3v5h-5" />
-      </svg>
-    </button>
     <footer>
       <div id="controls">
         <button id="step" aria-label="查看月份" title="查看月份">
@@ -60,18 +42,6 @@
             stroke-linejoin="round"
           >
             <path d="M3 12h17m-7-7 7 7-7 7" />
-          </svg>
-        </button>
-        <button id="replay" title="重播" aria-label="重播">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M4 10a8.1 8.1 0 1 1 .9 6.2M4 4.1v6h5.8" />
           </svg>
         </button>
         <button id="pause" title="暂停" aria-label="暂停" aria-pressed="false">

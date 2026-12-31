@@ -119,8 +119,13 @@ try {
   await page.goto('about:blank')
 
   // 1. Load full 10-screen Capsule v3 via #v3: URL hash (Xiaoman)
+  const waitForChapter = async (id: string) => {
+    const host = page.locator(`#scene-layer .scene-host[data-sid="${id}"]`)
+    await host.waitFor()
+    assert.equal(await host.locator('#replay, #replay-unified').count(), 0, `unexpected replay in Scene ${id}`)
+  }
   await page.goto(base + hash)
-  await page.locator('.scene-host[data-sid="01"]').waitFor()
+  await waitForChapter('01')
   await page.waitForTimeout(300)
 
   const initState = await page.evaluate(() => (window as any).__recapQA.getState())
@@ -166,7 +171,7 @@ try {
   await page.mouse.down()
   await page.mouse.move(swipeX, openingBox.y + openingBox.height * 0.35, { steps: 8 })
   await page.mouse.up()
-  await page.locator('.scene-host[data-sid="02"]').waitFor()
+  await waitForChapter('02')
   await page.waitForTimeout(260)
 
   // Scene 02 (4): #toggle-view removed; starts settled-year -> step(+1) expands 12 months -> step(-1) returns year -> step(+1) -> step(+1) enters Scene 03
@@ -187,7 +192,7 @@ try {
   await page.evaluate(() => (window as any).__recapQA.step(1))
   await page.waitForTimeout(160)
   await page.evaluate(() => (window as any).__recapQA.step(1))
-  await page.locator('.scene-host[data-sid="03"]').waitFor()
+  await waitForChapter('03')
   await page.waitForTimeout(240)
 
   // Scene 03 (5): #peak-btn removed; no horizontal/vertical text overflow across peak + 00/06/12/18 slots
@@ -224,12 +229,12 @@ try {
 
   // Scene 04: #skip and #memory removed; no revisit sub-step, step(+1) enters Scene 05 directly
   await page.evaluate(() => (window as any).__recapQA.goTo('04', { instant: true }))
-  await page.locator('.scene-host[data-sid="04"]').waitFor()
+  await waitForChapter('04')
   await page.waitForTimeout(220)
   assert.equal(await page.locator('.scene-host[data-sid="04"] #skip').count(), 0)
   assert.equal(await page.locator('.scene-host[data-sid="04"] #memory').count(), 0)
   await page.evaluate(() => (window as any).__recapQA.step(1))
-  await page.locator('.scene-host[data-sid="05"]').waitFor()
+  await waitForChapter('05')
   await page.waitForTimeout(220)
 
   // Scene 05 (8): step(+1) cycles phrases 0 -> 1 -> 2 -> Scene 06, while click-to-select still works
@@ -247,7 +252,7 @@ try {
     assert.equal(await page.evaluate(() => (window as any).__recapQA.getState().scene.activeIdx), i)
   }
   await page.evaluate(() => (window as any).__recapQA.step(1))
-  await page.locator('.scene-host[data-sid="06"]').waitFor()
+  await waitForChapter('06')
   await page.waitForTimeout(260)
 
   // Scene 06 (9): #step-cta removed; Intro Gate -> step(+1) -> 01/03 -> 02/03 -> 03/03 -> Scene 07
@@ -278,7 +283,7 @@ try {
 
   // Step forward from final stage of Scene 06 -> enters Scene 07
   await page.evaluate(() => (window as any).__recapQA.step(1))
-  await page.locator('.scene-host[data-sid="07"]').waitFor()
+  await waitForChapter('07')
   await page.waitForTimeout(220)
 
   // Scene 07 (6, 10): #skip removed; empty (early bubble) -> click/step -> early text (later bubble) -> click/step -> later text (no bubble) -> step -> Scene 08
@@ -309,7 +314,7 @@ try {
   await page.screenshot({ path: 'test-results/scene07-later.png' })
 
   await page.evaluate(() => (window as any).__recapQA.step(1))
-  await page.locator('.scene-host[data-sid="08"]').waitFor()
+  await waitForChapter('08')
   await page.waitForTimeout(260)
 
   // Scene 08: the address stays fixed when the selected entry changes.
@@ -374,7 +379,7 @@ try {
     await page.waitForTimeout(100)
   }
   await page.evaluate(() => (window as any).__recapQA.step(1))
-  await page.locator('.scene-host[data-sid="09"]').waitFor()
+  await waitForChapter('09')
   await page.waitForTimeout(300)
 
   // Scene 09: scrollable .note-body and a full-length letter PNG
@@ -436,6 +441,16 @@ try {
   assert.equal(await page.locator('.scene-host[data-sid="10"] #skip-write-btn').count(), 0)
   assert.equal(await page.locator('.scene-host[data-sid="10"] #skip-btn').count(), 0)
   assert.equal(await page.locator('.scene-host[data-sid="10"] #backup-btn').count(), 0)
+  const replay = page.locator('#scene-layer .scene-host[data-sid="10"] #replay')
+  const replayFromFinale = async () => {
+    assert.equal((await replay.innerText()).trim(), '再看一遍')
+    await replay.click()
+    const state = await page.evaluate(() => (window as any).__recapQA.getState())
+    assert.equal(state.currentId, '01')
+    assert.equal(state.scene.phaseAttr, 'cover')
+    assert.equal(state.isTransitioning, false, 'replaying should jump straight to the cover')
+  }
+  assert.ok(await replay.isVisible(), 'replay is available before sealing with reduced motion')
   await page.screenshot({ path: 'test-results/scene10-write.png' })
   await page.locator('.scene-host[data-sid="10"] #note-input').fill('明年继续把喜欢的小事做完。')
   await page.locator('.scene-host[data-sid="10"] #seal-btn').click()
@@ -446,6 +461,8 @@ try {
   assert.equal(await page.locator('#sample-guide').count(), 0, 'personal links have no generation CTA')
   assert.ok(await page.locator('.scene-host[data-sid="10"] #unseal-btn').isVisible())
   assert.ok(await page.locator('.scene-host[data-sid="10"] #export-btn').isVisible())
+  assert.ok(await replay.isVisible(), 'replay remains available after sealing')
+  await page.screenshot({ path: 'test-results/scene10-sealed.png' })
   await page.locator('.scene-host[data-sid="10"] #export-btn').click()
   await page.locator('#share-modal:not([hidden])').waitFor()
   assert.ok(await includeNote.isVisible())
@@ -456,7 +473,7 @@ try {
     page.locator('#share-save-btn').click(),
   ])
   await page.waitForTimeout(100)
-  await page.screenshot({ path: 'test-results/scene10-sealed.png' })
+  await page.screenshot({ path: 'test-results/scene10-share.png' })
   const png10 = await readDownloadedPngDimensions(dl10)
   assert.deepEqual(png10, png08, 'the finale should save the same annual card as Scene 08')
   const downloadedSeal = 'data:image/png;base64,' + readFileSync((await dl10.path())!).toString('base64')
@@ -486,6 +503,14 @@ try {
   assert.ok((await readSealPreview()) === plainSeal, 'reopening ShareStudio must not reuse the private image')
   await page.locator('#share-close').click()
   await page.locator('#share-modal[hidden]').waitFor({ state: 'attached' })
+
+  await replayFromFinale()
+  await page.evaluate(() => (window as any).__recapQA.openShareStudio({ preferredScene: '08' }))
+  assert.ok(await includeNote.isVisible(), 'replaying should retain the sealed note')
+  assert.ok(!(await includeNote.isChecked()))
+  await includeNote.check()
+  assert.ok((await readSealPreview()) === withNote, 'replaying must retain the same report and note')
+  await page.locator('#share-close').click()
 
   // Chapter drawer opened via keyboard 'g' + JSON backup export
   await page.keyboard.press('g')
@@ -724,8 +749,7 @@ try {
   await page.goto(base + '?persona=xiaoman#08')
   await page.locator('.scene-host[data-sid="08"]').waitFor()
   await page.waitForFunction(() => (window as any).__recapQA.getState().scene.ready)
-  const portraitReplay = await page.locator('.scene-host[data-sid="08"] #replay').elementHandle()
-  assert.equal(await portraitReplay.getAttribute('hidden'), null)
+  const portraitEvidence = await page.locator('.scene-host[data-sid="08"] #evidence-text').elementHandle()
   const transitionTo = async (id: string) => {
     const started = await page.evaluate((target) => {
       const qa = (window as any).__recapQA
@@ -739,13 +763,16 @@ try {
   }
   await transitionTo('09')
   // The detached portrait must no longer react to media query changes.
+  const detachedText = await portraitEvidence.textContent()
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.locator('.scene-host[data-sid="09"] #replay[hidden]').waitFor({ state: 'attached' })
-  assert.equal(await portraitReplay.getAttribute('hidden'), null, 'old scene stopped observing motion')
-  await portraitReplay.dispose()
+  await page.waitForFunction(() => (window as any).__recapQA.getState().scene.reducedMotion === true)
+  assert.equal(await portraitEvidence.textContent(), detachedText, 'old scene stopped observing motion')
+  await portraitEvidence.dispose()
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.locator('.scene-host[data-sid="09"] #replay:not([hidden])').waitFor({ state: 'attached' })
+  await page.waitForFunction(() => (window as any).__recapQA.getState().scene.reducedMotion === false)
   await transitionTo('10')
+  await replayFromFinale()
+  await page.evaluate(() => (window as any).__recapQA.goTo('10', { instant: true }))
   const styleCount = await page.locator('head style').count()
   await transitionTo('09')
   assert.equal(await page.locator('head style').count(), styleCount, 'no duplicate styles on remount')

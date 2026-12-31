@@ -138,7 +138,6 @@ export const phrasesScene: SceneDefinition<'05'> = {
     let noteGlyphs: DomGlyph[] = []
     const NOTE_INTRO_CFG = { bedStart: 2.5, bedEnd: 2.76, start: 2.66, span: 0.86, charDur: 0.34 }
 
-    const replay = $('#replay')
     const deckEl = $('#deck'),
       noteEl = $('#note'),
       live = $('#live')
@@ -1001,11 +1000,6 @@ export const phrasesScene: SceneDefinition<'05'> = {
       live.textContent = story.phrases[0].lines.join('')
     }
 
-    scene.on(replay, 'click', () => {
-      selectTrack(activeIdx, false)
-      buildFeatherAnchors()
-      play()
-    })
     scene.on(window, 'hashchange', () => {
       if (!ready) return
       loadStory()
@@ -1019,7 +1013,6 @@ export const phrasesScene: SceneDefinition<'05'> = {
     })
     function onMotionChange() {
       if (ready) {
-        replay.hidden = scene.reducedMotion
         if (scene.reducedMotion) {
           cancelAnimationFrame(idleRaf)
           idleClock = 0
@@ -1037,7 +1030,6 @@ export const phrasesScene: SceneDefinition<'05'> = {
       if (scene.disposed) return
       loadStory()
       ready = true
-      replay.hidden = scene.reducedMotion
       if (scene.staticCapture) return
       play()
       startIdleLoop()

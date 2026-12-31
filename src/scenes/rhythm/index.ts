@@ -961,8 +961,6 @@ export const rhythmScene: SceneDefinition<'02'> = {
         articleEl.style.fontSize = noteFontSize.toFixed(1) + 'px'
         articleEl.style.lineHeight = noteLH.toFixed(2)
       }
-      const _ru = scene.query('#replay-unified')
-      if (_ru) _ru.style.top = 43 - 14 * trim + 'px'
       dpr = min(3.5, max(2, devicePixelRatio * fit))
       ;[field, sky, type].forEach((ctx) => {
         ctx.canvas.width = round(width * dpr)
@@ -1113,7 +1111,6 @@ export const rhythmScene: SceneDefinition<'02'> = {
       draw()
     }
     scene.on($('#pause'), 'click', () => run(!playing))
-    scene.on($('#replay'), 'click', replay)
     scene.on(stepBtn, 'click', () => advance())
     scene.on(graphic, 'click', (e) => {
       if (!e.detail || time < 6.3) {
@@ -1140,7 +1137,6 @@ export const rhythmScene: SceneDefinition<'02'> = {
         advance(dx < 0)
       }
     })
-    scene.on($('#replay-unified'), 'click', replay)
     scene.on(
       main,
       'click',

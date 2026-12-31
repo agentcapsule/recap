@@ -255,7 +255,6 @@ body {
 
 /* Offscreen snapshot capture hide rules */
 .scene-host.is-share-capture #replay,
-.scene-host.is-share-capture #replay-unified,
 .scene-host.is-share-capture #toggle-view,
 .scene-host.is-share-capture #skip,
 .scene-host.is-share-capture #memory,
