@@ -76,7 +76,7 @@ try {
   assert.match(command, /npx skills add agentcapsule\/recap --skill capsule-recap -g/)
   assert.equal(await page.evaluate(() => (window as any).copiedCommand), command)
   assert.equal(decodeURIComponent((await page.locator('#guide a').getAttribute('href'))!),
-    'https://github.com/agentcapsule/recap#年度胶囊--agent-capsule-recap')
+    'https://github.com/agentcapsule/recap#2026-年度胶囊')
   await page.keyboard.press('Escape')
   await page.locator('#guide').waitFor({ state: 'hidden' })
   await page.getByText('查看示例', { exact: true }).click()
