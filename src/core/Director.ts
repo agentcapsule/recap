@@ -1,4 +1,5 @@
 import birdAtlasUrl from '../assets/bird-atlas.png';
+import type { Track } from '../analytics';
 import { BirdActor } from './BirdActor';
 import { clamp, ease, easeIO, easeOutCubic } from './AsciiEffects';
 import { SceneRunner, type LiveBirdSnapshot } from './SceneRunner';
@@ -11,6 +12,7 @@ import { encodeV3ShareUrl, getSceneLabel, parseImportedJson, type SceneId } from
 
 export interface DirectorOptions {
   report: RecapReportV3;
+  track: Track;
   home: boolean;
   sample: boolean;
   sceneIds: SceneId[];
@@ -57,6 +59,7 @@ export class Director {
 
   readonly bird = new BirdActor();
   private readonly home: boolean;
+  private readonly track: Track;
   private report: RecapReportV3;
   private sceneIds: SceneId[];
   private scenes: SceneRegistry;
@@ -67,7 +70,7 @@ export class Director {
   private currentIdx = 0;
   private activeRunner: SceneRunner | null = null;
   private activeTransition: SceneTransition | null = null;
-  private visited = new Set<number>([0]);
+  private visited = new Set<number>();
   private currentSurface: SurfaceMode = 'paper';
   private currentScenePhase = '';
   private drawerOpen = false;
@@ -92,6 +95,7 @@ export class Director {
 
   constructor(opts: DirectorOptions) {
     this.home = opts.home;
+    this.track = opts.track;
     this.report = opts.report;
     this.sceneIds = opts.sceneIds;
     this.scenes = opts.scenes;
@@ -130,6 +134,12 @@ export class Director {
       getUserNote: () => this.userNote,
       showToast: msg => this.toast(msg),
       onVisibilityChange: () => this.syncSwipeCue(),
+      onExport: id => {
+        if (id === '08') this.track('export_portrait');
+        else if (id === '09') this.track('export_letter');
+        else if (id === '10') this.track('export_seal');
+        else this.track('export_other');
+      },
     });
 
     this.bindHostEvents();
@@ -474,7 +484,8 @@ export class Director {
           openModal: () => this.openShareStudio(this.sceneIds[this.currentIdx]),
         });
       },
-      onUserNoteChange: note => {
+      onUserNoteChange: (note, confirmed) => {
+        if (confirmed) this.track('seal');
         this.replayNote = undefined;
         this.userNote = note;
         this.shareStudio.invalidate();
@@ -488,6 +499,11 @@ export class Director {
     });
 
     this.liveEl.textContent = this.home ? '' : `${id} ${getSceneLabel(id, this.report)}`;
+    if (!this.home && !this.visited.has(idx)) {
+      if (!this.visited.size) this.track('report_open');
+      this.visited.add(idx);
+      this.track(`scene_${id}`);
+    }
     return runner;
   }
 
@@ -506,7 +522,6 @@ export class Director {
     const def = this.scenes[id];
     this.currentIdx = idx;
     this.currentScenePhase = def.initialPhase || '';
-    this.visited.add(idx);
     this.syncDock();
     try { window.scrollTo(0, 0); } catch { /* ignore */ }
     this.syncChapterHash(id);
@@ -572,7 +587,6 @@ export class Director {
     // Update dock indicators & hash immediately for snappy feedback (preserve #v3: payload hashes)
     this.currentIdx = idx;
     this.currentScenePhase = this.scenes[toId]?.initialPhase || '';
-    this.visited.add(idx);
     this.syncDock();
     this.syncChapterHash(toId);
 

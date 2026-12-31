@@ -839,7 +839,7 @@ export const sealScene: SceneDefinition<'10'> = {
       sealedNote = sanitizeNote(raw)
       peekOpen = false
       noteInput.blur()
-      scene.setUserNote(sealedNote)
+      scene.setUserNote(sealedNote, rawOverride === undefined)
       inhaleInputs = tokenizeNote(sealedNote)
       layout()
 

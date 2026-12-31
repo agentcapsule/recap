@@ -1,0 +1,19 @@
+{
+  "name": "recap-stats",
+  "main": "index.mjs",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false, "logs": { "enabled": false, "invocation_logs": false } },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "recap-analytics",
+      "database_id": "564b7c54-2d6a-465b-9625-0c52b24049dc"
+    }
+  ],
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "74321", "simple": { "limit": 120, "period": 60 } }
+  ]
+}

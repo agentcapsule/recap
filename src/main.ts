@@ -3,6 +3,7 @@ import './styles/shell.css';
 import './styles/guide.css';
 
 import { Director } from './core/Director';
+import { analyticsFor } from './analytics';
 import { loadReport, resolveSceneIds } from './data/adapter';
 import type { RecapReportV3 } from './data/schema';
 import { SCENES } from './scenes';
@@ -10,10 +11,15 @@ import { SCENES } from './scenes';
 let activeDirector: Director | null = null;
 
 function mountApp(report: RecapReportV3, skipped: Set<string>, sourceLabel = 'import'): void {
+  const track = import.meta.env.PROD && import.meta.env.VITE_RECAP_ANALYTICS === '1'
+    ? analyticsFor(sourceLabel)
+    : () => {};
+  if (!activeDirector) track('page_view');
   activeDirector?.destroy();
   const home = sourceLabel === 'home';
   activeDirector = new Director({
     report,
+    track,
     home,
     sample: sourceLabel.startsWith('persona:'),
     sceneIds: home ? ['01'] : resolveSceneIds(report, skipped),

@@ -106,3 +106,19 @@ pnpm encode examples/sample.json
 URL 结构为 `#v3:<Base64URL(Gzip(UTF-8(JSON)))>`，不带填充等号。限制解压后 256 KiB，解码时校验 Gzip CRC32 和 Capsule v3 数据结构。
 
 部署时只将 `dist/index.html` 放在站点根路径。构建会内嵌公开虚构示例（`examples/sample.json` 与 `src/data/personas.ts`），请勿发布项目根目录、`local/`、`test-results/` 或个人版预览。
+
+## 访问统计
+
+仅官方仓库的 Pages 发布任务开启 `VITE_RECAP_ANALYTICS=1`。客户端还会检查正式域名和 DNT/GPC。普通构建、开发服务器和离线文件默认不发送事件。运行 `VITE_RECAP_ANALYTICS=1 pnpm build` 后执行 `node tests/analytics-browser.mjs`，用本地 Chrome 拦截请求验证隐私与计数。
+
+看板在统计 Worker 根路径，页面只在内存中持有登录口令。按北京时间汇总，每次加载计一次访问，切换或导入报告可增加打开次数。每次挂载报告时，同一章节首次到达才计数。末屏到达率包含跳转，跨日和漏报会影响比值。系统分享完成或触发下载才计入导出，无法判断长按保存。统计不识别独立访客，公开接口的事件可能受网络、拦截器和自动请求影响。
+
+Worker 与 GitHub Pages 分开发布。维护现有部署时，在仓库根目录执行以下命令。自行部署需先替换 `analytics/wrangler.jsonc` 中的资源、两端域名及构建开关。口令只通过 Worker Secret 设置，轮换时重新执行第二条命令。
+
+```sh
+npx wrangler@4 d1 migrations apply recap-analytics --remote --config analytics/wrangler.jsonc
+npx wrangler@4 secret put DASHBOARD_TOKEN --config analytics/wrangler.jsonc
+npx wrangler@4 deploy --config analytics/wrangler.jsonc
+```
+
+统计表只保存按天聚合的计数。每次页面访问更新一条事件计数和六条独立维度计数，其他事件每次更新一条。可在 D1 Metrics 查看实际读写行数。Worker 关闭调用日志，限流使用每分钟变化的临时密钥摘要，不写入 D1。统计失败不会阻塞报告渲染。

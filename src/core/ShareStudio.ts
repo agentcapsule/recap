@@ -13,6 +13,7 @@ export interface ShareStudioCallbacks {
   getUserNote: () => string;
   showToast: (msg: string) => void;
   onVisibilityChange: (open: boolean) => void;
+  onExport: (id: SceneId) => void;
 }
 
 export class ShareStudio {
@@ -32,6 +33,7 @@ export class ShareStudio {
   private activeIdx = 0;
   private cache = new Map<string, string>();
   private opened = false;
+  private fromSeal = false;
   private swipeX: number | null = null;
   private renderToken = 0;
   private captureQueue: Promise<unknown> = Promise.resolve();
@@ -120,6 +122,7 @@ export class ShareStudio {
 
   open(opts?: { preferredScene?: SceneId }): void {
     this.sceneIds = this.getPosterIds();
+    this.fromSeal = opts?.preferredScene === '10';
     this.includeQr.checked = true;
     if (opts?.preferredScene) {
       const idx = this.sceneIds.indexOf(opts.preferredScene === '10' ? '08' : opts.preferredScene);
@@ -282,12 +285,15 @@ export class ShareStudio {
 
     try {
       const report = this.cb.getReport();
-      await exportPngDataUrl(dataUrl, `agent-capsule-${report.year}-${sid}.png`, `第 ${sid} 屏`, {
+      // The portrait and seal use one poster. Attribute it to the entry point.
+      const exportId = sid === '08' && this.fromSeal ? '10' : sid;
+      const exported = await exportPngDataUrl(dataUrl, `agent-capsule-${report.year}-${sid}.png`, `第 ${sid} 屏`, {
         showToast: msg => this.cb.showToast(msg),
         openModal: () => {
           this.cb.showToast('请长按上方图片保存');
         },
       });
+      if (exported) this.cb.onExport(exportId);
     } catch (err) {
       this.cb.showToast(`保存失败：${(err as Error).message}`);
     }

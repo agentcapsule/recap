@@ -30,6 +30,7 @@ jobs:
       - run: pnpm build
         env:
           VITE_STUDIO: '0'
+          VITE_RECAP_ANALYTICS: ${{ github.repository == 'agentcapsule/recap' && '1' || '0' }}
       - name: Stage only the public page
         run: |
           test -s dist/index.html

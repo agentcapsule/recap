@@ -52,7 +52,7 @@ export interface SceneContext<Id extends SceneId> {
   readonly replayNote?: { text: string; sealed: boolean };
   restartReport(text: string, sealed: boolean): void;
   savePng(dataUrl: string, filename: string): void;
-  setUserNote(note: string): void;
+  setUserNote(note: string, confirmed?: boolean): void;
   openShareStudio(opts?: { note?: string; preferredScene?: SceneId }): void;
   reportBird(cx: number, cy: number, scale: number, angle: number, phase: number, alpha: number, white: boolean): void;
 }

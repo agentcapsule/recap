@@ -23,12 +23,12 @@ export async function exportPngDataUrl(
   filename: string,
   title: string,
   ui: ShareUiCallbacks
-): Promise<void> {
+): Promise<boolean> {
   const ua = navigator.userAgent || '';
   const isWeChat = /MicroMessenger/i.test(ua);
   if (isWeChat) {
     ui.openModal(dataUrl, filename, title || '长按图片保存到相册');
-    return;
+    return false;
   }
 
   const isMobile = /iPhone|iPad|iPod|Android/i.test(ua);
@@ -39,10 +39,10 @@ export async function exportPngDataUrl(
       if (!navigator.canShare || navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title });
         ui.showToast('已打开系统分享面板');
-        return;
+        return true;
       }
     } catch (err) {
-      if ((err as Error)?.name === 'AbortError') return;
+      if ((err as Error)?.name === 'AbortError') return false;
     }
   }
 
@@ -54,8 +54,10 @@ export async function exportPngDataUrl(
     a.click();
     a.remove();
     ui.showToast('已保存图片');
+    return true;
   } catch {
     ui.openModal(dataUrl, filename, title || '保存纪念图片');
+    return false;
   }
 }
 

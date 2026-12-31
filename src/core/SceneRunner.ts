@@ -27,7 +27,7 @@ export interface SceneRunnerHooks {
   onRestart?: (text: string, sealed: boolean) => void;
   onSavePng: (dataUrl: string, filename: string) => void;
   staticCapture?: boolean;
-  onUserNoteChange?: (note: string) => void;
+  onUserNoteChange?: (note: string, confirmed: boolean) => void;
   onOpenShareStudio?: (opts?: { note?: string; preferredScene?: SceneId }) => void;
 }
 
@@ -149,8 +149,8 @@ export class SceneRunner<Id extends SceneId = SceneId> {
       savePng(dataUrl, filename) {
         if (!signal.aborted && !hooks.staticCapture) hooks.onSavePng(dataUrl, filename);
       },
-      setUserNote(note) {
-        if (!signal.aborted && !hooks.staticCapture) hooks.onUserNoteChange?.(note);
+      setUserNote(note, confirmed = false) {
+        if (!signal.aborted && !hooks.staticCapture) hooks.onUserNoteChange?.(note, confirmed);
       },
       openShareStudio(opts) {
         if (!signal.aborted && !hooks.staticCapture) hooks.onOpenShareStudio?.(opts);
