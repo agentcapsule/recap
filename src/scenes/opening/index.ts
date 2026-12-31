@@ -71,8 +71,11 @@ export const openingScene: SceneDefinition<'01'> = {
     const capsuleHit = $('#capsule-hit')
     const openBtn = $('#open-btn')
     const openBtnLabel = $('#open-btn-label')
+    const coverPrivacy = $('#cover-privacy')
     const readingEl = $('#reading')
     const home = !scene.staticCapture && !!scene.root.closest('[data-scene="home"]')
+    const isSample = !!scene.root.closest('[data-sample]')
+    const showCoverPrivacy = !home && !isSample && !scene.staticCapture
     if (home) mountHome(scene)
     $('main').setAttribute('aria-label', home ? '年度胶囊首页' : `01 · ${story.year} 年度胶囊`)
 
@@ -763,7 +766,7 @@ export const openingScene: SceneDefinition<'01'> = {
       subY = headY + headStep + 6
 
       // Cover & Gathering layout
-      openBtnY = round(height - 88 + 10 * c)
+      openBtnY = showCoverPrivacy ? round(height - 122 + 14 * c) : round(height - 88 + 10 * c)
       const noteFit = fitLines(
         story.gatherNote,
         round((16.5 - 1.2 * c) * 10) / 10,
@@ -800,6 +803,7 @@ export const openingScene: SceneDefinition<'01'> = {
         hitH +
         'px'
       openBtn.style.top = round(openBtnY) + 'px'
+      coverPrivacy.style.top = round(openBtnY + 48 + (18 - 5 * c)) + 'px'
 
       // Opened layout
       const quoteFit = fitLines(
@@ -900,6 +904,18 @@ export const openingScene: SceneDefinition<'01'> = {
         capsuleHit.setAttribute('aria-label', label)
         const alpha = showCoverCtrls ? ease(1.88, 2.3, coverT) : ease(0.14, 0.5, sealedT)
         openBtn.style.opacity = isStatic ? '1' : alpha.toFixed(3)
+      }
+      const privacyVisible = showCoverPrivacy && phase !== 'opened' && phase !== 'exiting'
+      coverPrivacy.hidden = !privacyVisible
+      if (privacyVisible) {
+        const pAlpha = isStatic
+          ? 1
+          : phase === 'cover'
+            ? ease(1.88, 2.3, coverT)
+            : phase === 'opening'
+              ? clamp(1 - openT / 0.35)
+              : 1
+        coverPrivacy.style.opacity = pAlpha.toFixed(3)
       }
     }
 
